@@ -702,6 +702,7 @@ export function createExigentCharacter(
   const tmpQuat = new THREE.Quaternion();
   const tmpQuat2 = new THREE.Quaternion();
   const tmpQuat3 = new THREE.Quaternion();
+  const tmpPoseQuat = new THREE.Quaternion();
   const tmpScale = new THREE.Vector3();
   const tmpDir = new THREE.Vector3();
   const tmpDir2 = new THREE.Vector3();
@@ -743,8 +744,11 @@ export function createExigentCharacter(
     targetMats.get(tpl.boneNameByKey[key])!.compose(pos, quat, scaleVec);
   };
   const poseDelta = (key: BoneKey, pos: THREE.Vector3, deltaQuat: THREE.Quaternion) => {
-    tmpQuat2.copy(deltaQuat).multiply(tpl.adapted[key].quat);
-    setTarget(key, pos, tmpQuat2);
+    // Do not overwrite deltaQuat here: callers often pass a shared temp that is
+    // reused for the next bone (neck -> head). Mutating it made the head bone inherit
+    // the neck target and flip the helmet 180 degrees on the armor rig.
+    tmpPoseQuat.copy(deltaQuat).multiply(tpl.adapted[key].quat);
+    setTarget(key, pos, tmpPoseQuat);
   };
 
   const restArmDir = {

@@ -1217,10 +1217,10 @@ export function createBotRig(
       // Standing also settles into a soft-kneed ready stance rather than locked straight legs.
       const idleBreathWave = Math.sin(elapsed * 2.05 + idleSeed * 0.7) * idleFactor;
       const strideCrouch =
-        (0.098 + 0.016 * Math.cos(phase * 2)) * Math.min(1, strideBlend) +
-        stance.crouch * Math.min(1, strideBlend) +
-        (0.03 + stance.idleCrouch) * idleFactor +
-        aimBlend * 0.022 +
+        (0.048 + 0.01 * Math.cos(phase * 2)) * Math.min(1, strideBlend) +
+        stance.crouch * 0.55 * Math.min(1, strideBlend) +
+        (0.022 + stance.idleCrouch) * idleFactor +
+        aimBlend * 0.018 +
         idleBreathWave * 0.0035 +
         lowHealthBlend * 0.028 +
         windupAmt * 0.115;
@@ -1247,11 +1247,14 @@ export function createBotRig(
       const liftR = poseR.lift * strideAmount + turnLiftR * 0.11 + blindLiftR;
       const groundTargetL = groundL - body.position.y + liftL;
       const groundTargetR = groundR - body.position.y + liftR;
+      // Feet come together for a natural narrow walk; the wider ready stance is saved
+      // for standing/aiming only.
+      const walkStance = 0.26 + 0.74 * (1 - Math.min(1, strideBlend));
       const outward =
-        (stance.stanceWidth + aimBlend * 0.018) *
-          (0.82 + 0.18 * Math.min(1, strideBlend)) *
-          (1 + 0.5 * lowHealthBlend) +
-        idleFactor * 0.012;
+        (stance.stanceWidth * walkStance +
+          aimBlend * 0.012 +
+          idleFactor * 0.006) *
+        (1 + 0.5 * lowHealthBlend);
       const lateralFootL = -poseL.z * lateralWeight * strideAmount;
       const lateralFootR = -poseR.z * lateralWeight * strideAmount;
       // Counter the idle pelvis sway so the planted feet stay put (real weight shift).
@@ -1315,7 +1318,7 @@ export function createBotRig(
       footR.rotation.z = -legR.rotation.z * groundedBlend + slopeRoll * groundedBlend;
       // Toes angle slightly outward at rest/aim for a grounded, non-mannequin stance.
       const toeOut =
-        (stance.toeOut * (1 - 0.35 * Math.min(1, strideBlend)) + 0.055 * aimBlend) * groundedBlend;
+        (stance.toeOut * (1 - 0.65 * Math.min(1, strideBlend)) + 0.03 * aimBlend) * groundedBlend;
       footL.rotation.y = toeOut;
       footR.rotation.y = -toeOut;
       // Footstep audio/cue events fire on actual stance contacts rather than distance.
@@ -1364,8 +1367,8 @@ export function createBotRig(
       const aimYawApplied = aimYawSmooth * aimBlend;
       const backwardLean = backward ? 0.055 * Math.min(1, absForward) : 0;
       const forwardLean =
-        -0.095 * Math.min(1, strideBlend) -
-        0.028 * idleFactor -
+        -0.06 * Math.min(1, strideBlend) -
+        0.02 * idleFactor -
         0.045 * aimBlend -
         landSquash * 0.14 +
         flinchPitch +
@@ -1425,7 +1428,7 @@ export function createBotRig(
         Math.sin(elapsed * 0.47 + idleSeed * 1.4 + 0.4) *
         0.065 *
         stance.headLead;
-      const headWalkBob = Math.sin(phase * 2 + 0.4) * 0.022 * Math.min(1, strideBlend);
+      const headWalkBob = Math.sin(phase * 2 + 0.4) * 0.012 * Math.min(1, strideBlend);
       head.rotation.set(
         aimPitchSmooth * 0.62 * aimBlend +
           scanPitch +
