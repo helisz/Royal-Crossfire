@@ -3592,3 +3592,188 @@
   min-width: 160px;
   padding: 0 24px;
 }
+
+
+/* ==========================================================================
+   Review fixes: death readability, high-visibility actions, class hover,
+   parchment/brown toggle, and victory-modal handoff.
+   ========================================================================== */
+
+/* --- Death screen left column: bright parchment ink-shadowed copy -------- */
+.ui-layer .hud-root .death-overlay .death-title-row { color: var(--parchment-bg) !important; }
+.ui-layer .hud-root .death-overlay .death-title-row > svg {
+  color: var(--team-red) !important;
+  filter: none !important;
+  stroke-width: 2.2;
+}
+.ui-layer .hud-root .death-overlay .death-title {
+  color: var(--parchment-bg) !important;
+  text-shadow:
+    3px 3px 0 var(--ink-line),
+    0 0 0 var(--parchment-bg) !important;
+}
+.ui-layer .hud-root .death-overlay .death-cause,
+.ui-layer .hud-root .death-overlay .death-cause span {
+  color: var(--parchment-shade) !important;
+  text-shadow: 2px 2px 0 var(--ink-line) !important;
+}
+.ui-layer .hud-root .death-overlay .death-cause svg {
+  color: var(--team-red) !important;
+  filter: none !important;
+}
+.ui-layer .hud-root .death-overlay .death-class-row,
+.ui-layer .hud-root .death-overlay .death-class-row span,
+.ui-layer .hud-root .death-overlay .respawn-row > span:first-child {
+  color: var(--parchment-shade) !important;
+  text-shadow: 2px 2px 0 var(--ink-line) !important;
+}
+.ui-layer .hud-root .death-overlay .death-class-row strong,
+.ui-layer .hud-root .death-overlay .respawn-row strong {
+  color: var(--parchment-bg) !important;
+  text-shadow: 2px 2px 0 var(--ink-line) !important;
+}
+.ui-layer .hud-root .death-overlay .respawn-bar {
+  background: var(--ink-line) !important;
+  box-shadow: 2px 2px 0 var(--brass-main) !important;
+}
+.ui-layer .hud-root .death-overlay .respawn-bar span {
+  background: var(--team-red) !important;
+}
+
+/* --- Primary / action buttons: team-red highlight ------------------------ */
+.ui-layer .ui-play,
+.ui-layer .ui-cta,
+.ui-layer .ui-btn--primary,
+.ui-layer .ui-deploy-cta,
+.ui-layer .class-select-deploy,
+.ui-layer .map-loading-enter,
+.ui-layer .death-respawn-btn,
+.ui-layer .death-class-btn,
+.ui-layer .ui-btn.ui-pause-resume,
+.ui-layer .ui-pause-panel .ui-pause-class-btn,
+.ui-layer .action-button--primary,
+.ui-layer .ui-result-actions .ui-cta {
+  background: var(--team-red) !important;
+  color: var(--parchment-bg) !important;
+  border-color: var(--ink-line) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--brass-main),
+    inset 0 0 0 3.5px var(--ink-line),
+    2px 2px 0 var(--ink-line) !important;
+}
+.ui-layer .hud-root .death-overlay .death-actions .death-class-btn,
+.ui-layer .hud-root .death-overlay .death-actions .death-respawn-btn {
+  background: var(--team-red) !important;
+  color: var(--parchment-bg) !important;
+  border: 2px solid var(--ink-line) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--brass-main),
+    inset 0 0 0 3.5px var(--ink-line),
+    2px 2px 0 var(--ink-line) !important;
+  font-family: var(--font-hud) !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+}
+.ui-layer .hud-root .death-overlay .death-actions .death-class-btn:hover,
+.ui-layer .hud-root .death-overlay .death-actions .death-respawn-btn:hover {
+  background: var(--team-red) !important;
+  color: var(--parchment-bg) !important;
+  border-color: var(--ink-line) !important;
+  outline: 2px solid var(--brass-main) !important;
+  outline-offset: 2px;
+}
+.ui-layer .ui-play:hover:not(:disabled),
+.ui-layer .ui-cta:hover:not(:disabled),
+.ui-layer .ui-btn--primary:hover:not(:disabled),
+.ui-layer .ui-deploy-cta:hover:not(:disabled),
+.ui-layer .class-select-deploy:hover:not(:disabled),
+.ui-layer .map-loading-enter:hover:not(:disabled),
+.ui-layer .death-respawn-btn:hover:not(:disabled),
+.ui-layer .death-class-btn:hover:not(:disabled),
+.ui-layer .ui-btn.ui-pause-resume:hover:not(:disabled),
+.ui-layer .ui-pause-panel .ui-pause-class-btn:hover:not(:disabled),
+.ui-layer .action-button--primary:hover:not(:disabled),
+.ui-layer .ui-result-actions .ui-cta:hover:not(:disabled) {
+  background: var(--team-red) !important;
+  color: var(--parchment-bg) !important;
+  outline: 2px solid var(--brass-main) !important;
+  outline-offset: 2px;
+  box-shadow:
+    inset 0 0 0 2px var(--brass-main),
+    inset 0 0 0 3.5px var(--ink-line),
+    2px 2px 0 var(--ink-line) !important;
+}
+.ui-layer .ui-play:active:not(:disabled),
+.ui-layer .ui-cta:active:not(:disabled),
+.ui-layer .ui-btn--primary:active:not(:disabled),
+.ui-layer .ui-deploy-cta:active:not(:disabled),
+.ui-layer .class-select-deploy:active:not(:disabled),
+.ui-layer .map-loading-enter:active:not(:disabled),
+.ui-layer .death-respawn-btn:active:not(:disabled),
+.ui-layer .death-class-btn:active:not(:disabled),
+.ui-layer .ui-btn.ui-pause-resume:active:not(:disabled),
+.ui-layer .ui-pause-panel .ui-pause-class-btn:active:not(:disabled),
+.ui-layer .action-button--primary:active:not(:disabled),
+.ui-layer .ui-result-actions .ui-cta:active:not(:disabled) {
+  background: color-mix(in srgb, var(--team-red) 76%, var(--ink-line)) !important;
+  color: var(--parchment-bg) !important;
+  transform: translate(2px, 2px) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--brass-main),
+    inset 0 0 0 3.5px var(--ink-line) !important;
+}
+
+/* --- Class tabs: dark ink hover with bright parchment copy -------------- */
+.ui-layer .class-select-tab:not(.is-active):hover,
+.ui-layer .class-select-tab:not(.is-active):focus-visible {
+  background: var(--ink-line) !important;
+  color: var(--parchment-bg) !important;
+  border-color: var(--brass-main) !important;
+  box-shadow:
+    inset 0 0 0 1px var(--brass-main),
+    2px 2px 0 var(--ink-line) !important;
+}
+.ui-layer .class-select-tab:not(.is-active):hover strong,
+.ui-layer .class-select-tab:not(.is-active):focus-visible strong,
+.ui-layer .class-select-tab:not(.is-active):hover em,
+.ui-layer .class-select-tab:not(.is-active):focus-visible em {
+  color: var(--parchment-bg) !important;
+}
+.ui-layer .class-select-tab:not(.is-active):hover .class-select-tab-glyph,
+.ui-layer .class-select-tab:not(.is-active):focus-visible .class-select-tab-glyph {
+  background: var(--parchment-bg) !important;
+  border-color: var(--ink-line) !important;
+  color: var(--ink-line) !important;
+  box-shadow: none !important;
+}
+.ui-layer .class-select-tab:not(.is-active):hover .class-select-tab-glyph svg,
+.ui-layer .class-select-tab:not(.is-active):focus-visible .class-select-tab-glyph svg {
+  color: var(--ink-line) !important;
+}
+
+/* --- Toggle: parchment off, brass-dark on, no outer brown box ----------- */
+.ui-layer .toggle,
+.ui-layer .toggle.is-on {
+  background: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.ui-layer .toggle::before {
+  background: var(--parchment-bg) !important;
+  border: 2px solid var(--ink-line) !important;
+  box-shadow: 2px 2px 0 var(--ink-line) !important;
+}
+.ui-layer .toggle.is-on::before {
+  background: var(--brass-dark) !important;
+  border: 2px solid var(--ink-line) !important;
+  box-shadow: 2px 2px 0 var(--ink-line) !important;
+}
+.ui-layer .toggle .toggle-knob {
+  background: var(--parchment-bg) !important;
+  border: 2px solid var(--ink-line) !important;
+}
+.ui-layer .toggle.is-on .toggle-knob {
+  background: var(--parchment-bg) !important;
+  transform: translateX(28px) !important;
+}

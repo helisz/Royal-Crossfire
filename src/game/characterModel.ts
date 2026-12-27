@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeFlareTexture } from './artKit';
+import { canvasTexture, makeFlareTexture } from './artKit';
 import { applyTierToObject, createBlobShadow } from './meshBatch';
 import type { SkillId, TdmClassId, Team, WeaponId } from './types';
 import {
@@ -353,11 +353,157 @@ function createStunStars(): { group: THREE.Group; stars: THREE.Mesh[] } {
   return { group, stars };
 }
 
+interface BannerAssets {
+  geometry: THREE.BufferGeometry;
+  outlineGeometry: THREE.BufferGeometry;
+  material: THREE.MeshToonMaterial;
+}
+
+const bannerCache = new Map<string, BannerAssets>();
+
+function bannerShape(classId: TdmClassId): THREE.Shape {
+  const shape = new THREE.Shape();
+  if (classId === 'support') {
+    // broad square banner with a swallow notch
+    shape.moveTo(-0.19, 0.46);
+    shape.lineTo(0.19, 0.46);
+    shape.lineTo(0.19, 0.0);
+    shape.lineTo(0, 0.08);
+    shape.lineTo(-0.19, 0.0);
+  } else if (classId === 'recon') {
+    // long narrow scout streamer
+    shape.moveTo(-0.11, 0.5);
+    shape.lineTo(0.11, 0.5);
+    shape.lineTo(0.11, -0.08);
+    shape.lineTo(0, 0.0);
+    shape.lineTo(-0.11, -0.08);
+  } else {
+    // assault pointed pennant
+    shape.moveTo(-0.17, 0.44);
+    shape.lineTo(0.17, 0.44);
+    shape.lineTo(0.17, 0.06);
+    shape.lineTo(0, -0.06);
+    shape.lineTo(-0.17, 0.06);
+  }
+  shape.closePath();
+  return shape;
+}
+
+function makeBannerGeometry(classId: TdmClassId, outline = 1): THREE.BufferGeometry {
+  const shape = bannerShape(classId);
+  const geo = new THREE.ShapeGeometry(shape);
+  const pos = geo.getAttribute('position');
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  for (let i = 0; i < pos.count; i++) {
+    minX = Math.min(minX, pos.getX(i));
+    maxX = Math.max(maxX, pos.getX(i));
+    minY = Math.min(minY, pos.getY(i));
+    maxY = Math.max(maxY, pos.getY(i));
+  }
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < pos.count; i++) {
+    const u = (pos.getX(i) - minX) / Math.max(1e-4, maxX - minX);
+    const v = (pos.getY(i) - minY) / Math.max(1e-4, maxY - minY);
+    uv.setXY(i, u, v);
+  }
+  if (outline > 1) {
+    // expand around origin for the inverted-hull ink border
+    const arr = geo.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < arr.count; i++) {
+      arr.setXYZ(i, arr.getX(i) * outline, arr.getY(i) * outline + (outline - 1) * 0.22, arr.getZ(i));
+    }
+  }
+  geo.computeVertexNormals();
+  geo.userData.shared = true;
+  return geo;
+}
+
+function bannerTexture(team: Team, classId: TdmClassId): THREE.CanvasTexture {
+  const bg = team === 'blue' ? '#3B608C' : '#A63A32';
+  const ink = '#2B241E';
+  const cream = '#EFE5CE';
+  const brass = '#B89455';
+  return canvasTexture(160, 220, (ctx, w, h) => {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    // diagonal painted cloth folds
+    ctx.fillStyle = 'rgba(43,36,30,0.18)';
+    ctx.beginPath(); ctx.moveTo(0, h * 0.55); ctx.lineTo(w * 0.6, 0); ctx.lineTo(w, 0); ctx.lineTo(0, h * 0.82); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(239,229,206,0.16)';
+    ctx.beginPath(); ctx.moveTo(w, h * 0.25); ctx.lineTo(w * 0.35, h); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+    // ink border + brass trim
+    ctx.strokeStyle = ink; ctx.lineWidth = 14; ctx.strokeRect(7, 7, w - 14, h - 14);
+    ctx.strokeStyle = brass; ctx.lineWidth = 5; ctx.strokeRect(21, 21, w - 42, h - 42);
+    // class crest
+    ctx.fillStyle = cream; ctx.strokeStyle = ink; ctx.lineWidth = 6; ctx.lineJoin = 'round';
+    ctx.translate(w / 2, h * 0.47);
+    if (classId === 'assault') {
+      ctx.beginPath();
+      ctx.moveTo(0, -42); ctx.lineTo(24, 1); ctx.lineTo(11, 1); ctx.lineTo(19, 34); ctx.lineTo(-19, 34); ctx.lineTo(-11, 1); ctx.lineTo(-24, 1);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (classId === 'support') {
+      for (const x of [-22, 0, 22]) {
+        ctx.beginPath(); ctx.roundRect(x - 7, -28, 14, 64, 5); ctx.fill(); ctx.stroke();
+      }
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(0, -40); ctx.lineTo(28, 4); ctx.lineTo(0, 44); ctx.lineTo(-28, 4); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(0, 4, 12, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+}
+
+function heraldicBanner(team: Team, classId: TdmClassId): THREE.Group {
+  const key = `${team}:${classId}`;
+  let assets = bannerCache.get(key);
+  if (!assets) {
+    const material = new THREE.MeshToonMaterial({
+      name: `banner_${key}`,
+      map: bannerTexture(team, classId),
+      side: THREE.DoubleSide,
+    });
+    assets = {
+      geometry: makeBannerGeometry(classId),
+      outlineGeometry: makeBannerGeometry(classId, 1.1),
+      material,
+    };
+    bannerCache.set(key, assets);
+  }
+  const group = new THREE.Group();
+  group.name = 'heraldicBanner';
+  const outline = new THREE.Mesh(assets.outlineGeometry, new THREE.MeshBasicMaterial({ color: '#2B241E', side: THREE.DoubleSide }));
+  outline.userData.isOutline = true;
+  outline.position.z = -0.008;
+  const cloth = new THREE.Mesh(assets.geometry, assets.material);
+  cloth.position.y = 0.08;
+  cloth.castShadow = false;
+  cloth.receiveShadow = false;
+  group.add(outline, cloth);
+  // crossbar pole
+  const pole = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.045, 0.045),
+    new THREE.MeshToonMaterial({ color: '#8C6C38' }),
+  );
+  pole.position.set(0, 0.54, 0.01);
+  group.add(pole);
+  const poleOutline = new THREE.Mesh(
+    new THREE.BoxGeometry(0.5, 0.075, 0.075),
+    new THREE.MeshBasicMaterial({ color: '#2B241E' }),
+  );
+  poleOutline.position.set(0, 0.54, -0.01);
+  poleOutline.userData.isOutline = true;
+  group.add(poleOutline);
+  return group;
+}
+
 export function createBotRig(
   team: Team,
   weaponId: WeaponId,
   inkOutlines = false,
   inkOutlineVisible = true,
+  classId: TdmClassId = 'assault',
 ): BotRig {
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -416,6 +562,11 @@ export function createBotRig(
   }
 
   // ---- Weapon Mount + Muzzle Flash ----
+  const banner = heraldicBanner(team, classId);
+  banner.position.set(0, 0.62, 0.22);
+  banner.rotation.x = -0.08;
+  torso.add(banner);
+
   const hold = weaponHold(weaponId);
   const weaponPivot = new THREE.Group();
   weaponPivot.position.set(0, 0.36, -0.05);

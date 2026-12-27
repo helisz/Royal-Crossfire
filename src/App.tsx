@@ -813,7 +813,7 @@ export default function App() {
         />
       )}
 
-      {gameVisible && phase === 'ended' && snapshot.zombieResult && (
+      {gameVisible && phase === 'ended' && !classMenu && snapshot.zombieResult && (
         <ZombieResultsScreen
           result={snapshot.zombieResult}
           onPlayAgain={handlePlayAgain}
@@ -821,7 +821,7 @@ export default function App() {
         />
       )}
 
-      {gameVisible && phase === 'ended' && !snapshot.zombieResult && snapshot.result && (
+      {gameVisible && phase === 'ended' && !classMenu && !snapshot.zombieResult && snapshot.result && (
         <ResultsScreen
           result={snapshot.result}
           onPlayAgain={handlePlayAgain}

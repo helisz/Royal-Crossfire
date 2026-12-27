@@ -82,6 +82,8 @@ interface BlastEffect {
   ringMat: THREE.MeshBasicMaterial;
   glow: THREE.Sprite;
   glowMat: THREE.SpriteMaterial;
+  rim: THREE.Mesh;
+  rimMat: THREE.MeshBasicMaterial;
   peakGlow: number;
   smoke: BlastSmokePuff[];
   smokeMats: THREE.MeshBasicMaterial[];
@@ -143,6 +145,127 @@ function fxColor(hex: string): THREE.Color {
   return c;
 }
 
+interface ComicCallout {
+  sprite: THREE.Sprite;
+  mat: THREE.SpriteMaterial;
+  elapsed: number;
+  duration: number;
+  baseW: number;
+  baseH: number;
+  drift: number;
+  rot0: number;
+  spin: number;
+}
+
+const COMIC_WORDS: Record<'grenade' | 'flashbang', readonly string[]> = {
+  grenade: ['KA-BOOM!', 'BOOM!', 'KRAK!', 'BLAM!', 'KA-BLAM!'],
+  flashbang: ['FLASH!', 'FZZT!', 'WHITE OUT!', 'ZOWIE!'],
+};
+
+const COMIC_TEX_CACHE = new Map<string, THREE.CanvasTexture>();
+
+/** Hand-drawn comic burst word plaque (XIII-style onomatopoeia world sprite). */
+function comicWordTexture(word: string, kind: 'grenade' | 'flashbang'): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${kind}:${word}`;
+  const cached = COMIC_TEX_CACHE.get(key);
+  if (cached) return cached;
+  const tex = canvasTexture(640, 320, (ctx, w, h) => {
+    const cx = w / 2;
+    const cy = h / 2;
+    ctx.clearRect(0, 0, w, h);
+    const ink = '#2B241E';
+    const cream = '#EFE5CE';
+    const red = '#A63A32';
+    const blue = '#3B608C';
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // Comic speed lines / impact rays behind the burst
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 9;
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + 0.07;
+      const inner = i % 2 === 0 ? 205 : 170;
+      const outer = i % 2 === 0 ? 300 : 240;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner * 0.52);
+      ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer * 0.52);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Outer starburst plaque
+    const drawStar = (points: number, rOuterX: number, rOuterY: number, rInnerX: number, rInnerY: number, fill: string, strokeW: number, seedShift: number) => {
+      ctx.beginPath();
+      for (let i = 0; i < points * 2; i++) {
+        const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2 + seedShift;
+        const isOuter = i % 2 === 0;
+        const rx = isOuter ? rOuterX : rInnerX;
+        const ry = isOuter ? rOuterY : rInnerY;
+        const jitter = 0.92 + ((i * 37 + Math.round(seedShift * 100)) % 17) / 100;
+        const x = cx + Math.cos(a) * rx * jitter;
+        const y = cy + Math.sin(a) * ry * jitter;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = strokeW;
+      ctx.stroke();
+    };
+    drawStar(11, 286, 142, 202, 96, kind === 'flashbang' ? blue : red, 16, kind === 'flashbang' ? 0.18 : 0.04);
+    drawStar(11, 252, 124, 174, 82, cream, 10, kind === 'flashbang' ? 0.36 : 0.2);
+
+    // Halftone corner dots
+    ctx.fillStyle = kind === 'flashbang' ? blue : red;
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 5 - row; col++) {
+        ctx.beginPath();
+        ctx.arc(cx - 210 + col * 17 + row * 8, cy + 86 + row * 14, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Word with heavy ink outline + cream fill + hard offset shadow
+    let size = word.length > 7 ? 88 : word.length > 5 ? 108 : 124;
+    ctx.save();
+    ctx.font = `400 ${size}px Bangers, "Arial Black", Impact, sans-serif`;
+    const measured = Math.max(1, ctx.measureText(word).width);
+    const maxText = 500;
+    const fit = measured > maxText ? maxText / measured : 1;
+    if (fit < 1) size = Math.max(58, Math.floor(size * fit));
+    ctx.translate(cx, cy + 4);
+    ctx.rotate(-0.045);
+    ctx.font = `400 ${size}px Bangers, "Arial Black", Impact, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '2px';
+    const scaleX = Math.min(1, maxText / Math.max(1, ctx.measureText(word).width));
+    ctx.scale(scaleX, 1);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 26;
+    ctx.strokeText(word, 6, 7);
+    ctx.fillStyle = ink;
+    ctx.fillText(word, 6, 7);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 15;
+    ctx.strokeText(word, 0, 0);
+    ctx.fillStyle = cream;
+    ctx.fillText(word, 0, 0);
+    ctx.restore();
+  });
+  if (typeof document !== 'undefined' && document.fonts) {
+    void document.fonts.load('400 108px Bangers').catch(() => {});
+  }
+  COMIC_TEX_CACHE.set(key, tex);
+  return tex;
+}
+
 export class Effects {
   gore = true;
   private scene: THREE.Scene;
@@ -156,6 +279,7 @@ export class Effects {
   private flashes: FlashSlot[] = [];
   private beacons: RespawnBeaconSlot[] = [];
   private blasts: BlastEffect[] = [];
+  private callouts: ComicCallout[] = [];
   private blastSphereGeo: THREE.BufferGeometry;
   private blastRingGeo: THREE.BufferGeometry;
   private smokeGeo: THREE.BufferGeometry;
@@ -493,6 +617,43 @@ export class Effects {
     }
   }
 
+  /** XIII-style hand-inked onomatopoeia pop at the blast location. */
+  private spawnComicCallout(center: THREE.Vector3, kind: 'grenade' | 'flashbang'): void {
+    const words = COMIC_WORDS[kind];
+    const word = words[Math.floor(Math.random() * words.length)];
+    const tex = comicWordTexture(word, kind);
+    if (!tex) return;
+    const mat = new THREE.SpriteMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+      fog: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    const baseW = kind === 'grenade' ? 3.4 : 2.9;
+    const baseH = baseW * 0.5;
+    sprite.scale.set(baseW * 0.35, baseH * 0.35, 1);
+    sprite.position.set(center.x, Math.max(center.y + 1.25, 1.95), center.z);
+    sprite.renderOrder = 42;
+    const rot0 = (Math.random() - 0.5) * 0.3;
+    mat.rotation = rot0;
+    this.scene.add(sprite);
+    this.callouts.push({
+      sprite,
+      mat,
+      elapsed: 0,
+      duration: 1.3,
+      baseW,
+      baseH,
+      drift: 0.55 + Math.random() * 0.35,
+      rot0,
+      spin: (Math.random() - 0.5) * 0.16,
+    });
+  }
+
   /**
    * Cel-shaded Frag Grenade explosion whose visual radii match gameplay blast radii:
    * - Core fireball expands to `killRadius` (5m)
@@ -500,14 +661,26 @@ export class Effects {
    * - Billowing cartoon smoke clouds + hot shrapnel sparks + transient PointLight
    */
   spawnGrenadeExplosion(center: THREE.Vector3, killRadius = 5, maxRadius = 10): void {
+    this.spawnComicCallout(center, 'grenade');
     const group = new THREE.Group();
     group.position.copy(center);
     this.scene.add(group);
 
-    const fireballMat = new THREE.MeshBasicMaterial({
-      color: '#ff5511',
+    const rimMat = new THREE.MeshBasicMaterial({
+      color: '#2B241E',
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.95,
+      toneMapped: false,
+      depthWrite: false,
+    });
+    const rim = new THREE.Mesh(this.blastSphereGeo, rimMat);
+    rim.scale.setScalar(0.36);
+    group.add(rim);
+
+    const fireballMat = new THREE.MeshBasicMaterial({
+      color: '#A63A32',
+      transparent: true,
+      opacity: 0.95,
       toneMapped: false,
       depthWrite: false,
     });
@@ -516,7 +689,7 @@ export class Effects {
     group.add(fireball);
 
     const coreMat = new THREE.MeshBasicMaterial({
-      color: '#fff6b8',
+      color: '#EFE5CE',
       transparent: true,
       opacity: 0.98,
       toneMapped: false,
@@ -527,7 +700,7 @@ export class Effects {
     group.add(core);
 
     const ringMat = new THREE.MeshBasicMaterial({
-      color: '#ff9a3c',
+      color: '#B89455',
       transparent: true,
       opacity: 0.88,
       side: THREE.DoubleSide,
@@ -543,10 +716,10 @@ export class Effects {
     // change the scene's light count mid-fight and force shader variants/extra per-pixel cost.
     const glowMat = new THREE.SpriteMaterial({
       map: this.flareTex,
-      color: '#ff8a3c',
+      color: '#B89455',
       blending: THREE.AdditiveBlending,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.6,
       depthWrite: false,
       toneMapped: false,
     });
@@ -556,7 +729,7 @@ export class Effects {
     glow.renderOrder = 4;
     group.add(glow);
 
-    const smokeColors = ['#262b33', '#3b424d', '#544e48', '#2f353f'];
+    const smokeColors = ['#2B241E', '#5A4632', '#8C6C38', '#6F7C88'];
     const smokeMats = smokeColors.map(
       (hex) =>
         new THREE.MeshBasicMaterial({
@@ -594,7 +767,7 @@ export class Effects {
     }
 
     // Fiery shrapnel & dark debris burst
-    const sparkPalette = ['#fff2a6', '#ff8c24', '#ff4411', '#22262c'];
+    const sparkPalette = ['#EFE5CE', '#B89455', '#A63A32', '#2B241E'];
     for (let i = 0; i < 34; i++) {
       const a = Math.random() * Math.PI * 2;
       const elev = 0.15 + Math.random() * 0.95;
@@ -625,10 +798,12 @@ export class Effects {
       ringMat,
       glow,
       glowMat,
+      rim,
+      rimMat,
       peakGlow: maxRadius * 1.25,
       smoke,
       smokeMats,
-      killRadius,
+      killRadius: Math.min(killRadius * 0.55, 2.8),
       maxRadius,
       elapsed: 0,
       fireDuration: 0.48,
@@ -639,14 +814,26 @@ export class Effects {
 
   /** Crisp cyan-white 3D flashbang detonation burst matching the flashbang's #33F0FF energy ring. */
   spawnFlashbangBurst(center: THREE.Vector3): void {
+    this.spawnComicCallout(center, 'flashbang');
     const group = new THREE.Group();
     group.position.copy(center);
     this.scene.add(group);
 
-    const fireballMat = new THREE.MeshBasicMaterial({
-      color: '#33f0ff',
+    const rimMat = new THREE.MeshBasicMaterial({
+      color: '#2B241E',
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.95,
+      toneMapped: false,
+      depthWrite: false,
+    });
+    const rim = new THREE.Mesh(this.blastSphereGeo, rimMat);
+    rim.scale.setScalar(0.3);
+    group.add(rim);
+
+    const fireballMat = new THREE.MeshBasicMaterial({
+      color: '#3B608C',
+      transparent: true,
+      opacity: 0.95,
       toneMapped: false,
       depthWrite: false,
     });
@@ -655,7 +842,7 @@ export class Effects {
     group.add(fireball);
 
     const coreMat = new THREE.MeshBasicMaterial({
-      color: '#ffffff',
+      color: '#EFE5CE',
       transparent: true,
       opacity: 1,
       toneMapped: false,
@@ -666,7 +853,7 @@ export class Effects {
     group.add(core);
 
     const ringMat = new THREE.MeshBasicMaterial({
-      color: '#7ef7ff',
+      color: '#B89455',
       transparent: true,
       opacity: 0.95,
       side: THREE.DoubleSide,
@@ -680,10 +867,10 @@ export class Effects {
 
     const glowMat = new THREE.SpriteMaterial({
       map: this.flareTex,
-      color: '#c8fbff',
+      color: '#D6BE96',
       blending: THREE.AdditiveBlending,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.62,
       depthWrite: false,
       toneMapped: false,
     });
@@ -697,7 +884,7 @@ export class Effects {
       const a = Math.random() * Math.PI * 2;
       const elev = (Math.random() - 0.15) * 1.1;
       const spd = 4.5 + Math.random() * 6.5;
-      const c = fxColor(i % 2 === 0 ? '#ffffff' : '#33f0ff');
+      const c = fxColor(i % 2 === 0 ? '#EFE5CE' : '#3B608C');
       this.spawnParticle(
         center.x,
         center.y + 0.15,
@@ -723,10 +910,12 @@ export class Effects {
       ringMat,
       glow,
       glowMat,
+      rim,
+      rimMat,
       peakGlow: 8.5,
       smoke: [],
       smokeMats: [],
-      killRadius: 2.4,
+      killRadius: 1.25,
       maxRadius: 6.5,
       elapsed: 0,
       fireDuration: 0.26,
@@ -1016,6 +1205,11 @@ export class Effects {
     }
     for (const b of this.blasts) this.disposeBlast(b);
     this.blasts = [];
+    for (const c of this.callouts) {
+      this.scene.remove(c.sprite);
+      c.mat.dispose();
+    }
+    this.callouts = [];
   }
 
   private disposeBlast(b: BlastEffect): void {
@@ -1024,6 +1218,7 @@ export class Effects {
     b.coreMat.dispose();
     b.ringMat.dispose();
     b.glowMat.dispose();
+    b.rimMat.dispose();
     for (const m of b.smokeMats) m.dispose();
   }
 
@@ -1150,14 +1345,17 @@ export class Effects {
         const r = 0.35 + (b.killRadius - 0.35) * expand;
         b.fireball.scale.setScalar(r);
         b.core.scale.setScalar(r * 0.62 * (1 - fireP * 0.35));
-        b.fireballMat.opacity = 0.92 * (1 - fireP * fireP);
+        b.rim.scale.setScalar(r * 1.09 + 0.08);
+        b.fireballMat.opacity = 0.86 * (1 - fireP * fireP);
         b.coreMat.opacity = Math.max(0, 1 - fireP * 1.4);
-        b.glowMat.opacity = 0.85 * (1 - fireP);
+        b.rimMat.opacity = 0.9 * (1 - fireP * fireP);
+        b.glowMat.opacity = 0.62 * (1 - fireP);
         b.glow.scale.setScalar(b.peakGlow * (0.65 + 0.5 * fireP));
       } else {
         b.fireball.visible = false;
         b.core.visible = false;
         b.glow.visible = false;
+        b.rim.visible = false;
       }
 
       // Ground shockwave ring expands out to maxRadius (10m for frag)
@@ -1196,6 +1394,29 @@ export class Effects {
         const smokeFade = Math.max(0, 1 - Math.max(0, (b.elapsed - 0.95) / 1.0));
         for (const m of b.smokeMats) m.opacity = 0.86 * smokeFade;
       }
+    }
+
+    for (let i = this.callouts.length - 1; i >= 0; i--) {
+      const c = this.callouts[i];
+      c.elapsed += dt;
+      if (c.elapsed >= c.duration) {
+        this.scene.remove(c.sprite);
+        c.mat.dispose();
+        this.callouts.splice(i, 1);
+        continue;
+      }
+      const t = c.elapsed / c.duration;
+      let pop = 1;
+      if (t < 0.16) {
+        const k = t / 0.16;
+        pop = 0.35 + 0.85 * (1 - Math.pow(1 - k, 3)) + Math.sin(k * Math.PI) * 0.12;
+      } else {
+        pop = 1.03 - Math.max(0, (t - 0.16) / 0.84) * 0.03;
+      }
+      c.sprite.scale.set(c.baseW * pop, c.baseH * pop, 1);
+      c.sprite.position.y += c.drift * dt * (1 - t * 0.45);
+      c.mat.rotation = c.rot0 + c.spin * t;
+      c.mat.opacity = t < 0.08 ? t / 0.08 : t > 0.7 ? Math.max(0, 1 - (t - 0.7) / 0.3) : 1;
     }
   }
 }

@@ -5,9 +5,9 @@
 <rect x="214" y="48" width="70" height="46" rx="8" fill="#B89455" stroke-width="8"/>
 <rect x="228" y="60" width="42" height="26" rx="4" fill="#EFE5CE" stroke-width="6"/>
 <!-- wooden stock -->
-<path d="M54 116 L140 96 L152 166 L76 188 L58 176 Z" fill="#7A4B2A" stroke-width="9"/>
+<path d="M54 116 L140 96 L152 166 L76 188 L58 176 Z" fill="#6E4426" stroke-width="9"/>
 <path d="M54 116 L70 122 L84 180 L58 176 Z" fill="#8C6C38" stroke-width="7"/>
-<path d="M96 128 L136 118 L142 152 L102 164 Z" fill="#5A3520" stroke-width="4"/>
+<path d="M96 128 L136 118 L142 152 L102 164 Z" fill="#4A2E1C" stroke-width="4"/>
 <line x1="92" y1="120" x2="112" y2="164" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="101" y1="120" x2="121" y2="164" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="110" y1="120" x2="130" y2="164" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="119" y1="120" x2="139" y2="164" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/>
 <!-- receiver -->
 <rect x="132" y="86" width="210" height="68" rx="10" fill="#8C99A1" stroke-width="10"/>
@@ -29,7 +29,7 @@
 <path d="M230 196 L270 202 L268 224 L224 214 Z" fill="#B89455" stroke-width="7"/>
 <line x1="240" y1="164" x2="258" y2="194" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="249" y1="164" x2="267" y2="194" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="258" y1="164" x2="276" y2="194" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/>
 <!-- pistol grip -->
-<path d="M160 150 L206 150 L188 214 L144 204 Z" fill="#7A4B2A" stroke-width="8"/>
+<path d="M160 150 L206 150 L188 214 L144 204 Z" fill="#6E4426" stroke-width="8"/>
 <line x1="158" y1="164" x2="174" y2="200" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="167" y1="164" x2="183" y2="200" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="176" y1="164" x2="192" y2="200" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/>
 <!-- trigger guard -->
 <path d="M196 152 C188 184 236 190 242 154" fill="#EFE5CE" stroke-width="7"/>

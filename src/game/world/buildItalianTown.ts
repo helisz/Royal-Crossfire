@@ -39,10 +39,10 @@ export interface ItalianTownBuildResult {
 export type CollisionLayer = 'BulletHitbox' | 'VisualOnly' | 'OutOfBounds';
 
 const COLORS = {
-  acid: '#E2FF00',
-  magenta: '#FF2A85',
-  cyan: '#00F0FF',
-  orange: '#FF5A00',
+  acid: '#B89455',
+  magenta: '#A63A32',
+  cyan: '#3B608C',
+  orange: '#8C6C38',
   concrete: '#d9dcd9',
   concreteDim: '#aeb6ba',
   carbon: '#1c2126',
@@ -627,6 +627,7 @@ export function buildItalianTown(
     rise: number,
     capHigh?: boolean,
   ) => THREE.BufferGeometry,
+  lowSky = false,
 ): ItalianTownBuildResult {
   // -------------------------------------------------------------------------
   // 1. Golden-hour afternoon daylight + restrained neon accent pools
@@ -677,15 +678,16 @@ export function buildItalianTown(
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color('#7ea6c6') },
+        topColor: { value: new THREE.Color('#6F9EC4') },
         horizonColor: { value: new THREE.Color('#f1e4c6') },
         lowColor: { value: new THREE.Color('#d8c7a6') },
         sunDir: { value: new THREE.Vector3(32, 26, 22).normalize() },
         sunColor: { value: new THREE.Color('#ffdfa8') },
         cloudAmount: { value: 0.78 },
         cloudColor: { value: new THREE.Color('#fff8e8') },
-        cloudShade: { value: new THREE.Color('#d4c3a6') },
-        cloudInk: { value: new THREE.Color('#6b543e') },
+        cloudShade: { value: new THREE.Color('#d9c2a0') },
+        cloudInk: { value: new THREE.Color('#3B2E22') },
+        lowSky: { value: lowSky ? 1 : 0 },
       },
       vertexShader: /* glsl */ `
         varying vec3 vWorldDir;
@@ -707,6 +709,7 @@ export function buildItalianTown(
         uniform vec3 cloudInk;
         varying vec3 vWorldDir;
 
+        uniform float lowSky;
         float skyHash(vec2 p) {
           return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
         }
@@ -720,11 +723,14 @@ export function buildItalianTown(
           float d = skyHash(i + vec2(1.0, 1.0));
           return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
         }
-        float cloudCluster(vec2 p, float density) {
+        vec2 cloudCluster(vec2 p, float density, vec2 lightDir, float lowDetail) {
           vec2 base = floor(p);
           float best = -1.0;
+          float bestLit = 0.5;
           for (int j = -1; j <= 1; j++) {
+            if (lowDetail > 0.5 && j > 0) break;
             for (int i = -1; i <= 1; i++) {
+              if (lowDetail > 0.5 && (i < 0 || (j == 0 && i > 0))) continue;
               vec2 cell = base + vec2(float(i), float(j));
               float pick = skyHash(cell + vec2(17.3, 9.1));
               if (pick > density) continue;
@@ -732,29 +738,36 @@ export function buildItalianTown(
                 0.24 + 0.5 * skyHash(cell + vec2(3.1, 5.7)),
                 0.38 + 0.24 * skyHash(cell + vec2(8.4, 2.2))
               );
-              float scale = 0.62 + 0.38 * skyHash(cell + vec2(6.2, 4.4));
-              float ang = (skyHash(cell + vec2(1.9, 8.8)) - 0.5) * 0.3;
+              float scale = 0.58 + 0.38 * skyHash(cell + vec2(6.2, 4.4));
+              float ang = (skyHash(cell + vec2(1.9, 8.8)) - 0.5) * 0.28;
               float ca = cos(ang);
               float sa = sin(ang);
               vec2 q = p - center;
               q = vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y);
-              float wobble = (skyNoise(p * 4.6 + cell * 1.7) - 0.5) * 0.085;
+              float wobble = (skyNoise(p * 4.6 + cell * 1.7) - 0.5) * 0.08;
               float d = -1.0;
+              int lobes = lowDetail > 0.5 ? 3 : 5;
               for (int k = 0; k < 5; k++) {
+                if (k >= lobes) break;
                 float fk = float(k);
-                float ox = (fk - 2.0) * 0.34;
-                float arch = 1.0 - abs(fk - 2.0) * 0.18;
+                float ox = (fk - float(lobes - 1) * 0.5) * 0.36;
+                float arch = 1.0 - abs(fk - float(lobes - 1) * 0.5) * 0.2;
                 vec2 lobe = q - vec2(ox, (arch - 0.82) * 0.15) * scale;
-                float rx = (0.33 + 0.06 * skyHash(cell + vec2(fk, 2.7))) * scale * (0.88 + 0.2 * arch);
+                float rx = (0.32 + 0.06 * skyHash(cell + vec2(fk, 2.7))) * scale * (0.88 + 0.2 * arch);
                 float ry = (0.24 + 0.17 * arch) * scale;
-                d = max(d, 1.0 - length(lobe / vec2(rx, ry)) + wobble);
+                vec2 rel = lobe / vec2(rx, ry);
+                float dd = 1.0 - length(rel) + wobble;
+                if (dd > d) d = dd;
               }
-              best = max(best, d);
+              if (d > best) {
+                best = d;
+                vec2 qdir = normalize(q + vec2(0.0001, 0.0001));
+                bestLit = clamp(0.5 + 0.5 * dot(qdir, lightDir), 0.0, 1.0);
+              }
             }
           }
-          return best;
+          return vec2(best, bestLit);
         }
-
         void main() {
           vec3 dir = normalize(vWorldDir);
           float h = dir.y;
@@ -762,27 +775,33 @@ export function buildItalianTown(
           col = mix(lowColor, col, smoothstep(-0.22, 0.02, h));
           vec3 sunDirN = normalize(sunDir);
           float sunSide = smoothstep(-0.25, 0.8, dot(dir, sunDirN));
+          vec2 light2 = normalize(sunDirN.xz + vec2(0.0001, 0.0001));
           if (cloudAmount > 0.001 && h > 0.004) {
             vec2 cuv = dir.xz / (max(h, 0.0) + 0.36);
-            float d = cloudCluster(cuv * 1.08, mix(0.22, 0.5, cloudAmount));
-            float mask = smoothstep(-0.012, 0.012, d);
-            float inside = smoothstep(0.0, 0.32, d);
-            float outline = 1.0 - smoothstep(0.02, 0.055, abs(d));
+            vec2 res = cloudCluster(cuv * 1.18, mix(0.2, 0.47, cloudAmount), light2, lowSky);
+            float d = res.x;
+            float mask = smoothstep(-0.011, 0.011, d);
+            float outline = 1.0 - smoothstep(0.024, 0.055, abs(d));
             float band = smoothstep(0.08, 0.27, h) * (1.0 - smoothstep(0.76, 0.97, h));
-            vec3 shade = mix(cloudColor, cloudShade, 0.58);
-            shade = mix(shade, cloudColor, sunSide * 0.35);
-            vec3 fill = mix(shade, cloudColor, inside);
+            float litStep = smoothstep(0.44, 0.54, res.y);
+            litStep = mix(litStep, 1.0, sunSide * 0.25);
+            float rim = smoothstep(0.0, 0.16, d);
+            vec3 shadeCol = mix(cloudColor, cloudShade, 0.9);
+            vec3 fill = mix(shadeCol, cloudColor, mix(rim * 0.35, 1.0, litStep));
             float a = band * cloudAmount;
             col = mix(col, fill, mask * a);
-            col = mix(col, cloudInk, outline * a * 0.88);
-            float d2 = cloudCluster(cuv * 1.85 + vec2(4.2, 7.7), mix(0.2, 0.42, cloudAmount * 0.9));
-            float mask2 = smoothstep(-0.01, 0.01, d2);
-            float inside2 = smoothstep(0.0, 0.32, d2);
-            float outline2 = 1.0 - smoothstep(0.018, 0.048, abs(d2));
-            float band2 = smoothstep(0.16, 0.35, h) * (1.0 - smoothstep(0.6, 0.86, h));
-            vec3 fill2 = mix(mix(cloudShade, cloudColor, 0.3), cloudColor, inside2);
-            col = mix(col, fill2, mask2 * band2 * cloudAmount * 0.72);
-            col = mix(col, cloudInk, outline2 * band2 * cloudAmount * 0.42);
+            col = mix(col, cloudInk, outline * a * 0.86);
+            if (lowSky < 0.5) {
+              vec2 res2 = cloudCluster(cuv * 1.85 + vec2(4.2, 7.7), mix(0.18, 0.4, cloudAmount * 0.9), light2, 0.0);
+              float d2 = res2.x;
+              float mask2 = smoothstep(-0.01, 0.01, d2);
+              float outline2 = 1.0 - smoothstep(0.018, 0.046, abs(d2));
+              float band2 = smoothstep(0.16, 0.35, h) * (1.0 - smoothstep(0.6, 0.86, h));
+              float lit2 = smoothstep(0.44, 0.54, res2.y);
+              vec3 fill2 = mix(mix(cloudShade, cloudColor, 0.25), cloudColor, lit2);
+              col = mix(col, fill2, mask2 * band2 * cloudAmount * 0.7);
+              col = mix(col, cloudInk, outline2 * band2 * cloudAmount * 0.36);
+            }
           }
           float sunDot = max(dot(dir, sunDirN), 0.0);
           float wideGlow = pow(sunDot, 7.0) * 0.18;

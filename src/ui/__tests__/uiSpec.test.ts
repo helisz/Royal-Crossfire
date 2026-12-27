@@ -110,39 +110,63 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
       expect(svg).toMatch(/viewBox="[^"]+"/);
       expect(readPngSize(pngPath)).toEqual([1024, 512]);
       expect(readFileSync(resolve(ROOT, pngPath)).length).toBeGreaterThan(8000);
+      const smallSvg = `public/guns/small/${weapon}.svg`;
+      const smallPng = `public/guns/small/${weapon}.png`;
+      expect(existsSync(resolve(ROOT, smallSvg))).toBe(true);
+      expect(existsSync(resolve(ROOT, smallPng))).toBe(true);
+      expect(readPngSize(smallPng)).toEqual([512, 256]);
     }
+    expect(read('src/ui/icons.tsx')).toContain('small/');
   });
 
   it('keeps every GLB repainted with embedded WebP base-colour maps', () => {
     const expected: Record<string, string[]> = {
-      'public/maps/de_castle.glb': ['stone_wall_base', 'cobble_base', 'wood_planks_base', 'roof_shingles_base'],
-      'public/maps/de_castle_mobile.glb': ['stone_wall_base', 'cobble_base'],
-      'src/assets/models/armor_castle.glb': ['armor_base'],
-      'src/assets/models/armor_castle_hi.glb': ['armor_base'],
-      'src/assets/models/weapons/pistol_castle.glb': ['pistol_base'],
-      'src/assets/models/weapons/smg_castle.glb': ['bake_base'],
-      'src/assets/models/weapons/sniper_castle.glb': ['sniper_base'],
-      'src/assets/models/weapons/shotgun_castle.glb': ['shotgun_base'],
-      'src/assets/models/weapons/lmg_castle.glb': ['lmg_base'],
+      'public/maps/de_castle.glb': ['T_DeCastle_StoneWall_BaseColor', 'T_DeCastle_Cobble_BaseColor', 'T_DeCastle_WoodPlanks_BaseColor', 'T_DeCastle_RoofShingles_BaseColor'],
+      'public/maps/de_castle_mobile.glb': ['T_DeCastle_StoneWall_BaseColor', 'T_DeCastle_Cobble_BaseColor'],
+      'src/assets/models/armor_castle.glb': ['T_Armor_BaseColor'],
+      'src/assets/models/armor_castle_hi.glb': ['T_Armor_BaseColor'],
+      'src/assets/models/weapons/pistol_castle.glb': ['T_Pistol_BaseColor'],
+      'src/assets/models/weapons/smg_castle.glb': ['T_Rattler_BaseColor'],
+      'src/assets/models/weapons/sniper_castle.glb': ['T_Sniper_BaseColor'],
+      'src/assets/models/weapons/shotgun_castle.glb': ['T_Shotgun_BaseColor'],
+      'src/assets/models/weapons/lmg_castle.glb': ['T_Lmg_BaseColor'],
     };
     for (const [rel, names] of Object.entries(expected)) {
       const gltf = readGlbJson(rel);
       const images = (gltf.images ?? []).filter((img: any) => names.includes(img.name));
       expect(images.map((img: any) => img.name).sort(), rel).toEqual([...names].sort());
       for (const img of images) expect(img.mimeType, `${rel}:${img.name}`).toBe('image/webp');
+      // normal/ORM maps are stripped from runtime GLBs and textures no longer reference them.
+      for (const img of gltf.images ?? []) {
+        const name = String(img.name ?? '').toLowerCase();
+        expect(name, `${rel} stale map ${img.name}`).not.toMatch(/normal|orm/);
+      }
+      for (const mat of gltf.materials ?? []) {
+        expect(mat.normalTexture, `${rel} normalTexture`).toBeUndefined();
+        expect(mat.occlusionTexture, `${rel} occlusionTexture`).toBeUndefined();
+        expect(mat.pbrMetallicRoughness?.metallicRoughnessTexture, `${rel} ORM texture`).toBeUndefined();
+      }
     }
+    expect(readFileSync(resolve(ROOT, 'public/maps/de_castle_mobile.glb')).length).toBeLessThan(
+      readFileSync(resolve(ROOT, 'public/maps/de_castle.glb')).length * 0.85,
+    );
     expect(existsSync(resolve(ROOT, 'scripts/repaint-textures.py'))).toBe(true);
+    expect(existsSync(resolve(ROOT, 'scripts/finalize-glb-textures.py'))).toBe(true);
     const script = read('scripts/repaint-textures.py');
     expect(script).toContain('def repaint_glb');
     expect(script).toContain('class Preset');
+    expect(script).toContain('repaint_armor');
+    expect(script).toContain('repaint_smg');
   });
 
   it('uses the cluster-based ink-line cloud sky and keeps ShaderMaterial skies visible', () => {
     const world = read('src/game/world/World.ts');
     expect(world).toContain('cloudCluster(');
     expect(world).toContain('cloudInk');
+    expect(world).toContain('lowSky');
     expect(world).toContain("sky.name = 'sky'");
     expect(read('src/game/world/buildItalianTown.ts')).toContain('cloudCluster(');
+    expect(read('src/game/Game.ts')).toContain("this.touchMode || this.gfx.tier === 'low'");
     const batch = read('src/game/meshBatch.ts');
     expect(batch).toContain('isShaderMaterial');
     expect(batch).toMatch(/ShaderMaterial[\s\S]{0,220}continue/);
@@ -151,13 +175,33 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
   it('documents the art/UI/Android pipeline and matches the committed APK checksum', () => {
     const readme = read('README.md');
     expect(readme).toContain('scripts/repaint-textures.py');
+    expect(readme).toContain('finalize-glb-textures.py');
+    expect(readme).toContain('texture-pipeline.md');
     expect(readme).toContain('public/guns');
     expect(readme).toContain('ui-audit');
+    expect(existsSync(resolve(ROOT, 'docs/texture-pipeline.md'))).toBe(true);
     const apk = resolve(ROOT, 'capacitor/royal-crossfire-android.apk');
     const sha = resolve(ROOT, 'capacitor/royal-crossfire-android.apk.sha256');
     expect(existsSync(apk)).toBe(true);
     expect(existsSync(sha)).toBe(true);
     const digest = createHash('sha256').update(readFileSync(apk)).digest('hex');
     expect(readFileSync(sha, 'utf8').trim().startsWith(digest)).toBe(true);
+  });
+
+  it('keeps the review UI/FX fixes wired in source', () => {
+    const css = read('src/styles/ui-spec.css');
+    const app = read('src/App.tsx');
+    const effects = read('src/game/effects.ts');
+    const model = read('src/game/characterModel.ts');
+    expect(css).toContain('background: var(--team-red) !important;');
+    expect(css).toMatch(/\.class-select-tab:not\(\.is-active\):hover[\s\S]{0,200}background: var\(--ink-line\) !important/);
+    expect(css).toMatch(/\.toggle\.is-on::before[\s\S]{0,140}background: var\(--brass-dark\) !important/);
+    expect(css).toMatch(/\.death-title[\s\S]{0,180}color: var\(--parchment-bg\) !important/);
+    expect(app).toContain("phase === 'ended' && !classMenu && !snapshot.zombieResult && snapshot.result");
+    expect(effects).toContain('spawnComicCallout');
+    expect(effects).toContain('COMIC_WORDS');
+    expect(effects).toContain('KA-BOOM!');
+    expect(model).toContain('heraldicBanner');
+    expect(read('src/game/world/buildItalianTown.ts')).toContain("acid: '#B89455'");
   });
 });

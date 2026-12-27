@@ -10,7 +10,7 @@
 <rect x="162" y="64" width="188" height="18" rx="5" fill="#B89455" stroke-width="7"/>
 <path d="M302 84 L372 84 L372 118 L302 118 Z" fill="#5D686E" stroke-width="6"/>
 <rect x="368" y="72" width="40" height="54" rx="6" fill="#B89455" stroke-width="8"/>
-<circle cx="388" cy="99" r="14" fill="#EFE5CE" stroke-width="6"/>
+<circle cx="388" cy="99" r="14" fill="#A63A32" stroke-width="6"/>
 <circle cx="388" cy="99" r="5" fill="#2B241E" stroke-width="0"/>
 <!-- frame -->
 <path d="M158 124 L366 124 L366 148 L266 148 L250 160 L214 160 L196 146 L158 146 Z" fill="#8C6C38" stroke-width="8"/>
@@ -21,8 +21,8 @@
 <path d="M252 148 C246 182 304 186 312 150" fill="#EFE5CE" stroke-width="8"/>
 <path d="M274 150 C274 168 288 170 292 152" fill="#5D686E" stroke-width="6"/>
 <!-- walnut grip -->
-<path d="M222 146 L278 146 L250 226 L170 214 Z" fill="#7A4B2A" stroke-width="9"/>
-<path d="M230 164 L264 162 L248 210 L190 202 Z" fill="#5A3520" stroke-width="4"/>
+<path d="M222 146 L278 146 L250 226 L170 214 Z" fill="#6E4426" stroke-width="9"/>
+<path d="M230 164 L264 162 L248 210 L190 202 Z" fill="#4A2E1C" stroke-width="4"/>
 <line x1="214" y1="174" x2="230" y2="206" stroke="#2B241E" stroke-width="3.2" stroke-linecap="round" fill="none"/><line x1="224" y1="174" x2="240" y2="206" stroke="#2B241E" stroke-width="3.2" stroke-linecap="round" fill="none"/><line x1="234" y1="174" x2="250" y2="206" stroke="#2B241E" stroke-width="3.2" stroke-linecap="round" fill="none"/><line x1="244" y1="174" x2="260" y2="206" stroke="#2B241E" stroke-width="3.2" stroke-linecap="round" fill="none"/>
 <circle cx="232" cy="186" r="10" fill="#B89455" stroke-width="5"/>
 <!-- slide serrations -->

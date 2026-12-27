@@ -98,10 +98,11 @@ export function WeaponIcon({ weapon, size, ...props }: IconProps & { weapon: Kil
   if ((MODEL_WEAPON_ORDER as readonly string[]).includes(weapon)) {
     const { className, style } = props as { className?: string; style?: CSSProperties };
     const width = size ?? 64;
+    const asset = width <= 48 ? `small/${weapon}.png` : `${weapon}.png`;
     return (
       <img
         className={className}
-        src={`${import.meta.env.BASE_URL}guns/${weapon}.png`}
+        src={`${import.meta.env.BASE_URL}guns/${asset}`}
         alt=""
         draggable={false}
         style={{ width, height: Math.round(width * 0.5), objectFit: 'contain', ...style }}

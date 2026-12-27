@@ -5,15 +5,15 @@
 <rect x="184" y="42" width="172" height="40" rx="12" fill="#5D686E" stroke-width="9"/>
 <rect x="178" y="46" width="34" height="32" rx="8" fill="#B89455" stroke-width="7"/>
 <rect x="330" y="44" width="42" height="36" rx="8" fill="#B89455" stroke-width="8"/>
-<circle cx="360" cy="62" r="12" fill="#EFE5CE" stroke-width="5"/>
+<circle cx="360" cy="62" r="12" fill="#A63A32" stroke-width="5"/>
 <circle cx="360" cy="62" r="5" fill="#5D686E" stroke-width="0"/>
 <rect x="216" y="80" width="16" height="22" fill="#8C6C38" stroke-width="6"/>
 <rect x="300" y="80" width="16" height="22" fill="#8C6C38" stroke-width="6"/>
 <path d="M250 52 L280 52" stroke="#D8B574" stroke-width="5"/>
 <!-- wooden stock + cheek rest -->
-<path d="M44 112 L120 92 L188 94 L206 130 L174 176 L96 178 L62 164 Z" fill="#7A4B2A" stroke-width="10"/>
+<path d="M44 112 L120 92 L188 94 L206 130 L174 176 L96 178 L62 164 Z" fill="#6E4426" stroke-width="10"/>
 <path d="M44 112 L64 120 L84 166 L62 164 Z" fill="#8C6C38" stroke-width="7"/>
-<path d="M100 108 L178 106 L190 132 L110 146 Z" fill="#5A3520" stroke-width="4"/>
+<path d="M100 108 L178 106 L190 132 L110 146 Z" fill="#4A2E1C" stroke-width="4"/>
 <line x1="104" y1="114" x2="132" y2="150" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="114" y1="114" x2="142" y2="150" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="124" y1="114" x2="152" y2="150" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="134" y1="114" x2="162" y2="150" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/>
 <circle cx="92" cy="142" r="12" fill="#B89455" stroke-width="6"/>
 <circle cx="92" cy="142" r="5" fill="#2B241E" stroke-width="0"/>

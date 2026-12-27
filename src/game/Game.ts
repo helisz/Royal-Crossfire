@@ -626,7 +626,7 @@ export class Game implements ZombieHost {
       this.worldCache.set(key, next);
     } else {
       setGeometryDetail(this.gfx.tier);
-      next = new World(mapId, false, this.castleVariant());
+      next = new World(mapId, false, this.castleVariant(), this.touchMode || this.gfx.tier === 'low');
       smoothSceneTextures(next.scene, this.renderer.capabilities.getMaxAnisotropy());
     }
     this.world = next;

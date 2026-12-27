@@ -3,13 +3,13 @@
 
 <!-- carry handle -->
 <path d="M204 84 L212 46 L306 46 L316 84" fill="#B89455" stroke-width="9"/>
-<rect x="222" y="56" width="72" height="18" rx="8" fill="#7A4B2A" stroke-width="7"/>
+<rect x="222" y="56" width="72" height="18" rx="8" fill="#6E4426" stroke-width="7"/>
 <rect x="204" y="74" width="24" height="18" rx="4" fill="#8C6C38" stroke-width="6"/>
 <rect x="296" y="74" width="24" height="18" rx="4" fill="#8C6C38" stroke-width="6"/>
 <!-- stock -->
-<path d="M42 104 L118 86 L160 96 L174 154 L124 182 L66 170 L48 154 Z" fill="#7A4B2A" stroke-width="10"/>
+<path d="M42 104 L118 86 L160 96 L174 154 L124 182 L66 170 L48 154 Z" fill="#6E4426" stroke-width="10"/>
 <path d="M42 104 L64 112 L76 164 L48 154 Z" fill="#8C6C38" stroke-width="7"/>
-<path d="M96 108 L144 104 L152 146 L104 158 Z" fill="#5A3520" stroke-width="4"/>
+<path d="M96 108 L144 104 L152 146 L104 158 Z" fill="#4A2E1C" stroke-width="4"/>
 <line x1="100" y1="114" x2="120" y2="154" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="110" y1="114" x2="130" y2="154" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="120" y1="114" x2="140" y2="154" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="130" y1="114" x2="150" y2="154" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/>
 <!-- receiver -->
 <rect x="138" y="78" width="184" height="76" rx="10" fill="#8C99A1" stroke-width="11"/>
@@ -34,7 +34,7 @@
 <!-- belt rounds -->
 <rect x="220" y="132" width="12" height="24" rx="5" fill="#D8B574" stroke-width="4"/><circle cx="226" cy="130" r="6" fill="#B89455" stroke-width="4"/><rect x="238" y="132" width="12" height="24" rx="5" fill="#D8B574" stroke-width="4"/><circle cx="244" cy="130" r="6" fill="#B89455" stroke-width="4"/><rect x="256" y="132" width="12" height="24" rx="5" fill="#D8B574" stroke-width="4"/><circle cx="262" cy="130" r="6" fill="#B89455" stroke-width="4"/><rect x="274" y="132" width="12" height="24" rx="5" fill="#D8B574" stroke-width="4"/><circle cx="280" cy="130" r="6" fill="#B89455" stroke-width="4"/>
 <!-- grip + trigger -->
-<path d="M148 152 L194 152 L180 214 L134 204 Z" fill="#7A4B2A" stroke-width="8"/>
+<path d="M148 152 L194 152 L180 214 L134 204 Z" fill="#6E4426" stroke-width="8"/>
 <line x1="146" y1="166" x2="162" y2="200" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="155" y1="166" x2="171" y2="200" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="164" y1="166" x2="180" y2="200" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/>
 <path d="M190 154 C182 186 228 192 236 156" fill="#EFE5CE" stroke-width="7"/>
 <path d="M206 154 C206 172 218 174 222 156" fill="#5D686E" stroke-width="5"/>

@@ -127,7 +127,7 @@ function resolveSource(): CharacterSource | null {
   return activeCastleSource;
 }
 
-const TEAM_HIGHLIGHT: Record<Team, string> = { blue: '#3aa8ff', red: '#ff3549' };
+const TEAM_HIGHLIGHT: Record<Team, string> = { blue: '#6F9CC9', red: '#C4635A' };
 export const EXIGENT_HIGHLIGHT_LAYER = 4;
 const TARGET_HEIGHT = 1.82;
 const TARGET_HIP_Y = 0.85;
@@ -307,7 +307,7 @@ function convertArmorMaterials(root: THREE.Object3D): Record<Team, Map<string, T
       });
       mat.emissive.set('#000000');
       mat.emissiveIntensity = 0;
-      applyTeamRim(mat, team, color, 0.16);
+      applyTeamRim(mat, team, color, 0.26);
       teamMaterials[team].set(matName, mat);
     }
   });
