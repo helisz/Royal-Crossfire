@@ -324,3 +324,16 @@ User feedback after v1.0 drove one combined iteration:
 - `Hud.tsx`: removed `lmg` from the de-castle `ironSightsCastle` exception; `adsOpticWeapon` now includes `player.weaponId === 'lmg'` on all maps, so when the HMG ADS raise progress reaches `ADS_OPTIC_HIDE_CROSSHAIR_AT` (0.7) and the player is not reloading/switching, the 2D crosshair (bars + centre dot) is not rendered on de-castle either.
 - De-castle SMG/pistol/shotgun iron sights and the sniper scope overlay are unchanged.
 - Verified headless Chrome on de-castle with support class (LMG): at full ADS (`adsProgress=1`) `.crosshair` is removed from the DOM and HUD shows only FOV zoom + viewmodel; before 70% raise the crosshair remains. Added static regression check; 156 tests + UI audit pass.
+
+
+## Phase 29 — COD-style dynamic TDM respawns
+
+- **Rule change:** TDM red/blue spawn pads are now only the opening spawn positions (`startMatch` → `pickFreeSpawn`). All subsequent player and bot respawns use whole-map dynamic scoring instead of team spawn pads.
+- **New `src/game/tdmSpawn.ts`:**
+  - `scoreTdmSpawnCandidate`: teammate proximity reward (nearest mate + nearby count), strong enemy proximity/facing/visibility penalties (up to 34m LOS), openness reward, soft overlap penalty, 7s recent-spawn avoidance.
+  - `chooseTdmSpawn`: hard separation from living actors (relaxed only if crowded), pass-1 cheap score, spatially spread shortlist of 64, pass-2 LOS re-score, random pick among top near-tied spots for variety.
+- **Game wiring:**
+  - Candidate pool built lazily per map from `world.nav.getWalkablePoints()`, centre-clear, flat (±0.65m), ≥3/8 open directions, openness from 8 dirs × (1.15m/2.2m) plus low-ceiling penalty (castle 1,905 / ice 3,130 / shipment 1,610 / italian 3,347 candidates; build 3–13ms, pick 1.3–3.3ms).
+  - Enemy eye→torso LOS via `world.raycast`; dynamic yaw faces nearest living enemy, then teammate, then map center.
+  - `respawnPlayer` and `respawnBot` use `pickTdmRespawn`; initial player/bots and zombie mode keep team pads/spooky spawn; spawn protection, respawn drop-in and respawn beacon preserved; recent-spawn memory resets per match/map.
+- **Verification:** headless Chrome all 4 TDM maps — opening spawns on team pads; with blue mates at map centre and red enemies near blue spawn, six consecutive blue picks landed 2.5–8.6m from mates, 19.8–30.3m from enemies, openness 0.63–1.0, all distinct; actual player/bot respawns succeed with 0 errors. 164 tests pass (8 new `tdmSpawn.test.ts` cases) + UI audit pass.

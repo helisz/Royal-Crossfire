@@ -158,6 +158,13 @@ export class NavGrid {
     return i >= 0 && j >= 0 && i < this.cols && j < this.rows && this.walkable[this.idx(i, j)] === 1;
   }
 
+  /** Nearest nav-cell walkability lookup for arbitrary world coordinates. */
+  walkableAt(x: number, z: number): boolean {
+    const i = Math.round((x - this.xMin) / this.cell);
+    const j = Math.round((z - this.zMin) / this.cell);
+    return this.isWalkableCell(i, j);
+  }
+
   heightAtIndex(idx: number): number {
     return this.heights[idx];
   }

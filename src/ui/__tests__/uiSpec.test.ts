@@ -347,5 +347,12 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     const hmgHudSrc = read('src/ui/Hud.tsx');
     expect(hmgHudSrc).toContain('const adsOpticWeapon =\n    player.weaponId === \'lmg\' ||');
     expect(hmgHudSrc).toContain("(player.weaponId === 'smg' || player.weaponId === 'pistol' || player.weaponId === 'shotgun')");
+    // TDM dynamic respawns: fixed team pads only for the opening spawn; COD-style scorer afterwards
+    expect(gameSrc).toContain('const playerSpawn = this.pickFreeSpawn(cfg.playerTeam, this.player.id);');
+    expect(gameSrc).toContain('const spawn = this.pickFreeSpawn(team, id);');
+    expect(gameSrc).toContain('this.pickTdmRespawn(this.player.team, this.player.id)');
+    expect(gameSrc).toContain('this.pickTdmRespawn(bot.team, bot.id)');
+    expect(gameSrc).toContain('hasLineOfSight: (enemy, candidate) => this.tdmSpawnVisibleTo(enemy, candidate)');
+    expect(read('src/game/tdmSpawn.ts')).toContain('export function chooseTdmSpawn');
   });
 });

@@ -71,6 +71,13 @@ import {
   withinFacingCone,
 } from './classes';
 import { ADS_RAISE_SPREAD_WEAPONS, adsRaiseSpread, advanceAdsProgress } from './ads';
+import {
+  chooseTdmSpawn,
+  TDM_SPAWN_RECENT_WINDOW,
+  type RecentTdmSpawn,
+  type TdmSpawnActor,
+  type TdmSpawnCandidate,
+} from './tdmSpawn';
 
 /** Hip-fire only: all weapons are less accurate from the hip; ADS values are untouched. */
 const HIP_SPREAD_MULTIPLIER = 1.75;
@@ -392,6 +399,11 @@ export class Game implements ZombieHost {
   private lookDeltaY = 0;
   private playerRespawnAt = 0;
   private playerProtectionUntil = 0;
+  /** Cached COD-style TDM respawn candidates (walkable, open, flat map points). */
+  private tdmSpawnCandidates: TdmSpawnCandidate[] | null = null;
+  private recentTdmSpawns: RecentTdmSpawn[] = [];
+  private readonly spawnLosOrigin = new THREE.Vector3();
+  private readonly spawnLosDir = new THREE.Vector3();
   private playerKillerName = '';
   private playerKillerWeapon: KillCause | null = null;
   private playerKillerHeadshot = false;
@@ -595,6 +607,8 @@ export class Game implements ZombieHost {
 
   setMap(mapId: MapId): void {
     if (!this.world.isPlaceholder && this.world.mapId === mapId) return;
+    this.tdmSpawnCandidates = null;
+    this.recentTdmSpawns = [];
     this.zombie?.dispose();
     this.zombie = null;
     this.zombieResult = null;
@@ -1631,9 +1645,9 @@ export class Game implements ZombieHost {
   }
 
   /**
-   * Pick a spawn point that never overlaps a living combatant. Spawn pads are often
-   * only ~1.6m apart, so prefer a clear pad, then fall back to a collision-free offset
-   * around the team spawn cluster instead of ever returning an occupied pad.
+   * Initial spawn picker: uses the team's fixed red/blue spawn pads (with a collision-free
+   * offset fallback if 10v10 fills every pad). Only the opening spawn uses these pads;
+   * later TDM respawns use the whole-map COD-style scorer in pickTdmRespawn().
    */
   private pickFreeSpawn(team: Team, excludeId?: string): { x: number; z: number } {
     const spawns = this.world.spawns[team];
@@ -1723,14 +1737,186 @@ export class Game implements ZombieHost {
     return { x: best.x, z: best.z };
   }
 
-  private resetPlayerAt(spawn: { x: number; z: number }): void {
+  /**
+   * Build (once per match/map) the whole-map TDM respawn candidate pool from the nav grid.
+   * Candidates must be clear, flat, and reasonably open; openness is precomputed from the
+   * fraction of walkable ground on 8 compass directions at two radii.
+   */
+  private getTdmSpawnCandidates(): TdmSpawnCandidate[] {
+    if (this.tdmSpawnCandidates) return this.tdmSpawnCandidates;
+    const world = this.world;
+    const nav = world.nav;
+    const dirs = [
+      [1, 0], [-1, 0], [0, 1], [0, -1],
+      [0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, 0.7071], [-0.7071, -0.7071],
+    ] as const;
+    const flatDirs = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+    const out: TdmSpawnCandidate[] = [];
+    for (const p of nav.getWalkablePoints()) {
+      const y = world.groundHeight(p.x, p.z);
+      if (!world.isPointClear(p.x, p.z, PLAYER_RADIUS + 0.12)) continue;
+      let flat = true;
+      for (const [dx, dz] of flatDirs) {
+        if (Math.abs(world.groundHeight(p.x + dx * 0.65, p.z + dz * 0.65) - y) > 0.42) {
+          flat = false;
+          break;
+        }
+      }
+      if (!flat) continue;
+      let nearOpen = 0;
+      let farOpen = 0;
+      for (const [dx, dz] of dirs) {
+        const nx = p.x + dx * 1.15;
+        const nz = p.z + dz * 1.15;
+        if (nav.walkableAt(nx, nz) && Math.abs(world.groundHeight(nx, nz) - y) <= 0.5) nearOpen++;
+        const fx = p.x + dx * 2.2;
+        const fz = p.z + dz * 2.2;
+        if (nav.walkableAt(fx, fz) && Math.abs(world.groundHeight(fx, fz) - y) <= 0.5) farOpen++;
+      }
+      const nearFrac = nearOpen / dirs.length;
+      const farFrac = farOpen / dirs.length;
+      if (nearFrac < 0.375) continue;
+      let openness = nearFrac * 0.55 + farFrac * 0.45;
+      let headroom = Infinity;
+      for (const box of world.interiorBoxes) {
+        if (
+          box.min.y > y + 1.9 &&
+          box.min.y < y + 8 &&
+          p.x >= box.min.x - 0.2 &&
+          p.x <= box.max.x + 0.2 &&
+          p.z >= box.min.z - 0.2 &&
+          p.z <= box.max.z + 0.2
+        ) {
+          headroom = Math.min(headroom, box.min.y - y);
+        }
+      }
+      if (headroom < 2.8) openness *= 0.65;
+      out.push({ x: p.x, z: p.z, y, openness });
+    }
+    if (out.length === 0) {
+      for (const team of ['blue', 'red'] as const) {
+        for (const pad of world.spawns[team] ?? []) {
+          const y = world.groundHeight(pad.x, pad.z);
+          if (world.isPointClear(pad.x, pad.z, PLAYER_RADIUS + 0.12)) {
+            out.push({ x: pad.x, z: pad.z, y, openness: 0.6 });
+          }
+        }
+      }
+    }
+    this.tdmSpawnCandidates = out;
+    return out;
+  }
+
+  /** Living combatants (excluding the one being spawned) for TDM spawn scoring. */
+  private collectTdmSpawnActors(excludeId: string): TdmSpawnActor[] {
+    const actors: TdmSpawnActor[] = [];
+    if (this.player.alive && this.player.id !== excludeId) {
+      actors.push({
+        id: this.player.id,
+        team: this.player.team,
+        x: this.player.x,
+        z: this.player.z,
+        y: this.player.y,
+        yaw: this.yaw,
+      });
+    }
+    for (const bot of this.bots) {
+      if (!bot.alive || bot.id === excludeId) continue;
+      actors.push({
+        id: bot.id,
+        team: bot.team,
+        x: bot.x,
+        z: bot.z,
+        y: bot.y,
+        yaw: bot.yaw,
+      });
+    }
+    return actors;
+  }
+
+  /** Unobstructed enemy eye -> candidate torso line test for TDM spawn safety. */
+  private tdmSpawnVisibleTo(enemy: TdmSpawnActor, candidate: TdmSpawnCandidate): boolean {
+    const ox = enemy.x;
+    const oy = enemy.y + 1.52;
+    const oz = enemy.z;
+    const tx = candidate.x;
+    const ty = candidate.y + 1.05;
+    const tz = candidate.z;
+    const dx = tx - ox;
+    const dy = ty - oy;
+    const dz = tz - oz;
+    const dist = Math.hypot(dx, dy, dz);
+    if (dist < 0.45) return true;
+    this.spawnLosOrigin.set(ox, oy, oz);
+    this.spawnLosDir.set(dx / dist, dy / dist, dz / dist);
+    const hit = this.world.raycast(this.spawnLosOrigin, this.spawnLosDir, dist - 0.25);
+    return !hit;
+  }
+
+  /** Face the nearest living enemy (or teammate/map centre) from a dynamic TDM spawn. */
+  private tdmRespawnYaw(team: Team, x: number, z: number): number {
+    let targetX = 0;
+    let targetZ = 0;
+    let found = false;
+    const enemyTeam: Team = team === 'blue' ? 'red' : 'blue';
+    for (const targetTeam of [enemyTeam, team] as const) {
+      let bestD = Infinity;
+      const consider = (ax: number, az: number, aTeam: Team) => {
+        if (aTeam !== targetTeam) return;
+        const d = Math.hypot(ax - x, az - z);
+        if (d > 0.05 && d < bestD) {
+          bestD = d;
+          targetX = ax;
+          targetZ = az;
+          found = true;
+        }
+      };
+      if (this.player.alive) consider(this.player.x, this.player.z, this.player.team);
+      for (const bot of this.bots) {
+        if (bot.alive) consider(bot.x, bot.z, bot.team);
+      }
+      if (found) break;
+    }
+    if (!found) return this.world.spawnYaw(team);
+    return Math.atan2(-(targetX - x), -(targetZ - z));
+  }
+
+  /** COD-style TDM respawn: near living teammates, away from enemies/LOS, open, non-repeating. */
+  private pickTdmRespawn(team: Team, excludeId: string): { x: number; z: number; yaw: number } {
+    const candidates = this.getTdmSpawnCandidates();
+    const actors = this.collectTdmSpawnActors(excludeId);
+    this.recentTdmSpawns = this.recentTdmSpawns.filter(
+      (s) => this.time - s.at <= TDM_SPAWN_RECENT_WINDOW,
+    );
+    const chosen = chooseTdmSpawn({
+      candidates,
+      team,
+      excludeId,
+      actors,
+      time: this.time,
+      recent: this.recentTdmSpawns,
+      hasLineOfSight: (enemy, candidate) => this.tdmSpawnVisibleTo(enemy, candidate),
+    });
+    if (chosen) {
+      this.recentTdmSpawns.push({ x: chosen.x, z: chosen.z, at: this.time });
+      return {
+        x: chosen.x,
+        z: chosen.z,
+        yaw: this.tdmRespawnYaw(team, chosen.x, chosen.z),
+      };
+    }
+    const fallback = this.pickFreeSpawn(team, excludeId);
+    return { ...fallback, yaw: this.world.spawnFacingYaw(team, fallback) };
+  }
+
+  private resetPlayerAt(spawn: { x: number; z: number }, facingYaw?: number): void {
     this.player.x = spawn.x;
     this.player.z = spawn.z;
     this.player.y = this.world.groundHeight(spawn.x, spawn.z);
     this.player.alive = true;
     this.playerVitals.resetFull();
     this.player.weaponId = this.zombie ? ZOMBIE_START_WEAPON : getClassPrimary(this.classId);
-    this.yaw = this.world.spawnFacingYaw(this.player.team, spawn);
+    this.yaw = facingYaw ?? this.world.spawnFacingYaw(this.player.team, spawn);
     this.pitch = 0;
     this.velX = 0;
     this.velY = 0;
@@ -1837,8 +2023,10 @@ export class Game implements ZombieHost {
 
   private respawnPlayer(): void {
     if (!this.zombie) this.classId = this.pendingClassId;
-    const spawn = this.pickFreeSpawn(this.player.team, this.player.id);
-    this.resetPlayerAt(spawn);
+    const spawn: { x: number; z: number; yaw?: number } = this.zombie
+      ? this.pickFreeSpawn(this.player.team, this.player.id)
+      : this.pickTdmRespawn(this.player.team, this.player.id);
+    this.resetPlayerAt(spawn, spawn.yaw);
     this.resetWeaponState();
     // Battlefield-style overhead drop-in from ~10m above, pitching up to horizontal first-person.
     this.respawnDropT = 0;
@@ -1851,9 +2039,9 @@ export class Game implements ZombieHost {
   }
 
   private respawnBot(bot: Bot): void {
-    const spawn = this.pickFreeSpawn(bot.team, bot.id);
+    const spawn = this.pickTdmRespawn(bot.team, bot.id);
     const classId = TDM_CLASS_ORDER[Math.floor(Math.random() * TDM_CLASS_ORDER.length)];
-    bot.respawn(spawn, this.world.spawnFacingYaw(bot.team, spawn), classId);
+    bot.respawn(spawn, spawn.yaw, classId);
     this.effects.spawnRespawnBeacon(spawn.x, bot.y, spawn.z, bot.team, SPAWN_PROTECTION_TIME);
     this.separateActors();
   }
@@ -2874,6 +3062,8 @@ export class Game implements ZombieHost {
   }
 
   private clearTdmTransients(): void {
+    this.tdmSpawnCandidates = null;
+    this.recentTdmSpawns = [];
     this.clearMarks();
     for (const p of this.projectiles) this.removeProjectileMesh(p);
     this.projectiles = [];
