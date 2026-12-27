@@ -79,7 +79,8 @@ export function AudioSettingsFields({ settings, onChange }: AudioSettingsFieldsP
       <p className="settings-note">{activeSpatial.hint}</p>
       <p className="settings-note">
         All weapon, movement, explosion, zombie and UI sounds are synthesized in the browser and
-        positioned with Three.js AudioListener / PositionalAudio.
+        positioned with Three.js AudioListener / PositionalAudio. Background music follows Master
+        volume and drops to half volume in pause/class menus during a match.
       </p>
     </div>
   );

@@ -15,6 +15,7 @@ import { preloadClassBackgrounds } from './ui/classBackgrounds';
 import { preloadCastleWeaponModels } from './game/weaponGlbModels';
 import { preloadCastleFpArms } from './game/fpArms';
 import { audioEngine } from './game/audio';
+import { musicEngine } from './game/music';
 import { GameStore } from './game/store';
 import type { AppPreferences, GameSettings, MatchConfig, TdmClassId, WeaponId, ZombieStage } from './game/types';
 import { autoFireModeForMap, readAutoFireByMode, writeAutoFireByMode } from './game/autoFirePrefs';
@@ -137,6 +138,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 interface WebkitWindow {
   __royalCrossfire?: Game;
   __royalCrossfireStore?: GameStore;
+  __royalCrossfireMusic?: typeof musicEngine;
 }
 
 export default function App() {
@@ -243,6 +245,7 @@ export default function App() {
         const w = window as unknown as WebkitWindow;
         w.__royalCrossfire = game;
         w.__royalCrossfireStore = store;
+        w.__royalCrossfireMusic = musicEngine;
       }
     } catch (error) {
       console.error('Royal Crossfire failed to start', error);
@@ -292,6 +295,7 @@ export default function App() {
     };
     const onPointerDown = (event: PointerEvent) => {
       audioEngine.unlock();
+      musicEngine.unlock();
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -301,6 +305,7 @@ export default function App() {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       audioEngine.unlock();
+      musicEngine.unlock();
       if (event.repeat) return;
       if (event.key !== 'Enter' && event.key !== ' ') return;
       const target = event.target;
@@ -317,6 +322,7 @@ export default function App() {
       if (now - lastSliderAt < 45) return;
       lastSliderAt = now;
       audioEngine.unlock();
+      musicEngine.unlock();
       audioEngine.uiSlider();
     };
     window.addEventListener('pointerdown', onPointerDown, true);
@@ -660,6 +666,26 @@ export default function App() {
     audioEngine.uiPause();
     gameRef.current?.pause('Paused. Tap RESUME to jump back in.');
   }, []);
+
+  // Background music state: intro outside battle, battle during matches (half volume in temp overlays).
+  const battleActive = phase === 'playing' || phase === 'paused';
+  const temporaryBattleUi =
+    battleActive &&
+    (phase === 'paused' ||
+      classMenu?.mode === 'live' ||
+      zombieShopOpen ||
+      waveCurtain !== null);
+  useEffect(() => {
+    musicEngine.sync(
+      {
+        ready: gameVisible,
+        inBattle: battleActive,
+        inMainMenu: phase === 'menu',
+        temporaryBattleUi,
+      },
+      preferences.settings.volume,
+    );
+  }, [gameVisible, phase, battleActive, temporaryBattleUi, preferences.settings.volume]);
 
   const showTdmTouchLayer =
     gameVisible && phase === 'playing' && isTouchUi && !isZombie && !countdownIntro && !zombieShopOpen && !classMenu;

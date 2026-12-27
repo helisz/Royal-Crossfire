@@ -370,5 +370,16 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     // 3-2-1 countdown: red numeral, parchment title-font meta label
     expect(uiCss).toContain('.ui-layer .deploy-intro-meta {\n  color: var(--parchment-bg) !important;\n  font-family: var(--font-display) !important;');
     expect(uiCss).toContain('.ui-layer .deploy-intro-count {\n  color: var(--team-red) !important;');
+    // background music: intro outside battle (no restart except main menu), battle in matches at half volume in overlays
+    const musicSrc = read('src/game/music.ts');
+    expect(musicSrc).toContain("from '../assets/audio/intro.mp3?url'");
+    expect(musicSrc).toContain("from '../assets/audio/battle.mp3?url'");
+    expect(musicSrc).toContain('export function planMusicState');
+    expect(existsSync(resolve(ROOT, 'src/assets/audio/intro.mp3'))).toBe(true);
+    expect(existsSync(resolve(ROOT, 'src/assets/audio/battle.mp3'))).toBe(true);
+    const appMusicSrc = read('src/App.tsx');
+    expect(appMusicSrc).toContain('musicEngine.sync(');
+    expect(appMusicSrc).toContain('musicEngine.unlock();');
+    expect(appMusicSrc).toContain('temporaryBattleUi');
   });
 });

@@ -369,3 +369,15 @@ User feedback after v1.0 drove one combined iteration:
   - AIM: `clamp(0.375rem, 0.75vw, 0.475rem)` (from 0.75–0.95rem).
 - Updated `src/game/touchLayout.ts` default positions + `touchLayout.test.ts` formulas/arrangement checks; updated `scripts/ui-audit.mjs` from radial-orbit assertions to reference-arrangement assertions (AIM rightmost/bottom-right, JUMP above centred, RELOAD upper-left, FIRE lower-left) while keeping half-AIM satellite sizes and safe-margin checks.
 - Verified 844×390: AIM 96×96 at (730,278); JUMP 48×48 at (754,183); RELOAD 48×48 at (662,218); FIRE 48×48 at (641,320); labels 6.33px / 5.06px / 5.70px; UI audit passes at 1024×438, 667×375, 844×390; 164 tests pass.
+
+
+## Phase 33 — Intro & battle background music
+
+- Added `src/assets/audio/intro.mp3` (61s, 192kbps) and `battle.mp3` (122s) from the supplied files; Vite `?url` imports bundled via `src/game/music.ts`.
+- New `MusicEngine` + pure `planMusicState` state planner:
+  - **Non-battle** (main menu views, pre-match class picker, results/ended, map loading): `intro.mp3` loops; keeps current position across UI screens and resumes from its paused position after a battle finishes; only seeks to 0 when (re)entering the main menu (`phase === 'menu'`).
+  - **Battle** (`phase === 'playing' || 'paused'`): `battle.mp3` loops from 0 when entering a battle; intro pauses preserving position. Battle keeps playing during temporary overlays (pause, live class picker, zombie shop, wave curtain) at half volume (`volumeScale 0.5`); resumes full volume on close.
+  - Battle end returns to intro (no restart); next battle restarts battle from 0.
+  - Volume = master setting × `MUSIC_BASE_GAIN` (0.6). Both tracks preload at app boot (`preload="auto"`, `loop=true`) and unlock on the first pointer/key gesture via `musicEngine.unlock()` alongside `audioEngine.unlock()`; inactive track is muted-primed once for mobile autoplay compatibility.
+- App sync effect drives `musicEngine.sync({ ready, inBattle, inMainMenu, temporaryBattleUi }, settings.volume)`; debug handle exposed as `__royalCrossfireMusic` when `?debug=1`.
+- Added `music.test.ts` (5 planner cases) and static UI-spec checks; 169 tests + UI audit pass. Browser verification: gesture unlock starts intro (t advances, no reset on menu navigation), entering battle starts battle at 0 + pauses intro, pause halves battle volume while still playing, battle end resumes intro at preserved position, returning to main menu resets intro to 0.
