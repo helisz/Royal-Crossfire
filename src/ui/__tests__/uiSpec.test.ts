@@ -285,5 +285,10 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(hudCss).toContain('killSkullPop');
     expect(read('src/styles/font-system.css')).toContain('font-size: clamp(15px, 1.8vw, 20px) !important;');
     expect(read('src/game/Game.ts')).toContain('applyKillToStreak');
+    // compact top scoreboard, tighter side gaps and raised shield score numbers
+    const uiCss = read('src/styles/ui-spec.css');
+    expect(uiCss).toContain('width: min(404px, calc(100vw - var(--safe-left) - var(--safe-right) - 238px)) !important;');
+    expect(uiCss).toContain('justify-content: center !important;\n  gap: 8px !important;');
+    expect(uiCss).toContain('transform: translateY(-3px);');
   });
 });

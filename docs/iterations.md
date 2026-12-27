@@ -235,3 +235,10 @@ User feedback after v1.0 drove one combined iteration:
 - Replaced the single 1.25s popup with a BF1-style horizontal skull row: every `kill-popup` event appends a skull (`KillSkullState`); each skull has its own fixed `KILL_SKULL_DISPLAY_MS = 1900ms` timer and expires independently (later kills do not refresh earlier skulls). The score/label pops with its own fixed lifetime keyed to the latest kill.
 - TDM multi-kill window shortened to `KILL_STREAK_WINDOW = 1.8s` (config) and scoring extracted to `src/game/killStreak.ts` (`applyKillToStreak`): base 100/kill (+50 headshot) accumulates across the streak (DOUBLE +200, TRIPLE +300 normal; headshot bonuses accumulate), resetting after the window or on player death.
 - Added `src/game/__tests__/killStreak.test.ts` (3 tests) and UI regression checks; verified in headless Chrome with three simultaneous kills (3 horizontal skulls, 43px each, label 20px `TRIPLE KILL +300`) and independent expiry.
+
+
+## Phase 19 — Top scoreboard spacing & score centering
+
+- Narrowed top scoreboard pill from 478px max to 404px and middle timer column to 96–132px; side columns now center their contents with an 8px label→shield gap (was `space-between`, leaving large left/right dead gaps).
+- Raised shield score digits by 3px (2px under 660px) to visually center them inside the tapered shield shape.
+- FPS-aware narrow-screen scoreboard width updated to 404px; verified at 1280×720 (pill 404px, 8px gaps, score offset −3px) and with UI audit/tests.

@@ -1736,13 +1736,13 @@
 
 .ui-layer .hud-root .hud-top .scoreboard-pill {
   display: grid !important;
-  width: min(478px, calc(100vw - var(--safe-left) - var(--safe-right) - 238px)) !important;
-  max-width: 478px;
-  grid-template-columns: minmax(0, 1fr) minmax(104px, 158px) minmax(0, 1fr) !important;
+  width: min(404px, calc(100vw - var(--safe-left) - var(--safe-right) - 238px)) !important;
+  max-width: 404px;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 132px) minmax(0, 1fr) !important;
   align-items: center !important;
   height: var(--size-topbar-h) !important;
   min-height: var(--size-topbar-h) !important;
-  padding: 0 8px !important;
+  padding: 0 6px !important;
   gap: 0 !important;
   overflow: visible !important;
   background: var(--parchment-bg) !important;
@@ -1761,11 +1761,11 @@
 .ui-layer .hud-root .hud-top .score-side--red {
   display: flex !important;
   align-items: center !important;
-  justify-content: space-between !important;
-  gap: 4px !important;
+  justify-content: center !important;
+  gap: 8px !important;
   height: 100%;
   min-width: 0;
-  padding: 0 6px !important;
+  padding: 0 4px !important;
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -1847,6 +1847,8 @@
   -webkit-text-stroke: 1.5px var(--ink-line);
   paint-order: stroke fill;
   text-shadow: 1px 1px 0 var(--ink-line) !important;
+  /* The shield tapers to a point at the bottom, so its visual centre sits a little higher. */
+  transform: translateY(-3px);
 }
 
 .ui-layer .hud-root .hud-top .score-middle {
@@ -3449,18 +3451,22 @@
 
 /* When FPS plaque is shown, keep the centre scoreboard clear of it on narrow screens. */
 .app:has(.hud-fps-badge) .ui-layer .hud-root .hud-top .scoreboard-pill {
-  width: min(478px, calc(100vw - var(--safe-left) - var(--safe-right) - 308px)) !important;
+  width: min(404px, calc(100vw - var(--safe-left) - var(--safe-right) - 308px)) !important;
 }
 
 @media (max-width: 660px) {
   .ui-layer .hud-root .hud-top .score-side {
-    padding: 0 4px !important;
+    padding: 0 2px !important;
+    gap: 5px !important;
   }
   .ui-layer .hud-root .hud-top .score-team {
     font-size: 0.6875rem !important;
   }
   .ui-layer .hud-root .team-shield {
     height: clamp(44px, 8.4vh, 62px);
+  }
+  .ui-layer .hud-root .team-shield .score-value {
+    transform: translateY(-2px);
   }
 }
 
