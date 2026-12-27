@@ -1406,10 +1406,11 @@ export function createBotRig(
       const capeWalkAmount =
         capeGait * (0.55 + 0.45 * Math.max(0, moveForward >= 0 ? moveForward : 0.35));
       const capeSwingTarget = Math.max(
-        -0.85,
+        -0.9,
         Math.min(
           0.28,
-          -0.055 -
+          // Slight upward/backward rest bias keeps the hem clear of the legs and tabard.
+          -0.13 -
             0.42 * capeWalkAmount -
             0.18 * airBlend +
             0.2 * landSquash -

@@ -267,3 +267,9 @@ User feedback after v1.0 drove one combined iteration:
 - Death overlay `.death-actions` column width `clamp(150px, 18vw, 220px)`; both CHANGE CLASS and RESPAWN NOW are forced to `width:100%` with no 160px min-width, so widths match exactly (220px at 1280×720).
 - RESPAWN NOW is taller: 56px height/min-height vs CHANGE CLASS 44px (was both 38px), keeping it the clear primary action.
 - Verified headless Chrome: pause CHANGE CLASS parchment 210×42; death CHANGE CLASS 220×44 parchment, RESPAWN NOW 220×56 red; 156 tests and UI audit pass.
+
+
+## Phase 23 — Cape upward clearance
+
+- Adjusted character cape rest swing bias in `characterModel.ts`: `capeSwingTarget` base `-0.055 → -0.13` rad (slight upward/backward pitch), clamp floor `-0.85 → -0.9`; the upper/lower cape bones now lift the hem cleanly away from the legs/tabard in idle/walk/landing states without changing gait or cape flutter.
+- Verified via close-up behind-view render of a walking knight: hem clears boots/legs with no clipping patches; 156 tests + UI audit pass.

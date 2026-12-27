@@ -309,5 +309,8 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(uiCss).toContain('height: 44px !important;');
     expect(uiCss).toContain('height: 56px !important;');
     expect(uiCss).toContain('.ui-layer .ui-pause-panel .ui-pause-class-btn,');
+    // cape pitches upward/back slightly at rest so its hem stays clear of legs/tabard
+    expect(read('src/game/characterModel.ts')).toContain('// Slight upward/backward rest bias keeps the hem clear of the legs and tabard.');
+    expect(read('src/game/characterModel.ts')).toContain('-0.13 -');
   });
 });
