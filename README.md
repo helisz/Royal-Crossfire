@@ -8,6 +8,11 @@ A single-player browser FPS built with React, TypeScript, three.js, and Vite. Tw
 
 **Android APK:** https://helisz.github.io/dsh-fps-test1/capacitor/frostbite-android.apk
 
+## 版本号发布约定
+
+- 每次提交并推送到 `main` 前，必须把 `src/version.ts` 的 `APP_VERSION` 更新为当前 UTC+8 时间，格式 `YYYY.MM.DD.HHmm`（例如 `2026.12.27.1036`）。
+- 主界面左下角显示的 `v{APP_VERSION}` 直接读取该常量，用于确认设备实际加载的是最新构建。
+
 ## Play
 
 Desktop needs Chrome or Edge with WebGL 2 and a mouse and keyboard. Touch play is supported on landscape Chromium-based tablets and phones. Node.js 22.12+ is only required for local development.
