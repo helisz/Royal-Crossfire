@@ -3861,3 +3861,111 @@
     width: 96px !important;
   }
 }
+
+/* --- Top / overlay heading restyle: borderless logo-font titles ----------- */
+.ui-layer .ui-topbar {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+.ui-layer .ui-topbar::after {
+  display: none !important;
+}
+
+.ui-layer .ui-page-title {
+  font-family: var(--font-display) !important;
+  font-weight: 900 !important;
+  font-size: clamp(1.75rem, 4.4vw, 3rem) !important;
+  line-height: 1 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase;
+  color: var(--ink-line) !important;
+  text-shadow: 1.5px 1.5px 0 var(--brass-main) !important;
+  white-space: nowrap;
+}
+
+.ui-layer .ui-page-title::after {
+  display: none !important;
+}
+
+.ui-layer .ui-mode-chip {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 6px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-family: var(--font-display) !important;
+  font-weight: 900 !important;
+  font-size: clamp(1.5rem, 3vw, 2rem) !important;
+  line-height: 1 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase;
+  color: var(--ink-line) !important;
+  text-shadow: 1.5px 1.5px 0 var(--brass-main) !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  gap: 8px !important;
+}
+
+.ui-layer .ui-mode-chip svg {
+  width: 22px !important;
+  height: 22px !important;
+  color: var(--ink-line) !important;
+}
+
+.ui-layer .ui-modal-head {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+.ui-layer .ui-modal-head h2 {
+  font-family: var(--font-display) !important;
+  font-weight: 900 !important;
+  font-size: clamp(2rem, 4.4vw, 3rem) !important;
+  line-height: 1 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--ink-line) !important;
+  text-shadow: 1.5px 1.5px 0 var(--brass-main) !important;
+}
+
+.ui-layer .ui-panel-title {
+  font-family: var(--font-display) !important;
+  font-weight: 900 !important;
+  font-size: clamp(2rem, 4.4vw, 3rem) !important;
+  line-height: 1 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--ink-line) !important;
+  text-shadow: 1.5px 1.5px 0 var(--brass-main) !important;
+}
+
+.ui-layer .ui-shop-wave {
+  font-family: var(--font-display) !important;
+  font-weight: 900 !important;
+  font-size: clamp(2rem, 4.4vw, 3rem) !important;
+  line-height: 1 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--ink-line) !important;
+  text-shadow: 1.5px 1.5px 0 var(--brass-main) !important;
+}
+
+
+/* Pause panel title uses the same large logo-face heading and gets a wider action column. */
+.ui-layer .ui-overlay--pause .ui-pause-main > .ui-panel-title {
+  font-family: var(--font-display) !important;
+  font-weight: 900 !important;
+  font-size: clamp(2rem, 4.4vw, 3rem) !important;
+  line-height: 1 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--ink-line) !important;
+  text-shadow: 1.5px 1.5px 0 var(--brass-main) !important;
+}
+
+@media (min-width: 761px) {
+  .ui-layer .ui-overlay--pause .ui-pause-panel {
+    grid-template-columns: minmax(0, 1fr) 224px !important;
+  }
+}

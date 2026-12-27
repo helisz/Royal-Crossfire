@@ -203,6 +203,11 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(effects).toContain('KA-BOOM!');
     expect(model).not.toContain('heraldicBanner');
     expect(read('src/game/world/buildItalianTown.ts')).toContain("acid: '#B89455'");
+    // top/overlay titles: borderless logo-font headings, no underlines
+    expect(css).toMatch(/\.ui-layer \.ui-mode-chip[\s\S]{0,260}font-family: var\(--font-display\) !important/);
+    expect(css).toMatch(/\.ui-layer \.ui-page-title::after[\s\S]{0,80}display: none !important/);
+    expect(css).toMatch(/\.ui-layer \.ui-topbar[\s\S]{0,140}border-bottom: 0 !important/);
+    expect(css).toMatch(/\.ui-layer \.ui-modal-head[\s\S]{0,140}border-bottom: 0 !important/);
     // muzzle flash: hand-drawn comic sprite, brief, no lingering embers/smoke/heat
     const flash = read('src/game/muzzleFlash.js');
     expect(flash).toContain('getComicFlashTexture');

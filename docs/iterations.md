@@ -161,3 +161,12 @@ User feedback after v1.0 drove one combined iteration:
 - Replaced the parchment title-screen backdrop with the Blue vs Red Ligne Claire knight battle illustration (`src/assets/main_menu_bg.webp`, 2688×1512 WebP, bundled via Vite).
 - Main title split into two centered lines (**ROYAL** / **CROSSFIRE**) with ink/brass hard shadow; crest enlarged by 35% across desktop, landscape phone and portrait sizes.
 - Verified at 1280×720, 667×375 and 390×844; layout centered, no clipping; `npm test`, build and UI audit pass.
+
+
+## Phase 11 — Borderless logo-font top headings
+
+- Removed the parchment chip border/background/shadow from the deploy `.ui-mode-chip` ("TEAM DEATH MATCH" / "ZOMBIE") and switched it to the Cinzel 900 logo face at double size (32px desktop / 24px compact) with the logo's brass hard shadow.
+- Applied the same borderless logo-face double-size heading treatment to `.ui-page-title` ("MODE SELECTION"), modal headers ("SETTINGS" / "HOW TO PLAY"), pause panel title ("PAUSED") and zombie shop wave heading.
+- Removed the underline below mode-selection titles (`.ui-page-title::after`) and the top-bar divider line (`.ui-topbar` border-bottom, `.ui-modal-head` border-bottom).
+- Widened the desktop pause action column to 224px so the larger PAUSED heading fits cleanly.
+- Verified 1280×720 mode/deploy/settings/pause and 667×375 mode/deploy; `npm test` 152 passed, build and UI audit pass.
