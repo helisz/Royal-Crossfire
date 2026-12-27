@@ -235,7 +235,8 @@ const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
   },
   pistol: {
     hip: { pos: [0.205, -0.152, -0.68], rot: [0.02, 0.2, 0.03], scale: 0.826 },
-    ads: { pos: [0.0, -0.036, -0.74], rot: [0.01, 0.0, 0.0] },
+    // ADS: lowered so the top of the slide/sight lines up with the reticle centre.
+    ads: { pos: [0.006, -0.072, -0.74], rot: [0.01, 0.0, 0.0] },
     adsScale: 0.9,
     motion: {
       ...RELOAD_MOTION.pistol,
@@ -291,8 +292,10 @@ const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
   },
   lmg: {
     hip: { pos: [0.2, -0.2, -0.72], rot: [0.02, 0.2, 0.03], scale: 1.0 },
-    ads: { pos: [0.0, -0.112, -0.76], rot: [0.012, 0.0, 0.0] },
-    adsScale: 1.15,
+    // ADS keeps the 重机枪 in the lower-right instead of centring it: pulled closer, slightly
+    // larger, with yaw/pitch converging the barrel back toward the screen centre.
+    ads: { pos: [0.165, -0.172, -0.58], rot: [0.09, 0.16, 0.02] },
+    adsScale: 1.04,
     motion: {
       ...RELOAD_MOTION.lmg,
       pose: { x: -0.05, y: 0.2, z: 0.07, rx: 0.34, ry: 0.0, rz: -0.08 },

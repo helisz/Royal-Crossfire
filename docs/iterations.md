@@ -242,3 +242,10 @@ User feedback after v1.0 drove one combined iteration:
 - Narrowed top scoreboard pill from 478px max to 404px and middle timer column to 96–132px; side columns now center their contents with an 8px label→shield gap (was `space-between`, leaving large left/right dead gaps).
 - Raised shield score digits by 3px (2px under 660px) to visually center them inside the tapered shield shape.
 - FPS-aware narrow-screen scoreboard width updated to 404px; verified at 1280×720 (pill 404px, 8px gaps, score offset −3px) and with UI audit/tests.
+
+
+## Phase 20 — Pistol ADS sight alignment & LMG lower-right ADS
+
+- Pistol ADS lowered from `pos [0, -0.036, -0.74]` to `[0.006, -0.072, -0.74]` (scale 0.9 unchanged) so the top of the slide/rear sight sits on the centre reticle dot instead of floating above it.
+- LMG (Butcher heavy machine gun) ADS changed from centring at `[0, -0.112, -0.76]` / scale 1.15 to staying in the lower-right: `pos [0.165, -0.172, -0.58]`, `rot [0.09, 0.16, 0.02]`, `adsScale 1.04` (≈25% closer than hip). The yaw/pitch keep the muzzle ray pointing through the screen centre (traced through ~center at 1–1.5m), while Game FOV zoom, ADS spread/accuracy, movement multipliers and HUD behavior are unchanged (ViewModel-only change).
+- Verified in headless Chrome: pistol sight top aligns with centre (x≈center, y≈358 vs 360 at 1280×720); LMG stays lower-right, larger/closer, muzzle ray passes near centre; 155 tests + UI audit pass.

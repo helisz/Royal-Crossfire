@@ -290,5 +290,10 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(uiCss).toContain('width: min(404px, calc(100vw - var(--safe-left) - var(--safe-right) - 238px)) !important;');
     expect(uiCss).toContain('justify-content: center !important;\n  gap: 8px !important;');
     expect(uiCss).toContain('transform: translateY(-3px);');
+    // pistol ADS lowered so slide top meets reticle; LMG ADS stays lower-right/closer and converges
+    const vmCfg = read('src/game/viewmodel.ts');
+    expect(vmCfg).toContain('ads: { pos: [0.006, -0.072, -0.74], rot: [0.01, 0.0, 0.0] }');
+    expect(vmCfg).toContain('ads: { pos: [0.165, -0.172, -0.58], rot: [0.09, 0.16, 0.02] }');
+    expect(vmCfg).toContain('adsScale: 1.04,');
   });
 });
