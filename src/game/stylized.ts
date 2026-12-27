@@ -70,9 +70,20 @@ export function toToonMaterial(source: THREE.Material): THREE.Material {
   return toon;
 }
 
+/** Shared view-space sun/environment uniforms driving first-person weapon lighting. */
+export const WEAPON_SUN_UNIFORMS = {
+  uSunViewDir: { value: new THREE.Vector3(0.4, 0.7, 0.55).normalize() },
+  uSunColor: { value: new THREE.Color('#ffe9c8') },
+  uSkyColor: { value: new THREE.Color('#bfd6ec') },
+  uGroundColor: { value: new THREE.Color('#475664') },
+  uSunStrength: { value: 1 },
+  uEnvStrength: { value: 0.9 },
+  uShadowStrength: { value: 0.55 },
+};
+
 export interface StylizeOptions {
   /** Optional warm Fresnel rim + colour punch applied to converted materials (weapons etc.). */
-  rim?: { color: string; strength: number; key?: string; saturation?: number; contrast?: number };
+  rim?: { color: string; strength: number; key?: string; saturation?: number; contrast?: number; sunlit?: boolean };
   skip?: (mesh: THREE.Mesh) => boolean;
 }
 
@@ -93,6 +104,7 @@ export function stylizeObject(root: THREE.Object3D, opts: StylizeOptions = {}): 
           opts.rim.key ?? 'default',
           opts.rim.saturation ?? 1.2,
           opts.rim.contrast ?? 1.06,
+          opts.rim.sunlit ?? false,
         );
       }
       return toon;
@@ -113,6 +125,7 @@ export function applyToonRim(
   key = 'default',
   saturation = 1.18,
   contrast = 1.05,
+  sunlit = false,
 ): void {
   const rimColor = color instanceof THREE.Color ? color.clone() : new THREE.Color(color);
   mat.onBeforeCompile = (shader) => {
@@ -120,8 +133,38 @@ export function applyToonRim(
     shader.uniforms.uToonRimStrength = { value: strength };
     shader.uniforms.uToonSat = { value: saturation };
     shader.uniforms.uToonContrast = { value: contrast };
+    if (sunlit) {
+      shader.uniforms.uSunViewDir = WEAPON_SUN_UNIFORMS.uSunViewDir;
+      shader.uniforms.uSunColor = WEAPON_SUN_UNIFORMS.uSunColor;
+      shader.uniforms.uSkyColor = WEAPON_SUN_UNIFORMS.uSkyColor;
+      shader.uniforms.uGroundColor = WEAPON_SUN_UNIFORMS.uGroundColor;
+      shader.uniforms.uSunStrength = WEAPON_SUN_UNIFORMS.uSunStrength;
+      shader.uniforms.uEnvStrength = WEAPON_SUN_UNIFORMS.uEnvStrength;
+      shader.uniforms.uShadowStrength = WEAPON_SUN_UNIFORMS.uShadowStrength;
+    }
+    const sunDecls = sunlit
+      ? 'uniform vec3 uSunViewDir;\nuniform vec3 uSunColor;\nuniform vec3 uSkyColor;\nuniform vec3 uGroundColor;\nuniform float uSunStrength;\nuniform float uEnvStrength;\nuniform float uShadowStrength;\n'
+      : '';
+    const sunShading = sunlit
+      ? `
+         vec3 sunN = normalize(normal);
+         vec3 sunV = normalize(vViewPosition);
+         vec3 sunL = normalize(uSunViewDir);
+         float sunNdotL = max(dot(sunN, sunL), 0.0);
+         float sunWrap = sunNdotL * 0.74 + max(dot(sunN, sunL) * 0.5 + 0.5, 0.0) * 0.26;
+         float sunSpec = pow(max(dot(reflect(-sunL, sunN), sunV), 0.0), 24.0);
+         float sunFresnel = pow(1.0 - clamp(dot(sunN, sunV), 0.0, 1.0), 2.4);
+         vec3 skyReflect = mix(uGroundColor, uSkyColor, clamp(sunN.y * 0.55 + 0.48, 0.0, 1.0));
+         outgoingLight += skyReflect * (0.08 + 0.62 * sunFresnel) * uEnvStrength;
+         outgoingLight += uSunColor * (sunWrap * 0.4 + sunSpec * 1.05 + sunFresnel * sunWrap * 0.22) * uSunStrength;
+         float sunBack = smoothstep(0.32, -0.18, dot(sunN, sunL));
+         outgoingLight *= mix(1.0, 0.64, sunBack * uShadowStrength);
+         float groundShade = smoothstep(0.15, -0.7, sunN.y);
+         outgoingLight *= mix(1.0, 0.78, groundShade * 0.55);`
+      : '';
     shader.fragmentShader =
       'uniform vec3 uToonRimColor;\nuniform float uToonRimStrength;\nuniform float uToonSat;\nuniform float uToonContrast;\n' +
+      sunDecls +
       shader.fragmentShader.replace(
         'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
         `vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;
@@ -130,10 +173,10 @@ export function applyToonRim(
          float toonLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
          outgoingLight = mix(vec3(toonLuma), outgoingLight, uToonSat);
          outgoingLight = max((outgoingLight - 0.16) * uToonContrast + 0.16, 0.0);
-         outgoingLight += uToonRimColor * toonRim * uToonRimStrength;`,
+         outgoingLight += uToonRimColor * toonRim * uToonRimStrength;${sunShading}`,
       );
   };
   mat.customProgramCacheKey = () =>
-    `illustrated-toon-rim-${key}-${strength.toFixed(2)}-${saturation.toFixed(2)}-${contrast.toFixed(2)}-${rimColor.getHexString()}`;
+    `illustrated-toon-rim-${key}-${strength.toFixed(2)}-${saturation.toFixed(2)}-${contrast.toFixed(2)}-${rimColor.getHexString()}-${sunlit ? 'sun' : 'plain'}`;
   mat.needsUpdate = true;
 }

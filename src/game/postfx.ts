@@ -19,6 +19,7 @@ const COLOR_GRADE_SHADER = {
   uniforms: {
     tDiffuse: { value: null },
     uSaturation: { value: 0.93 },
+    uContrast: { value: 1.08 },
     uShadowTint: { value: new THREE.Color('#eef4fa') },
     uHighlightTint: { value: new THREE.Color('#fff7eb') },
     uVignette: { value: 0.09 },
@@ -40,6 +41,7 @@ const COLOR_GRADE_SHADER = {
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
     uniform float uSaturation;
+    uniform float uContrast;
     uniform vec3 uShadowTint;
     uniform vec3 uHighlightTint;
     uniform float uVignette;
@@ -80,6 +82,9 @@ const COLOR_GRADE_SHADER = {
       float hiMask = smoothstep(0.32, 1.15, luma);
       vec3 tint = mix(uShadowTint, uHighlightTint, hiMask);
       col *= mix(vec3(1.0), tint, 0.55);
+
+      // Slightly punchier mid-tone contrast (pivot in scene-linear space) before saturation.
+      col = max(vec3(0.0), (col - 0.18) * uContrast + 0.18);
 
       // Restrained cinematic saturation.
       float finalLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -551,15 +556,16 @@ export class PostFX {
     const u = this.colorGradePass.uniforms;
     const grade =
       mapId === 'ice-arena'
-        ? { sat: 0.9, vig: 0.1, knee: 0.86, kneeStr: 0.38, lift: 0.018, ink: 0.26, shadow: '#7b93aa', light: '#f1eee2', sharp: 0.36 }
+        ? { sat: 0.9, vig: 0.1, knee: 0.86, kneeStr: 0.38, lift: 0.018, ink: 0.26, shadow: '#7b93aa', light: '#f1eee2', sharp: 0.36, contrast: 1.08 }
         : mapId === 'shipment'
-          ? { sat: 0.84, vig: 0.12, knee: 0.84, kneeStr: 0.42, lift: 0.02, ink: 0.3, shadow: '#6f7b85', light: '#f1e6ce', sharp: 0.38 }
+          ? { sat: 0.84, vig: 0.12, knee: 0.84, kneeStr: 0.42, lift: 0.02, ink: 0.3, shadow: '#6f7b85', light: '#f1e6ce', sharp: 0.38, contrast: 1.1 }
           : mapId === 'italian-town'
-            ? { sat: 0.68, vig: 0.11, knee: 0.86, kneeStr: 0.4, lift: 0.02, ink: 0.28, shadow: '#81878f', light: '#f6e5c4', sharp: 0.36 }
+            ? { sat: 0.68, vig: 0.11, knee: 0.86, kneeStr: 0.4, lift: 0.02, ink: 0.28, shadow: '#81878f', light: '#f6e5c4', sharp: 0.36, contrast: 1.09 }
             : spooky
-              ? { sat: 0.88, vig: 0.12, knee: 0.86, kneeStr: 0.38, lift: 0.042, ink: 0.28, shadow: '#707380', light: '#ffe8c4', sharp: 0.36 }
-              : { sat: 1.0, vig: 0.12, knee: 0.86, kneeStr: 0.42, lift: 0.02, ink: 0.34, shadow: '#7d90a6', light: '#f5e4c2', sharp: 0.36 };
+              ? { sat: 0.88, vig: 0.12, knee: 0.86, kneeStr: 0.38, lift: 0.042, ink: 0.28, shadow: '#707380', light: '#ffe8c4', sharp: 0.36, contrast: 1.08 }
+              : { sat: 1.0, vig: 0.12, knee: 0.86, kneeStr: 0.42, lift: 0.02, ink: 0.34, shadow: '#7d90a6', light: '#f5e4c2', sharp: 0.36, contrast: 1.1 };
     u.uSaturation.value = grade.sat;
+    u.uContrast.value = grade.contrast;
     u.uVignette.value = grade.vig;
     u.uKnee.value = grade.knee;
     u.uKneeStrength.value = grade.kneeStr;

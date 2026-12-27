@@ -4,7 +4,7 @@ import { createMuzzleFlash, type MuzzleFlashInstance } from './muzzleFlash.js';
 import { createFlashbang, createFragGrenade, type ThrowableModel } from './throwableModels.js';
 import type { MapId, ThrowableId, WeaponId, WeaponType } from './types';
 import { buildGunModel, type GunParts } from './weaponModels';
-import { stylizeObject } from './stylized';
+import { stylizeObject, WEAPON_SUN_UNIFORMS } from './stylized';
 import { addInkOutlines } from './inkOutline';
 import {
   onWeaponGlbModelsReady,
@@ -425,6 +425,10 @@ export class ViewModel {
   private readonly rimLight: THREE.DirectionalLight;
   // de-castle: view-space sun lighting + screen-space glare (all optional / castle-only).
   private readonly castleSunDir = new THREE.Vector3(-13, 22, 20).normalize();
+  private baseKeyIntensity = 2.15;
+  private baseRimIntensity = 0.78;
+  private sunPower = 1;
+  private envPower = 1;
   private readonly castleDefaultKeyPos = new THREE.Vector3(1.2, 2.4, 1.8);
   private readonly castleDefaultRimPos = new THREE.Vector3(-1.4, 0.4, -1.2);
   private readonly castleCamEuler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -558,7 +562,7 @@ export class ViewModel {
     const type = weaponTypeOf(id);
     void team;
     const group = buildGunModel(id, { firstPerson: true });
-    stylizeObject(group, { rim: { color: '#ffe2ba', strength: 0.26, key: 'weapon', saturation: 1.26, contrast: 1.1 } });
+    stylizeObject(group, { rim: { color: '#ffe2ba', strength: 0.26, key: 'weapon', saturation: 1.26, contrast: 1.1, sunlit: true } });
     addInkOutlines(group, { width: 0.0021, maxWidth: 0.012, color: '#2B241E' });
     const cfg = WEAPON_VIEW_CONFIG[id];
     const hipPos = cfg.hip.pos;
@@ -692,6 +696,16 @@ export class ViewModel {
   setEnvironmentTone(mapId: MapId): void {
     const mapChanged = this.mapId !== mapId;
     this.mapId = mapId;
+    // World sun direction per map (matches each map's directional sun/moon in World.ts).
+    const sunDirs: Record<MapId, [number, number, number]> = {
+      'ice-arena': [26, 22, 28],
+      shipment: [26, 24, 28],
+      'italian-town': [32, 26, 22],
+      'de-castle': [-13, 22, 20],
+      'spooky-house': [-18, 26, -20],
+    };
+    const sd = sunDirs[mapId] ?? sunDirs['ice-arena'];
+    this.castleSunDir.set(sd[0], sd[1], sd[2]).normalize();
     if (mapId === 'ice-arena') {
       this.hemiLight.color.set('#b8d6f0');
       this.hemiLight.groundColor.set('#4c5d6e');
@@ -699,6 +713,8 @@ export class ViewModel {
       this.keyLight.intensity = 2.25;
       this.rimLight.color.set('#9ce0ff');
       this.rimLight.intensity = 0.84;
+      this.sunPower = 1.05;
+      this.envPower = 1.05;
     } else if (mapId === 'shipment') {
       this.hemiLight.color.set('#bcced9');
       this.hemiLight.groundColor.set('#4d5863');
@@ -706,6 +722,8 @@ export class ViewModel {
       this.keyLight.intensity = 2.1;
       this.rimLight.color.set('#9cc6e0');
       this.rimLight.intensity = 0.75;
+      this.sunPower = 0.95;
+      this.envPower = 0.92;
     } else if (mapId === 'italian-town') {
       this.hemiLight.color.set('#d8e8f5');
       this.hemiLight.groundColor.set('#584f44');
@@ -713,6 +731,8 @@ export class ViewModel {
       this.keyLight.intensity = 2.3;
       this.rimLight.color.set('#cde6f5');
       this.rimLight.intensity = 0.72;
+      this.sunPower = 1.18;
+      this.envPower = 1.25;
     } else if (mapId === 'de-castle') {
       this.hemiLight.color.set('#d6e4f0');
       this.hemiLight.groundColor.set('#5a5346');
@@ -720,6 +740,17 @@ export class ViewModel {
       this.keyLight.intensity = 2.35;
       this.rimLight.color.set('#bcd8ec');
       this.rimLight.intensity = 0.72;
+      this.sunPower = 1.12;
+      this.envPower = 1.1;
+    } else if (mapId === 'spooky-house') {
+      this.hemiLight.color.set('#9fa9c9');
+      this.hemiLight.groundColor.set('#2c3140');
+      this.keyLight.color.set('#dfe8ff');
+      this.keyLight.intensity = 2.5;
+      this.rimLight.color.set('#9ab6ff');
+      this.rimLight.intensity = 0.9;
+      this.sunPower = 0.88;
+      this.envPower = 0.82;
     } else {
       this.hemiLight.color.set('#bfd6ec');
       this.hemiLight.groundColor.set('#475664');
@@ -727,7 +758,11 @@ export class ViewModel {
       this.keyLight.intensity = 2.15;
       this.rimLight.color.set('#a8ecff');
       this.rimLight.intensity = 0.78;
+      this.sunPower = 1;
+      this.envPower = 1;
     }
+    this.baseKeyIntensity = this.keyLight.intensity;
+    this.baseRimIntensity = this.rimLight.intensity;
     if (mapId !== 'de-castle') {
       this.keyLight.position.copy(this.castleDefaultKeyPos);
       this.rimLight.position.copy(this.castleDefaultRimPos);
@@ -806,38 +841,51 @@ export class ViewModel {
     this.scene.add(this.sunGlareGroup);
   }
 
-  /** Rotate viewmodel light directions + IBL with the world camera, and update sun glare. */
-  private updateCastleViewLighting(state: ViewState, dt: number): void {
+  /** Rotate viewmodel sun/rim lights and environment with the camera so weapon shading tracks the sun. */
+  private updateViewSunLighting(state: ViewState, dt: number): void {
     const yaw = state.viewYaw ?? 0;
     const pitch = state.viewPitch ?? 0;
     this.castleCamEuler.set(pitch, yaw, 0, 'YXZ');
     this.castleCamQuat.setFromEuler(this.castleCamEuler);
     this.castleInvQuat.copy(this.castleCamQuat).invert();
     this.castleSunView.copy(this.castleSunDir).applyQuaternion(this.castleInvQuat);
-    // Map the fixed world HDRI into camera space so gun/gauntlet reflections sweep when turning.
     this.scene.environmentRotation.setFromQuaternion(this.castleInvQuat, 'YXZ');
 
     const facingTarget = THREE.MathUtils.clamp(-this.castleSunView.z, 0, 1);
+    const behind = THREE.MathUtils.clamp(this.castleSunView.z, 0, 1);
+    const up = THREE.MathUtils.clamp(this.castleSunView.y, 0, 1);
+    const elevation = THREE.MathUtils.clamp((this.castleSunView.y + 0.25) / 1.25, 0, 1);
     this.castleFacing += (facingTarget - this.castleFacing) * (1 - Math.exp(-6 * dt));
 
-    // Key light follows the world sun direction (lifted a bit to keep top edges readable).
+    // Key light follows the real sun direction in view space: sun behind the camera floods
+    // the visible side of the gun; facing the sun drops the key and pushes the rim/specular.
     this.castleKeyDir.copy(this.castleSunView);
-    this.castleKeyDir.y = Math.max(this.castleKeyDir.y, 0.42);
+    this.castleKeyDir.y = Math.max(this.castleKeyDir.y, 0.36);
     if (this.castleKeyDir.lengthSq() < 1e-4) this.castleKeyDir.set(0.4, 0.8, 0.4);
     this.castleKeyDir.normalize();
     this.keyLight.position.copy(this.castleKeyDir).multiplyScalar(4);
-    const sunBehind = THREE.MathUtils.clamp(this.castleSunView.z, 0, 1);
-    const sunUp = THREE.MathUtils.clamp(this.castleSunView.y, 0, 1);
-    this.keyLight.intensity = 2.35 * (0.78 + 0.3 * sunBehind + 0.12 * sunUp);
+    this.keyLight.intensity = this.baseKeyIntensity * (0.54 + 0.58 * behind + 0.18 * elevation);
 
-    // Cool sky fill/rim from the opposite side; lifts a little when aiming into the sun.
-    this.castleRimDir.set(-this.castleKeyDir.x, 0.35, -this.castleKeyDir.z);
+    this.castleRimDir.set(-this.castleKeyDir.x, 0.3, -this.castleKeyDir.z);
     if (this.castleRimDir.lengthSq() < 1e-4) this.castleRimDir.copy(this.castleDefaultRimPos);
     this.castleRimDir.normalize();
     this.rimLight.position.copy(this.castleRimDir).multiplyScalar(4);
-    this.rimLight.intensity = 0.72 * (0.78 + 0.34 * this.castleFacing);
+    this.rimLight.intensity = this.baseRimIntensity * (0.35 + 1.15 * this.castleFacing + 0.35 * elevation);
+    this.hemiLight.intensity = 0.88 + 0.14 * elevation + 0.06 * behind;
 
-    this.updateSunGlare(state);
+    const u = WEAPON_SUN_UNIFORMS;
+    u.uSunViewDir.value.copy(this.castleSunView);
+    if (u.uSunViewDir.value.lengthSq() < 1e-4) u.uSunViewDir.value.copy(this.castleKeyDir);
+    u.uSunViewDir.value.normalize();
+    u.uSunColor.value.copy(this.keyLight.color);
+    u.uSkyColor.value.copy(this.hemiLight.color);
+    u.uGroundColor.value.copy(this.hemiLight.groundColor);
+    u.uSunStrength.value = this.sunPower * (0.7 + 0.42 * behind + 0.34 * up);
+    u.uEnvStrength.value = this.envPower * (0.55 + 0.5 * elevation + 0.3 * this.castleFacing);
+    u.uShadowStrength.value = 0.58;
+
+    if (this.mapId === 'de-castle') this.updateSunGlare(state);
+    else this.sunGlareGroup.visible = false;
   }
 
   private updateSunGlare(state: ViewState): void {
@@ -1462,9 +1510,7 @@ export class ViewModel {
 
     const activeType = weaponTypeOf(state.weaponId);
     const ads = clamp01(state.adsProgress);
-    if (this.mapId === 'de-castle') {
-      this.updateCastleViewLighting(state, dt);
-    }
+    this.updateViewSunLighting(state, dt);
 
     const safeDt = Math.max(dt, 1 / 144);
     const swayTargetX = THREE.MathUtils.clamp((state.lookDeltaX / safeDt) * 0.24, -1.25, 1.25);

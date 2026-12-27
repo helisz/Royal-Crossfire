@@ -143,7 +143,7 @@ function buildTemplate(_variant: FpArmVariant, gltfScene: THREE.Group): FpArmTem
       const toon = toToonMaterial(rawMat) as THREE.MeshToonMaterial;
       toon.side = THREE.FrontSide;
       toon.color.setRGB(1, 1, 1);
-      applyToonRim(toon, '#ffe5c4', 0.2, 'fp-arms', 1.1, 1.04);
+      applyToonRim(toon, '#ffe5c4', 0.2, 'fp-arms', 1.1, 1.04, true);
       const map = toon.map;
       if (map) {
         map.anisotropy = 8;

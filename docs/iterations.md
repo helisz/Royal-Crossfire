@@ -192,3 +192,12 @@ User feedback after v1.0 drove one combined iteration:
 - Added five distinct spent casing drop cues (`casing_pistol/smg/shotgun/lmg/sniper`) with 4–5 metallic bounces, per-shot random timing/pitch and quiet spatialized drops for nearby bots.
 - Frag grenade and flashbang redesigned separately: frag = detonator snap + sub boom + steam hiss + shrapnel/masonry rain with long tail; flashbang = razor-bright high crack + canister ring/shimmer + airy hiss with minimal low end.
 - Voice pools raised to 44 (2D) / 32 (3D) for long tails; browser prewarm verified all 12 new buffers render with no errors; `npm test` 152 passed; UI audit passed.
+
+
+## Phase 14 — Higher scene contrast + sun-reactive weapon lighting
+
+- Added `uContrast` to the color-grade shader (pivot 0.18 scene-linear) and set per-map contrast 1.08–1.10 for a slightly punchier, less washed-out frame; shadows stay lifted/readable.
+- Generalised viewmodel lighting from de-castle-only to every map (`updateViewSunLighting`): each map has its real sun/moon direction (ice-arena 26,22,28; shipment 26,24,28; italian-town 32,26,22; de-castle −13,22,20; spooky-house −18,26,−20).
+- View-space key light follows the sun with a much wider intensity swing (sun behind camera lights the visible gun face; facing sun drops the key and pushes rim light); key/rim/hemisphere intensities now scale from per-map base values.
+- Added sunlit toon shader injection for first-person weapons and FP gauntlets: warm wrap/specular sun highlight, metallic fresnel highlight, sky/ground environment reflection tint, shadow-side and downward-facing darkening, using shared `WEAPON_SUN_UNIFORMS` updated every frame. Bot weapons remain world-lit.
+- Verified in headless Chrome: gun-region mean luminance changed from ~114 (sun behind) to ~90 (facing sun), side angle ~118, with distinct highlight movement and no shader/console errors.

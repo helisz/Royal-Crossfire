@@ -243,5 +243,19 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(audio).toMatch(/weapon_sniper:[\s\S]*?duration: 1\.8/);
     expect(audio).toMatch(/explosion:[\s\S]*?duration: 1\.9/);
     expect(audio).toMatch(/flashbang:[\s\S]*?duration: 1\.15/);
+    // scene contrast lift + weapon sun-angle lighting/reflection/shadow
+    const postfx = read('src/game/postfx.ts');
+    const stylized = read('src/game/stylized.ts');
+    const vmSun = read('src/game/viewmodel.ts');
+    expect(postfx).toContain('uContrast');
+    expect(postfx).toContain('col = max(vec3(0.0), (col - 0.18) * uContrast + 0.18);');
+    expect(stylized).toContain('WEAPON_SUN_UNIFORMS');
+    expect(stylized).toContain('sunlit = false');
+    expect(stylized).toContain('sunSpec');
+    expect(stylized).toContain('skyReflect');
+    expect(stylized).toContain('groundShade');
+    expect(vmSun).toContain('updateViewSunLighting');
+    expect(vmSun).toContain("'spooky-house': [-18, 26, -20]");
+    expect(vmSun).toContain('sunlit: true');
   });
 });
