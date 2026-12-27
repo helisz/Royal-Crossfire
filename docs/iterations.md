@@ -154,3 +154,10 @@ User feedback after v1.0 drove one combined iteration:
 - **Pistol viewmodel:** hip scale 1.18 → 0.826 (≈30% smaller), moved forward from z -0.55 to -0.68, ADS position adjusted and ADS scale 1.25 → 0.9 (smaller while aiming).
 - **HUD banners (`+75 HP` / `ADRENALINE` etc.):** smaller borderless bright parchment text with hard ink shadow; tone colours unified bright; small brass icon; no background plaque/border.
 - **Tests/docs:** config + muzzle flash specs updated; `npm test` 152 passed; UI audit passed; screenshots verified in headless Chrome.
+
+
+## Phase 10 — Main menu illustration backdrop
+
+- Replaced the parchment title-screen backdrop with the Blue vs Red Ligne Claire knight battle illustration (`src/assets/main_menu_bg.webp`, 2688×1512 WebP, bundled via Vite).
+- Main title split into two centered lines (**ROYAL** / **CROSSFIRE**) with ink/brass hard shadow; crest enlarged by 35% across desktop, landscape phone and portrait sizes.
+- Verified at 1280×720, 667×375 and 390×844; layout centered, no clipping; `npm test`, build and UI audit pass.

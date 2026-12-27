@@ -41,7 +41,7 @@ The production site is deployed by `.github/workflows/deploy.yml` on pushes to `
 
 ## Match flow
 
-- **Title:** Royal Crossfire crest, *"Where crowns are forged in fire."*, a centered **PLAY** button, and top-right fullscreen, settings, and help icons.
+- **Title:** the illustrated Blue-vs-Red knight battle backdrop (`src/assets/main_menu_bg.webp`), a +35% Royal Crossfire crest, the two-line centered **ROYAL / CROSSFIRE** title, *"Where crowns are forged in fire."*, a centered red **PLAY** button, and top-right fullscreen, settings, and help icons.
 - **Mode selection:** choose **TDM** or **ZOMBIE** from two mode cards.
 - **Map selection:** the left column is headed **MAP LIST** and contains only maps for the selected mode; the right column is headed **GAME OPTIONS** and holds one dark-blue frosted panel. TDM shows Difficulty, team-size rows, squad presets, and kill/time limits; Zombie shows Difficulty. TDM defaults to Normal, 5v5, 60 kills, and 5 minutes; its kill limits are 15/30/45/60/90/120, and **RESET DEFAULTS** at the bottom restores Normal, 5v5, 60 kills, and 5 minutes without changing the selected map. All options are visible at once.
 - **TDM class selection:** **DEPLOY**, **RESTART**, and **PLAY AGAIN** open the class picker before the countdown. It lists Assault, Support, and Recon with their guns, throwable, skill, cooldown, and a short description. Confirm to start the match; Back returns to the screen underneath. The chosen class is remembered.

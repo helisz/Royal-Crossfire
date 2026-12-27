@@ -475,7 +475,11 @@ export function MainMenu({
       </div>
       <div className="ui-brand">
         <img className="ui-brand-logo" src={LOGO_MARK_URL} alt="" draggable={false} />
-        <h1 className="ui-logo">{GAME_TITLE}</h1>
+        <h1 className="ui-logo" aria-label={GAME_TITLE}>
+          {GAME_TITLE.split(/\s+/).map((word) => (
+            <span key={word}>{word}</span>
+          ))}
+        </h1>
         <p className="ui-tagline">{TITLE_LINE}</p>
         <button type="button" className="ui-play" onClick={() => setView('mode')}>
           PLAY

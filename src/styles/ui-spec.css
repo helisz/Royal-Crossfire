@@ -3775,3 +3775,89 @@
   background: var(--parchment-bg) !important;
   transform: translateX(28px) !important;
 }
+
+
+/* --- Main menu illustration backdrop, two-line title & larger crest ------ */
+.ui-layer .ui-menu--title {
+  background-color: var(--parchment-bg) !important;
+  background-image: url('../assets/main_menu_bg.webp') !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+}
+
+.ui-layer .ui-menu--title .ui-brand {
+  align-items: center !important;
+  text-align: center !important;
+  gap: 0 !important;
+}
+
+.ui-layer .ui-menu--title .ui-brand-logo {
+  width: clamp(103px, 18.9vmin, 173px) !important;
+  height: auto !important;
+  margin-bottom: 4px !important;
+}
+
+.ui-layer .ui-menu--title .ui-logo {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  white-space: normal !important;
+  text-align: center !important;
+  line-height: 0.92 !important;
+  letter-spacing: 0.055em !important;
+  margin: 0 !important;
+  color: var(--ink-line) !important;
+  text-shadow:
+    2px 2px 0 var(--brass-main),
+    4px 4px 0 var(--ink-line) !important;
+}
+
+.ui-layer .ui-menu--title .ui-logo span {
+  display: block !important;
+  white-space: nowrap;
+}
+
+.ui-layer .ui-menu--title .ui-tagline {
+  margin-top: 8px !important;
+  color: var(--ink-line) !important;
+  text-shadow: 1px 1px 0 var(--parchment-bg) !important;
+}
+
+.ui-layer .ui-menu--title .ui-brand-logo,
+.ui-layer .ui-menu--title .ui-logo,
+.ui-layer .ui-menu--title .ui-tagline,
+.ui-layer .ui-menu--title .ui-play {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 720px) {
+  .ui-layer .ui-menu--title .ui-brand-logo {
+    width: clamp(86px, 25.65vw, 130px) !important;
+  }
+  .ui-layer .ui-menu--title .ui-logo {
+    line-height: 0.9 !important;
+  }
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .ui-layer .ui-menu--title .ui-brand-logo {
+    width: clamp(102px, 25.65vw, 130px) !important;
+    margin-bottom: 2px !important;
+  }
+  .ui-layer .ui-menu--title .ui-tagline {
+    margin-top: 4px !important;
+  }
+  .ui-layer .ui-menu--title .ui-play {
+    margin-top: 10px !important;
+  }
+}
+
+@media (max-height: 340px) and (orientation: landscape) {
+  .ui-layer .ui-menu--title .ui-brand-logo {
+    width: 96px !important;
+  }
+}
