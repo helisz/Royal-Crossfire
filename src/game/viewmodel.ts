@@ -64,6 +64,8 @@ interface WeaponView {
   rest: PartRest;
   opticReticle: THREE.Object3D | null;
   opticType: 'smg' | 'lmg' | 'pistol' | null;
+  baseScale: number;
+  adsScale: number;
   /** True when this view uses the de-castle steampunk SMG variant. */
   castleSmg: boolean;
 }
@@ -156,7 +158,7 @@ const WEAPON_ADS_POSES: Partial<Record<WeaponId, { pos: [number, number, number]
   // New imported pistol + top-mounted holo: sight line sits ~0.15 above the grip centre at scale 0.688.
   pistol: { pos: [0.0, -0.15, -0.505], rot: [0.012, 0.0, 0.0] },
   // New imported SMG/HMG GLBs: optic lens sits at a different local height.
-  smg: { pos: [0.0, -0.2039, -0.55], rot: [0.015, 0.0, 0.0] },
+  smg: { pos: [0.0, -0.244, -0.55], rot: [0.015, 0.0, 0.0] },
   lmg: { pos: [0.0, -0.1793, -0.625], rot: [0.02, 0.0, 0.0] },
   shotgun: { pos: [0.0, -0.23, -0.575], rot: [0.02, 0.0, 0.0] },
   // Imported Hawkmoon GLB: leveled iron sights stay aligned with the crosshair.
@@ -295,12 +297,15 @@ const RELOAD_MOTION: Record<WeaponType, ReloadMotion> = {
 const CASTLE_SMG_HIP = {
   pos: [0.19, -0.095, -0.52] as [number, number, number],
   rot: [0.02, 0.26, 0.04] as [number, number, number],
-  scale: 1.2,
+  scale: 1.04,
 };
 const CASTLE_SMG_ADS = {
-  pos: [0.0, -0.105, -0.71] as [number, number, number],
+  // Y matches the iron-sight line at the larger ADS scale (sight local y 0.0875).
+  pos: [0.0, -0.1295, -0.71] as [number, number, number],
   rot: [0.008, 0.0, 0.0] as [number, number, number],
 };
+const CASTLE_SMG_ADS_SCALE = 1.48;
+const SMG_ADS_SCALE = 0.96;
 const CASTLE_SMG_RELOAD_MOTION: ReloadMotion = {
   ...RELOAD_MOTION.smg,
   // Drum magazine hangs below the receiver: drop it straight down with less forward drift,
@@ -326,7 +331,7 @@ const FP_HAND_ROLLS: Partial<Record<WeaponId, { left?: number; right?: number }>
 };
 
 const KICK_STRENGTH: Record<WeaponType, number> = { pistol: 0.78, smg: 0.4, autoRifle: 0.62, sniper: 1.35, shotgun: 1.5, lmg: 0.85 };
-const VM_SCALE: Record<WeaponType, number> = { pistol: 0.414, smg: 0.8021, autoRifle: 0.8021, sniper: 0.989, shotgun: 0.8556, lmg: 0.943 };
+const VM_SCALE: Record<WeaponType, number> = { pistol: 0.414, smg: 0.68, autoRifle: 0.8021, sniper: 0.989, shotgun: 0.8556, lmg: 0.943 };
 /** Target screen-pixel sizes for the 3D optic reticles (length for HMG/pistol holo, diameter for SMG). */
 const OPTIC_PIXEL_TARGET: Record<'smg' | 'lmg' | 'pistol', { targetPx: number; baseLocal: number }> = {
   smg: { targetPx: 5, baseLocal: 0.0032 },
@@ -529,6 +534,7 @@ export class ViewModel {
     const hipPos = castleSmg ? CASTLE_SMG_HIP.pos : hip?.pos ?? pose.pos;
     const hipRot = castleSmg ? CASTLE_SMG_HIP.rot : pose.rot;
     const hipScale = castleSmg ? CASTLE_SMG_HIP.scale : hip?.scale ?? VM_SCALE[type];
+    const adsScale = castleSmg ? CASTLE_SMG_ADS_SCALE : id === 'smg' ? SMG_ADS_SCALE : hipScale;
     group.position.set(hipPos[0], hipPos[1], hipPos[2]);
     group.rotation.set(hipRot[0], hipRot[1], hipRot[2]);
     group.scale.setScalar(hipScale);
@@ -580,6 +586,8 @@ export class ViewModel {
         : id === 'smg' || id === 'lmg' || id === 'pistol'
           ? (id as 'smg' | 'lmg' | 'pistol')
           : null,
+      baseScale: hipScale,
+      adsScale,
       castleSmg,
     };
   }
@@ -1178,6 +1186,7 @@ export class ViewModel {
       if (!isActive) {
         w.group.position.copy(w.basePos);
         w.group.rotation.copy(w.baseRot);
+        w.group.scale.setScalar(w.baseScale);
         this.resetParts(w);
         continue;
       }
@@ -1197,6 +1206,8 @@ export class ViewModel {
       const idle = Math.sin(this.elapsed * 1.55 + w.idleSeed);
       const idle2 = Math.sin(this.elapsed * 0.8 + w.idleSeed * 0.7);
 
+      // SMG shrinks at hip and grows when aiming down sights; other guns keep their scale.
+      w.group.scale.setScalar(THREE.MathUtils.lerp(w.baseScale, w.adsScale, ads));
       const adsPose = w.castleSmg ? CASTLE_SMG_ADS : WEAPON_ADS_POSES[id] ?? ADS_POSE[type];
       const baseX = adsPose ? THREE.MathUtils.lerp(w.basePos.x, adsPose.pos[0], ads) : w.basePos.x;
       const baseY = adsPose ? THREE.MathUtils.lerp(w.basePos.y, adsPose.pos[1], ads) : w.basePos.y;
