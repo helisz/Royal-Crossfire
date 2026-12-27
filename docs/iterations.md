@@ -201,3 +201,10 @@ User feedback after v1.0 drove one combined iteration:
 - View-space key light follows the sun with a much wider intensity swing (sun behind camera lights the visible gun face; facing sun drops the key and pushes rim light); key/rim/hemisphere intensities now scale from per-map base values.
 - Added sunlit toon shader injection for first-person weapons and FP gauntlets: warm wrap/specular sun highlight, metallic fresnel highlight, sky/ground environment reflection tint, shadow-side and downward-facing darkening, using shared `WEAPON_SUN_UNIFORMS` updated every frame. Bot weapons remain world-lit.
 - Verified in headless Chrome: gun-region mean luminance changed from ~114 (sun behind) to ~90 (facing sun), side angle ~118, with distinct highlight movement and no shader/console errors.
+
+
+## Phase 15 — Removed ADS aim highlight for all weapons
+
+- Deleted the holo/optic ADS enemy silhouette highlight across all weapons: removed `updateHoloSightHighlight` and its call from the game loop, `HoloOutlineRenderer` creation/warmup/resize/dispose/render hooks, per-bot `updateHoloHighlight()` / `clearHoloHighlight()` methods and `setHoloHighlight` rig API, `EXIGENT_HIGHLIGHT_LAYER` / `setHighlight` layer toggling, and `src/game/holoOutline.ts`.
+- Aiming down sights now only changes FOV/spread/HUD without outlining or brightening hostile knights.
+- Verified no residual holo/highlight references, typecheck, 152 tests, production build and UI audit all pass.

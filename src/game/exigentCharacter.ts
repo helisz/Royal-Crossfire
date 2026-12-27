@@ -51,7 +51,6 @@ export interface CapeMotion {
 export interface ExigentCharacterInstance {
   root: THREE.Group;
   applyPose(source: ExigentPoseSource): void;
-  setHighlight(strength: number): void;
   /** Per-bot shadow LOD: distant bots don't enter the shadow pass. */
   setShadowCasting(enabled: boolean): void;
 }
@@ -128,7 +127,6 @@ function resolveSource(): CharacterSource | null {
 }
 
 const TEAM_HIGHLIGHT: Record<Team, string> = { blue: '#6F9CC9', red: '#C4635A' };
-export const EXIGENT_HIGHLIGHT_LAYER = 4;
 const TARGET_HEIGHT = 1.82;
 const TARGET_HIP_Y = 0.85;
 const TARGET_TORSO_PIVOT_Y = 0.87;
@@ -511,8 +509,6 @@ export function createExigentCharacter(team: Team): ExigentCharacterInstance | n
     sourceMeshes.push(mesh);
   });
 
-  const highlightMeshes = sourceMeshes;
-
   let skeleton: THREE.Skeleton | null = null;
   root.traverse((obj) => {
     if (!skeleton && (obj as THREE.SkinnedMesh).isSkinnedMesh) {
@@ -807,13 +803,6 @@ export function createExigentCharacter(team: Team): ExigentCharacterInstance | n
     applyPose,
     setShadowCasting(enabled: boolean) {
       for (const mesh of sourceMeshes) mesh.castShadow = enabled;
-    },
-    setHighlight(strength: number) {
-      const enabled = strength > 0.01;
-      for (const mesh of highlightMeshes) {
-        if (enabled) mesh.layers.enable(EXIGENT_HIGHLIGHT_LAYER);
-        else mesh.layers.disable(EXIGENT_HIGHLIGHT_LAYER);
-      }
     },
   };
 }

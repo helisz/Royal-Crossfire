@@ -98,8 +98,6 @@ export interface BotRig {
   startDeath(sign?: number, side?: number, front?: number): void;
   updateDeath(dt: number): void;
   reset(): void;
-  /** Holosight edge highlight strength (0..1). */
-  setHoloHighlight(strength: number): void;
   /** Shadow LOD toggle for distant bots. */
   setShadowCasting(enabled: boolean): void;
 }
@@ -1474,10 +1472,6 @@ export function createBotRig(
         }
       }
       applyExigentPose();
-    },
-
-    setHoloHighlight(strength: number) {
-      exigentVisual?.setHighlight(strength);
     },
 
     setShadowCasting(enabled: boolean) {
