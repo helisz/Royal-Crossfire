@@ -381,5 +381,15 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(appMusicSrc).toContain('musicEngine.sync(');
     expect(appMusicSrc).toContain('musicEngine.unlock();');
     expect(appMusicSrc).toContain('temporaryBattleUi');
+    // bot pathfinding hardening: reachable goal planning, random fallback, unreachable-target & stuck recovery
+    const botSrc = read('src/game/bot.ts');
+    expect(botSrc).toContain('private recoverFromStuck(now: number): void');
+    expect(botSrc).toContain('this.chaseBlockedUntil = now + 1.4');
+    expect(botSrc).toContain('Global movement watchdog');
+    expect(botSrc).toContain('planPathTo(cand.x, cand.z, now)');
+    expect(read('src/game/nav.ts')).toContain('randomPoint(rng: () => number = Math.random)');
+    // brighter castle foliage source + repaint ramp (edge trees were near-black)
+    expect(read('blender/de_castle/gen_textures.py')).toContain('gen_foliage("foliage", base=(0.165, 0.285, 0.105)');
+    expect(read('scripts/repaint-textures.py')).toContain('FOLIAGE = [(0.0, "#2B4226")');
   });
 });

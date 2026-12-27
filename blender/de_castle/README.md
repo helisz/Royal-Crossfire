@@ -269,3 +269,13 @@ gltf.scene.traverse((obj) => {
   - 桌面：`public/maps/de_castle.glb` ≈9.6MB / 141,258 tris；移动：`public/maps/de_castle_mobile.glb` ≈7.0MB / 99,762 tris。
   - 碰撞盒 338 → 328（仅删除 8 个 `cheval` + 2 个地面 `fence`；主门木栏原本无碰撞），`colliders.json` / `castleColliders.ts` 同步更新。
   - `castleMap.test.ts` 增加断言：无 `cheval`，`fence` 只剩 `minY >= 4.6` 的城墙走道栏杆。
+
+
+## 2026-12-27 碰撞补全与边缘树木提亮
+
+- **B 点拱顶大厅**：6 根石柱新增圆形碰撞（r=0.40, y 0–3.95）+ 子弹射线盒；西/东墙 6 个壁柱新增实体碰撞盒（0.28m 厚），玩家/Bot 不再穿柱/穿壁柱；Bot 寻路自动避开（`CASTLE_TOWER_CIRCLES`）。
+- **A 点石槽**：方形实体碰撞改为圆形碰撞（r=0.86, y 0–0.72）+ 射线盒，去掉角落空气墙。
+- **残垣断壁**：`ruined_wall` 的整段高碰撞改为按锯齿顶部逐段生成（跳过 <0.24m 残段），低矮断口不再有隐形高墙。
+- **圆形道具**：31 个木桶、6 处巨石（18 个球体）由方形实体盒改为圆形碰撞 + 射线盒，消除圆桶/岩石四角的空气墙。
+- **边缘树木发黑**：原因是 `foliage` 系列源贴图亮度极低（sRGB 平均亮度 17–24）且重绘色带偏暗。已提亮 `gen_textures.py` 的 `gen_foliage` 参数和 `repaint-textures.py` 的 `FOLIAGE` / `foliage_dark/light` 色带，重新生成 `textures/` 与 `textures_mobile/`、重建桌面/移动 GLB 并重跑 repaint + finalize；成品贴图平均亮度提升至 63–88（约 3 倍）。
+- **资产**：colliders 328→368，circles 13→69（12 塔 + 水池 + 6 柱 + 石槽 + 31 木桶 + 18 巨石）；桌面 GLB 9.62MB / 141,258 tris，移动版 7.03MB / 99,762 tris。

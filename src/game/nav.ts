@@ -334,6 +334,19 @@ export class NavGrid {
     return true;
   }
 
+  /** Random walkable nav point anywhere on the grid. */
+  randomPoint(rng: () => number = Math.random): NavPoint | null {
+    if (this.walkableCount <= 0) return null;
+    const target = Math.min(this.walkableCount - 1, Math.floor(rng() * this.walkableCount));
+    let seen = 0;
+    for (let i = 0; i < this.walkable.length; i++) {
+      if (this.walkable[i] !== 1) continue;
+      if (seen === target) return this.pointAtIndex(i);
+      seen++;
+    }
+    return null;
+  }
+
   /** Random walkable nav point in an XZ rectangle. */
   randomPointInRect(x1: number, x2: number, z1: number, z2: number, rng: () => number = Math.random): NavPoint | null {
     const i1 = Math.max(0, Math.ceil((Math.min(x1, x2) - this.xMin) / this.cell));

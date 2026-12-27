@@ -381,3 +381,24 @@ User feedback after v1.0 drove one combined iteration:
   - Volume = master setting × `MUSIC_BASE_GAIN` (0.6). Both tracks preload at app boot (`preload="auto"`, `loop=true`) and unlock on the first pointer/key gesture via `musicEngine.unlock()` alongside `audioEngine.unlock()`; inactive track is muted-primed once for mobile autoplay compatibility.
 - App sync effect drives `musicEngine.sync({ ready, inBattle, inMainMenu, temporaryBattleUi }, settings.volume)`; debug handle exposed as `__royalCrossfireMusic` when `?debug=1`.
 - Added `music.test.ts` (5 planner cases) and static UI-spec checks; 169 tests + UI audit pass. Browser verification: gesture unlock starts intro (t advances, no reset on menu navigation), entering battle starts battle at 0 + pauses intro, pause halves battle volume while still playing, battle end resumes intro at preserved position, returning to main menu resets intro to 0.
+
+
+## Phase 34 — Bot pathfinding hardening, castle collision fixes & brighter edge trees
+
+- **Bot movement / pathfinding (`bot.ts`, `nav.ts`):**
+  - `NavGrid.randomPoint()` for map-wide fallback; `planPathTo()` returns success and no longer resets stuck state.
+  - `pickAdvanceGoal()` candidates validated with real nav paths (up to 4 lane goals, then 10 whole-map fallback points); failed goals are dropped so bots never retry an unreachable target forever.
+  - Chase mode: path failure sets `chaseBlockedUntil` (1.4s) and falls back to advance/lane instead of freezing; investigate path failure falls back to advance.
+  - `moveToward` perpendicular slide fallback around corners/covers.
+  - Global movement watchdog for advance/investigate/chase/strafe: after 0.65s pinned, `recoverFromStuck` sidesteps to open ground (ground/distance/collision validated) and picks a fresh reachable goal; strafe stuck also relocates.
+  - Goal-hold pauses shortened (normal 0.05–0.23s, sniper 0.35–0.9s).
+  - Headless Chrome de-castle 5v5 12s run: all 9 bots moved 8.1–9.2m with 0s stationary streaks, active paths, 0 errors.
+- **Castle collisions (`build_castle.py`, `bl_geo.py`, regenerated `colliders.json`/`circles.json`/`castleColliders.ts`):**
+  - Added circle colliders (r 0.40, y 0–3.95) + ray boxes for all 6 B-hall pillars; added 6 solid `b_hall_pilaster` boxes matching the 0.28m wall pilasters (x −17..−16.72 / −9.18..−8.9 at z ±4/8/12).
+  - A-site basin: square solid box → round circle collider (r 0.86, y 0–0.72) + ray-only box.
+  - `ruined_wall`: single full-length collider → per-segment boxes following jagged top heights (skip <0.24m), removing invisible upper wall over crumbled ends.
+  - Colliders 328→368; circles 13→69 (12 towers + pool + 6 pillars + basin + 31 barrels + 18 boulders). Verified in-game `collideMove` pushes out a pillar center 0.78m, blocks pilaster at x −16.34, and preserves round basin clearance.
+- **Black edge trees (`gen_textures.py`, `repaint-textures.py`, rebuilt GLBs):**
+  - Root cause: foliage base textures had mean sRGB luminance 17/24/7 for foliage/light/dark; repaint ramps kept output at mean lum 18–64 on material color white/AO 0.84, so all edge trees/bushes rendered near-black in shade.
+  - Raised `gen_foliage` source colors and repaint `FOLIAGE` ramps/presets; regenerated source PNGs + mobile set, rebuilt desktop/mobile GLBs (141,258 / 99,762 tris, 9.62MB / 7.03MB) via repaint + finalize. Final foliage texture mean luminance: foliage 74.9, dark 62.6, light 88.0 (was 21.8 / 18.2 / 64.3). Edge tree screenshots now show textured mid-green canopies.
+- Tests: added castle pillar/pilaster/basin/ruin assertions + bot/foliage static checks (169 tests pass), build + UI audit pass.

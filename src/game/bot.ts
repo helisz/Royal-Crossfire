@@ -143,6 +143,7 @@ export class Bot implements Combatant {
   private jumpWindupAt = 0;
   private rigAccum = 0;
   private stuckTime = 0;
+  private chaseBlockedUntil = 0;
   private scanSeed: number;
 
   constructor(
@@ -303,6 +304,7 @@ export class Bot implements Combatant {
     this.mode = 'advance';
     this.nextThinkAt = this.game.time + 0.12 + Math.random() * 0.15;
     this.stuckTime = 0;
+    this.chaseBlockedUntil = 0;
     this.speedRatio = 0;
     this.velY = 0;
     this.airborne = false;
@@ -550,7 +552,8 @@ export class Bot implements Combatant {
 
   private nextAdvanceHold(now: number): number {
     const aggression = this.aggression;
-    const base = this.isSniper ? 0.9 + Math.random() * 1.1 : 0.28 + Math.random() * 0.55;
+    // Keep bots moving: only a brief beat at route goals before picking the next one.
+    const base = this.isSniper ? 0.35 + Math.random() * 0.55 : 0.05 + Math.random() * 0.18;
     return now + base * (1 - 0.4 * aggression);
   }
 
@@ -563,41 +566,99 @@ export class Bot implements Combatant {
     );
     const cur = this.advanceGoal;
     const aggression = this.aggression;
-    let best: { x: number; z: number } | null = null;
-    let bestScore = -Infinity;
-    for (let attempt = 0; attempt < 8; attempt++) {
+    const candidates: Array<{ x: number; z: number; score: number }> = [];
+    for (let attempt = 0; attempt < 10; attempt++) {
       const p = nav.randomPointInRect(minX, maxX, z1, z2);
       if (!p) continue;
-      if (cur && Math.hypot(p.x - cur.x, p.z - cur.z) < 3) continue;
-      if (Math.hypot(p.x - this.x, p.z - this.z) < 2) continue;
+      const fromCur = cur ? Math.hypot(p.x - cur.x, p.z - cur.z) : Infinity;
+      if (cur && fromCur < 2.5) continue;
+      const fromSelf = Math.hypot(p.x - this.x, p.z - this.z);
+      if (fromSelf < 1.5) continue;
       const depth = Math.hypot(p.x - this.homeX, p.z - this.homeZ);
-      const novelty = cur ? Math.hypot(p.x - cur.x, p.z - cur.z) : 0;
+      const novelty = cur ? fromCur : 0;
       const score = depth + novelty * (0.2 + 0.4 * aggression) + Math.random() * (2.2 - 1.4 * aggression);
-      if (score > bestScore) {
-        best = p;
-        bestScore = score;
+      candidates.push({ x: p.x, z: p.z, score });
+    }
+    candidates.sort((a, b) => b.score - a.score);
+    // Only accept goals with a real path so bots never lock onto an unreachable point.
+    for (const cand of candidates.slice(0, 4)) {
+      if (this.planPathTo(cand.x, cand.z, now)) {
+        this.advanceGoal = { x: cand.x, z: cand.z };
+        this.arrivedAtGoal = false;
+        return;
       }
     }
-    if (best) {
-      this.advanceGoal = { x: best.x, z: best.z };
-      this.planPathTo(best.x, best.z, now);
-      return;
+    // Fallback: try any walkable point on the map (still requiring a valid path).
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const p = nav.randomPoint();
+      if (!p) break;
+      if (Math.hypot(p.x - this.x, p.z - this.z) < 1.2) continue;
+      if (this.planPathTo(p.x, p.z, now)) {
+        this.advanceGoal = { x: p.x, z: p.z };
+        this.arrivedAtGoal = false;
+        return;
+      }
     }
-    const fallback = nav.randomPointInRect(-27, 27, -17, 17);
-    if (fallback) {
-      this.advanceGoal = { x: fallback.x, z: fallback.z };
-      this.planPathTo(fallback.x, fallback.z, now);
-    } else {
-      this.advanceGoal = { x: this.x, z: this.z };
-      this.path = null;
-    }
+    this.advanceGoal = null;
+    this.path = null;
+    this.arrivedAtGoal = false;
   }
 
-  private planPathTo(x: number, z: number, now: number): void {
+  private planPathTo(x: number, z: number, now: number): boolean {
     this.path = this.game.world.nav.findPath(this.x, this.z, x, z);
     this.pathIndex = 0;
     this.nextPathRefreshAt = now + 0.65;
+    return !!this.path && this.path.length > 0;
+  }
+
+  /** Emergency unstuck: step toward open space and pick a fresh reachable goal. */
+  private recoverFromStuck(now: number): void {
     this.stuckTime = 0;
+    const world = this.game.world;
+    let bestX = this.x;
+    let bestZ = this.z;
+    let bestScore = -Infinity;
+    const target = this.targetActor;
+    const wantX = target && this.targetVisible ? target.x : this.advanceGoal?.x ?? this.homeX;
+    const wantZ = target && this.targetVisible ? target.z : this.advanceGoal?.z ?? this.homeZ;
+    const wantLen = Math.hypot(wantX - this.x, wantZ - this.z) || 1;
+    const wx = (wantX - this.x) / wantLen;
+    const wz = (wantZ - this.z) / wantLen;
+    for (let i = 0; i < 8; i++) {
+      const dx = Math.cos((i / 8) * Math.PI * 2);
+      const dz = Math.sin((i / 8) * Math.PI * 2);
+      const step = 0.75;
+      const rx = this.x + dx * step;
+      const rz = this.z + dz * step;
+      const g = world.groundHeight(rx, rz, this.y);
+      if (g - this.y > 0.36) continue;
+      const res = world.collideMove(rx, rz, BOT_RADIUS, this.y);
+      const moved = Math.hypot(res.x - this.x, res.z - this.z);
+      if (moved < 0.18) continue;
+      const bias = ((res.x - this.x) * wx + (res.z - this.z) * wz) / Math.max(0.001, moved);
+      const score = moved + bias * 0.35 + Math.random() * 0.12;
+      if (score > bestScore) {
+        bestScore = score;
+        bestX = res.x;
+        bestZ = res.z;
+      }
+    }
+    if (bestScore > -Infinity) {
+      this.x = bestX;
+      this.z = bestZ;
+      this.y = world.groundHeight(bestX, bestZ, this.y);
+    }
+    if (this.mode === 'chase') {
+      // Target cannot be reached right now: relocate toward the lane instead of freezing.
+      this.chaseBlockedUntil = now + 1.4;
+    }
+    this.mode = 'advance';
+    this.path = null;
+    this.advanceGoal = null;
+    this.arrivedAtGoal = false;
+    this.holdUntil = 0;
+    this.strafePauseUntil = 0;
+    this.pickAdvanceGoal(now);
   }
 
   private startReload(now: number): void {
@@ -618,12 +679,30 @@ export class Bot implements Combatant {
     if (this.targetVisible && target) {
       const dist = Math.hypot(target.x - this.x, target.z - this.z);
       const chaseThreshold = this.def.botRangeMax + (this.isSniper ? 6 : 2);
-      if (dist > chaseThreshold) {
+      if (dist > chaseThreshold && now < this.chaseBlockedUntil) {
+        // Target is visible but currently unreachable: keep advancing instead of standing still.
+        this.mode = 'advance';
+        if (!this.advanceGoal || (this.arrivedAtGoal && now >= this.holdUntil)) {
+          this.arrivedAtGoal = false;
+          this.advanceGoal = null;
+          this.pickAdvanceGoal(now);
+        } else if (!this.path && !this.planPathTo(this.advanceGoal.x, this.advanceGoal.z, now)) {
+          this.advanceGoal = null;
+          this.pickAdvanceGoal(now);
+        }
+      } else if (dist > chaseThreshold) {
         this.mode = 'chase';
         this.arrivedAtGoal = false;
         this.advanceGoal = null;
         if (!this.path || now >= this.nextPathRefreshAt) {
-          this.planPathTo(target.x, target.z, now);
+          if (!this.planPathTo(target.x, target.z, now)) {
+            this.chaseBlockedUntil = now + 1.4;
+            this.mode = 'advance';
+            this.path = null;
+            this.advanceGoal = null;
+            this.arrivedAtGoal = false;
+            this.pickAdvanceGoal(now);
+          }
         }
       } else if (this.isSniper) {
         this.mode = 'hold';
@@ -684,9 +763,15 @@ export class Bot implements Combatant {
       this.arrivedAtGoal = false;
       if (!this.path || movedGoal || now >= this.nextPathRefreshAt) {
         this.advanceGoal = { x: this.lastSeenX, z: this.lastSeenZ };
-        this.planPathTo(this.lastSeenX, this.lastSeenZ, now);
+        if (!this.planPathTo(this.lastSeenX, this.lastSeenZ, now)) {
+          // Last seen spot is unreachable: fall through to a fresh advance goal.
+          this.mode = 'advance';
+          this.advanceGoal = null;
+          this.path = null;
+          this.arrivedAtGoal = false;
+        }
       }
-      return;
+      if (this.mode === 'investigate') return;
     }
 
     if (this.mode === 'investigate' && this.arrivedAtGoal) {
@@ -704,8 +789,11 @@ export class Bot implements Combatant {
       this.arrivedAtGoal = false;
       this.pickAdvanceGoal(now);
     } else if (!this.path && !this.arrivedAtGoal) {
-      // Retry a failed plan.
-      this.planPathTo(this.advanceGoal.x, this.advanceGoal.z, now);
+      // Retry a failed plan; drop the goal if it is still unreachable so a fresh one is picked.
+      if (!this.planPathTo(this.advanceGoal.x, this.advanceGoal.z, now)) {
+        this.advanceGoal = null;
+        this.path = null;
+      }
     }
   }
 
@@ -755,6 +843,21 @@ export class Bot implements Combatant {
       if (g - this.y > 0.36) {
         this.maybeJumpLowCover(ux, uz, 0, step);
         return { moved: 0, arrived: false };
+      }
+    }
+    if (Math.hypot(targetX - this.x, targetZ - this.z) < 0.001) {
+      // Fully blocked (corner/cover): slide along the perpendicular direction to escape.
+      for (const sign of [1, -1]) {
+        const sx = this.x + -uz * sign * Math.max(step, 0.22);
+        const sz = this.z + ux * sign * Math.max(step, 0.22);
+        const side = world.collideMove(sx, sz, BOT_RADIUS, this.y);
+        const sideG = world.groundHeight(side.x, side.z, this.y);
+        if (Math.hypot(side.x - this.x, side.z - this.z) > 0.002 && sideG - this.y <= 0.36) {
+          targetX = side.x;
+          targetZ = side.z;
+          g = sideG;
+          break;
+        }
       }
     }
     const moved = Math.hypot(targetX - this.x, targetZ - this.z);
@@ -1051,22 +1154,6 @@ export class Bot implements Combatant {
         const last = this.path[this.pathIndex - 1] ?? this.path[this.path.length - 1];
         desiredYaw = this.yawToFace(last.x, last.z);
       }
-      if (moved < 0.25 * speed * dt) {
-        this.stuckTime += dt;
-        if (this.stuckTime > 0.7) {
-          this.stuckTime = 0;
-          // Re-plan; if we're in a weird state, drop the goal.
-          if (this.advanceGoal) this.planPathTo(this.advanceGoal.x, this.advanceGoal.z, now);
-          else this.path = null;
-          if (Math.random() < 0.35) {
-            this.strafeDir *= -1;
-            const nudge = this.moveToward(this.x + this.strafeDir * 0.8, this.z, 1.5, dt);
-            moved = Math.max(moved, nudge.moved);
-          }
-        }
-      } else {
-        this.stuckTime = 0;
-      }
     } else {
       // Standing at a goal or scanning for targets.
       this.speedRatio = 0;
@@ -1076,6 +1163,19 @@ export class Bot implements Combatant {
         const teamYaw = this.team === 'blue' ? 0 : Math.PI;
         desiredYaw = teamYaw + Math.sin(now * 0.7 + this.scanSeed) * 0.5;
       }
+    }
+
+    // Global movement watchdog: any mode that should be moving but is pinned gets unstuck.
+    const tryingToMove =
+      (this.mode === 'strafe' && this.targetVisible && now >= this.strafePauseUntil) ||
+      ((this.mode === 'advance' || this.mode === 'investigate' || this.mode === 'chase') &&
+        !!this.path &&
+        !this.arrivedAtGoal);
+    if (tryingToMove && moved < Math.max(0.003, speed * dt * 0.2)) {
+      this.stuckTime += dt;
+      if (this.stuckTime > 0.65) this.recoverFromStuck(now);
+    } else if (moved > Math.max(0.004, speed * dt * 0.25)) {
+      this.stuckTime = 0;
     }
 
     // Tactical combat hops: Easy rarely jumps, Normal hops occasionally, Hard is agile during strafe/chase.

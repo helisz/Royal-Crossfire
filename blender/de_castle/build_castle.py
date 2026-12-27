@@ -615,7 +615,7 @@ def vault_rib(y, width=0.34, depth=0.15):
 for ry in (-16.8, -12.0, -8.0, -4.0, -0.6):
     vault_rib(ry, width=0.36 if ry in (-16.8, -0.6) else 0.3, depth=0.16)
 
-# pillars (2 rows x 3 bays)
+# pillars (2 rows x 3 bays) — player/bot collision uses smooth circles, bullets use ray boxes
 for py in (-4.0, -8.0, -12.0):
     for px in (-14.5, -11.4):
         # plinth
@@ -628,13 +628,20 @@ for py in (-4.0, -8.0, -12.0):
         box_b(px - 0.48, px + 0.48, py - 0.48, py + 0.48, 3.8, 3.95, "stone_dark")
         # springer toward vault
         box_b(px - 0.34, px + 0.34, py - 0.34, py + 0.34, 3.95, SPRING + 0.25, "stone_trim")
+        bl_geo.CIRCLES.append({
+            "x": round(px, 3), "z": round(-py, 3), "r": 0.40,
+            "minY": 0.0, "maxY": 3.95, "name": "pillar",
+        })
+        col_bl(px - 0.42, px + 0.42, py - 0.42, py + 0.42, 0.0, 3.95, "wall", "ray", "pillar")
 
 # wall pilasters (west wall)
 for py in (-4.0, -8.0, -12.0):
     box_b(HALL_X0, HALL_X0 + 0.28, py - 0.42, py + 0.42, 0.0, SPRING + 0.1, "stone_trim")
+    col_bl(HALL_X0, HALL_X0 + 0.28, py - 0.42, py + 0.42, 0.0, SPRING + 0.1, "wall", "solid", "b_hall_pilaster")
 # east wall pilasters
 for py in (-4.0, -8.0, -12.0):
     box_b(HALL_X1 - 0.28, HALL_X1, py - 0.42, py + 0.42, 0.0, SPRING + 0.1, "stone_trim")
+    col_bl(HALL_X1 - 0.28, HALL_X1, py - 0.42, py + 0.42, 0.0, SPRING + 0.1, "wall", "solid", "b_hall_pilaster")
 
 # hall roof (gable shingle roof over the vault)
 RIDGE_Z = 6.9
@@ -762,7 +769,11 @@ for i in range(12):
     box((px, py, 0.34), (0.37, 0.40, 0.68), "stone_dark", rotz=a + math.pi * 0.5)
 cyl(ax, ay, 0.0, 0.56, 0.56, 0.40, "stone_dark", segs=16, top=True)
 cyl(ax, ay, 0.40, 0.52, 0.52, 0.02, "water_dark", segs=16, top=True)
-col_bl(ax - 0.82, ax + 0.82, ay - 0.82, ay + 0.82, 0.0, 0.72, "wall", "solid", "a_basin")
+col_bl(ax - 0.82, ax + 0.82, ay - 0.82, ay + 0.82, 0.0, 0.72, "wall", "ray", "a_basin")
+bl_geo.CIRCLES.append({
+    "x": round(ax, 3), "z": round(-ay, 3), "r": 0.86,
+    "minY": 0.0, "maxY": 0.72, "name": "a_basin",
+})
 
 # props hugged along walls/corners (basin, platform steps and arches kept clear)
 crate(16.3, 4.15, s=0.95)

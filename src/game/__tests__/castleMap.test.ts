@@ -59,6 +59,19 @@ describe('DE Castle map data', () => {
     expect(names.has('cheval')).toBe(false);
     expect(CASTLE_COLLIDERS.some((c) => c.name === 'fence' && c.minY < 2)).toBe(false);
     expect(CASTLE_COLLIDERS.filter((c) => c.name === 'fence').every((c) => c.minY >= 4.6)).toBe(true);
+    // B-hall pillars/pilasters block movement; A basin uses a round collider; ruins have segmented colliders.
+    expect(names.has('pillar')).toBe(true);
+    expect(names.has('b_hall_pilaster')).toBe(true);
+    expect(CASTLE_COLLIDERS.filter((c) => c.name === 'b_hall_pilaster')).toHaveLength(6);
+    expect(CASTLE_COLLIDERS.filter((c) => c.name === 'pillar').every((c) => c.mode === 'ray')).toBe(true);
+    expect(names.has('a_basin')).toBe(true);
+    expect(CASTLE_COLLIDERS.find((c) => c.name === 'a_basin')?.mode).toBe('ray');
+    expect(CASTLE_COLLIDERS.filter((c) => c.name === 'ruin').length).toBeGreaterThan(3);
+    // Round barrels and boulders use smooth circular blockers (ray boxes remain for bullets).
+    expect(CASTLE_COLLIDERS.filter((c) => c.name === 'barrel').every((c) => c.mode === 'ray')).toBe(true);
+    expect(CASTLE_COLLIDERS.filter((c) => c.name === 'rock').every((c) => c.mode === 'ray')).toBe(true);
+    expect(CASTLE_TOWER_CIRCLES.filter((c) => c.name === 'barrel').length).toBeGreaterThan(20);
+    expect(CASTLE_TOWER_CIRCLES.filter((c) => c.name === 'rock').length).toBeGreaterThan(10);
   });
 
   it('returns expected walkable heights (moat, bridges, ramps, rampart, stairs, A platform)', () => {
@@ -123,6 +136,14 @@ describe('DE Castle map data', () => {
 
   it('uses round tower collision so the CT terrace -> bridge diagonal stays open', () => {
     expect(CASTLE_TOWER_CIRCLES.filter((c) => c.name === 'tower')).toHaveLength(12);
+    expect(CASTLE_TOWER_CIRCLES.filter((c) => c.name === 'pillar')).toHaveLength(6);
+    expect(CASTLE_TOWER_CIRCLES.filter((c) => c.name === 'a_basin')).toHaveLength(1);
+    // Pillars are solid round obstacles for players/bots.
+    for (const p of CASTLE_TOWER_CIRCLES.filter((c) => c.name === 'pillar')) {
+      expect(castleClearOfTowerCircles(p.x + 0.1, p.z, 0.38, 0)).toBe(false);
+      const pushed = resolveCastleTowerCircles(p.x, p.z, 0.38, 0);
+      expect(Math.hypot(pushed.x - p.x, pushed.z - p.z)).toBeCloseTo(p.r + 0.38, 4);
+    }
     // Central courtyard pool is part of the circular collision layer and blocks movement/nav.
     expect(CASTLE_TOWER_CIRCLES.some((c) => c.name === 'pool')).toBe(true);
     expect(castleClearOfTowerCircles(0.5, -0.25, 0.38)).toBe(false);

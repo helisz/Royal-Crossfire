@@ -669,7 +669,12 @@ def barrel(cx, cy, z0=0.0, r=0.32, h=0.86):
     for f in (0.16, 0.5, 0.84):
         rr = r * (0.86 + 0.14 * (1 - abs(f - 0.5) * 2))
         cyl(cx, cy, z0 + h * f - 0.04, rr + 0.016, rr + 0.016, 0.08, "iron", segs=16, smooth=True, top=False)
-    col_bl(cx - r, cx + r, cy - r, cy + r, z0, z0 + h, "crate", "solid", "barrel")
+    # Round barrel: smooth circle collider for movement + ray box for bullets.
+    col_bl(cx - r, cx + r, cy - r, cy + r, z0, z0 + h, "crate", "ray", "barrel")
+    CIRCLES.append({
+        "x": round(cx, 3), "z": round(-cy, 3), "r": round(r, 3),
+        "minY": round(z0, 3), "maxY": round(z0 + h, 3), "name": "barrel",
+    })
 
 
 def cart(cx, cy, rotz=0.0):
@@ -1191,7 +1196,13 @@ def rock(cx, cy, z0=0.0, s=1.0, seed=0, mat="stone_dark"):
         ox = (rnd.random() - 0.5) * 0.75 * s
         oy = (rnd.random() - 0.5) * 0.75 * s
         uv_sphere(cx + ox, cy + oy, z0 + rz * 0.55, rx, rx * (0.7 + 0.4 * rnd.random()), rz, mat, segs=9, rings=5)
-    col_bl(cx - 0.62 * s, cx + 0.62 * s, cy - 0.62 * s, cy + 0.62 * s, z0, z0 + 0.75 * s, "wall", "solid", "rock")
+        bx = cx + ox
+        by = cy + oy
+        col_bl(bx - rx * 0.9, bx + rx * 0.9, by - rz * 0.9, by + rz * 0.9, z0, z0 + 0.9 * s, "wall", "ray", "rock")
+        CIRCLES.append({
+            "x": round(bx, 3), "z": round(-by, 3), "r": round(max(rx, rz) * 0.86, 3),
+            "minY": round(z0, 3), "maxY": round(z0 + 0.9 * s, 3), "name": "rock",
+        })
 
 
 def rubble_pile(cx, cy, z0=0.0, s=1.0, seed=0, n=14):
@@ -1224,7 +1235,15 @@ def ruined_wall(x0, x1, y, z0=0.0, thickness=0.7, max_h=2.5, seed=0, mat="stone_
     pts = [(x0, z0)] + [(x1, z0)] + list(reversed(pts_top))
     # polygon in XZ needs CCW; prism_xz handles orientation
     prism_xz(pts, y - thickness * 0.5, y + thickness * 0.5, mat)
-    col_bl(x0, x1, y - thickness * 0.5, y + thickness * 0.5, z0, z0 + max_h * 0.75, "wall", "solid", "ruin")
+    # Collision follows the jagged profile so low crumbled ends don't create an
+    # invisible full-height air wall, while tall surviving sections still block.
+    for i in range(len(pts_top) - 1):
+        xa, ha = pts_top[i]
+        xb, hb = pts_top[i + 1]
+        seg_h = max(ha, hb)
+        if seg_h - z0 < 0.24:
+            continue
+        col_bl(xa, xb, y - thickness * 0.5, y + thickness * 0.5, z0, seg_h, "wall", "solid", "ruin")
 
 
 # ---- upgraded vegetation --------------------------------------------------

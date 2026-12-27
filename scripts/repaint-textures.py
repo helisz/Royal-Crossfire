@@ -387,7 +387,7 @@ COBBLE = [(0.0, "#574E44"), (0.26, "#807264"), (0.48, "#A69680"), (0.68, "#CDB89
 DIRT = [(0.0, "#3F3428"), (0.35, "#6E5C45"), (0.65, "#9A8365"), (0.85, "#C4AD87"), (1.0, "#DDCBA8")]
 GRASS = [(0.0, "#25301F"), (0.35, "#44553A"), (0.62, "#6B7B50"), (0.82, "#9AAA72"), (1.0, "#C9CE9A")]
 STRAW = [(0.0, "#55401B"), (0.32, "#8B6B2D"), (0.6, "#BE9A48"), (0.84, "#DCC072"), (1.0, "#F0DDA0")]
-FOLIAGE = [(0.0, "#152016"), (0.34, "#2C3D25"), (0.6, "#4B5E37"), (0.82, "#748450"), (1.0, "#A2AA6B")]
+FOLIAGE = [(0.0, "#2B4226"), (0.34, "#466238"), (0.6, "#66874A"), (0.82, "#8FAE63"), (1.0, "#C0CF8E")]
 
 PRESETS = {
     "stone_wall_base": Preset(ramp=SANDSTONE, flat_mix=0.46, edge_pct=82, ink=0.46, ink_hex="#493B2D", crevice=0.58, hatch_s=0.07, hatch2_s=0.03, grain=0.036, macro=0.075, keep_color=False),
@@ -402,8 +402,8 @@ PRESETS = {
     "grass_base": Preset(ramp=GRASS, flat_mix=0.4, edge_pct=88, ink=0.26, ink_hex="#2E3B27", crevice=0.25, hatch_s=0.07, hatch2_s=0.025, grain=0.045, macro=0.08),
     "straw_base": Preset(ramp=STRAW, flat_mix=0.42, edge_pct=86, ink=0.36, ink_hex="#4D3D23", crevice=0.35, hatch_s=0.08, hatch2_s=0.03, grain=0.04, macro=0.05),
     "foliage_base": Preset(ramp=FOLIAGE, flat_mix=0.4, edge_pct=88, ink=0.3, ink_hex="#24301F", crevice=0.28, hatch_s=0.06, hatch2_s=0.03, grain=0.032, macro=0.07),
-    "foliage_dark_base": Preset(ramp=[(0.0, "#141F15"), (0.35, "#253625"), (0.65, "#3C4E30"), (0.85, "#586A40"), (1.0, "#7A8452")], flat_mix=0.4, edge_pct=88, ink=0.32, ink_hex="#1E2A1D", crevice=0.28, hatch_s=0.06, hatch2_s=0.03, grain=0.032, macro=0.06),
-    "foliage_light_base": Preset(ramp=[(0.0, "#2A3A22"), (0.35, "#455A30"), (0.62, "#657A41"), (0.84, "#899B5A"), (1.0, "#B3BC7D")], flat_mix=0.4, edge_pct=88, ink=0.3, ink_hex="#2A3522", crevice=0.28, hatch_s=0.06, hatch2_s=0.03, grain=0.032, macro=0.06),
+    "foliage_dark_base": Preset(ramp=[(0.0, "#223823"), (0.35, "#3B5633"), (0.65, "#587742"), (0.85, "#7D9B58"), (1.0, "#A9BB7C")], flat_mix=0.4, edge_pct=88, ink=0.32, ink_hex="#263423", crevice=0.28, hatch_s=0.06, hatch2_s=0.03, grain=0.032, macro=0.06),
+    "foliage_light_base": Preset(ramp=[(0.0, "#395530"), (0.35, "#587740"), (0.62, "#7E9F55"), (0.84, "#A6C172"), (1.0, "#D0DA9A")], flat_mix=0.4, edge_pct=88, ink=0.3, ink_hex="#33432B", crevice=0.28, hatch_s=0.06, hatch2_s=0.03, grain=0.032, macro=0.06),
     "rose_window_base": Preset(sat=1.2, tint=(1.03, 1.0, 0.96), lift=(0.02, 0.02, 0.02), contrast=1.06, flat_mix=0.5, bands=5, edge_pct=68, ink=0.86, ink_hex="#2B241E", ink_radius=1.0, crevice=0.85, hatch_s=0.03, hatch2_s=0.01, grain=0.02),
     "stained_glass_base": Preset(sat=1.2, tint=(1.03, 1.0, 0.96), lift=(0.02, 0.02, 0.02), contrast=1.06, flat_mix=0.5, bands=5, edge_pct=68, ink=0.86, ink_hex="#2B241E", ink_radius=1.0, crevice=0.85, hatch_s=0.03, hatch2_s=0.01, grain=0.02),
     "armor_base": Preset(ramp=None),
