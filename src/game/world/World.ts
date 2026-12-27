@@ -43,6 +43,8 @@ import type { ObstacleKind } from './mapData';
 import { BOT_LANE_X } from '../config';
 import type { BotLane, MapId, SoundSurface, Team } from '../types';
 import { applyRealisticWorldMaterials } from './realisticWorldMaterials';
+import { stylizeObject } from '../stylized';
+import { addInkOutlines } from '../inkOutline';
 import {
   CASTLE_MAX_Z,
   CASTLE_MIN_X,
@@ -217,6 +219,79 @@ const SKY_FRAG = /* glsl */ `
   }
 `;
 
+
+/** Lifts/desaturates authored PBR colours so every map reads as warm gouache + ink. */
+function applyIllustratedWorldPalette(scene: THREE.Scene, mapId: MapId): void {
+  const spooky = mapId === 'spooky-house';
+  const mats = new Set<THREE.Material>();
+  scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const raw = mesh.material;
+    if (!raw) return;
+    for (const m of Array.isArray(raw) ? raw : [raw]) mats.add(m);
+  });
+  const warm = new THREE.Color('#c98a3e');
+  for (const mat of mats) {
+    const toon = mat as THREE.MeshToonMaterial & { isMeshToonMaterial?: boolean };
+    if (!toon.isMeshToonMaterial) continue;
+    if (!toon.userData.worldIllustrated) {
+      toon.userData.worldIllustrated = true;
+      const c = toon.color;
+      const luma = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
+      if (spooky) {
+        const l = Math.min(1, 0.16 + luma * 0.72);
+        c.setRGB(l * 1.08, l * 0.97, l * 0.82);
+      } else {
+        // Pull strongly coloured industrial/ice hues toward a shared warm palette,
+        // then lift crushed blacks so ink hatching stays readable.
+        const sat = 0.68;
+        const r = luma + (c.r - luma) * sat;
+        const g = luma + (c.g - luma) * sat;
+        const b = luma + (c.b - luma) * sat;
+        c.setRGB(
+          Math.min(1, 0.055 + r * 1.04 + 0.018),
+          Math.min(1, 0.048 + g * 0.99 + 0.008),
+          Math.min(1, 0.038 + b * 0.9),
+        );
+      }
+    }
+    if (toon.emissive && (toon.emissive.r + toon.emissive.g + toon.emissive.b) > 0.05 && (toon.emissiveIntensity ?? 1) > 0.05) {
+      toon.emissive.lerp(warm, spooky ? 0.45 : 0.72);
+      toon.emissiveIntensity = (toon.emissiveIntensity ?? 1) * (spooky ? 0.72 : 0.58);
+    }
+    if (!toon.userData.worldLift) {
+      toon.userData.worldLift = true;
+      const lift = spooky ? 0.062 : mapId === 'ice-arena' ? 0.075 : 0.058;
+      const lr = lift.toFixed(3);
+      const lg = (lift * 0.93).toFixed(3);
+      const lb = (lift * 0.8).toFixed(3);
+      toon.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          diffuseColor.rgb = diffuseColor.rgb * vec3( 1.04, 0.99, 0.9 ) + vec3( ${lr}, ${lg}, ${lb} );`,
+        );
+      };
+      toon.customProgramCacheKey = () => 'illustrated-world-lift-' + mapId;
+      toon.needsUpdate = true;
+    }
+  }
+  // Desaturate unlit neon/basic accents (neon strips, rings) toward warm illustrated pigments.
+  for (const mat of mats) {
+    const basic = mat as THREE.MeshBasicMaterial & { isMeshBasicMaterial?: boolean };
+    if (!basic.isMeshBasicMaterial || basic.fog === false) continue;
+    if (basic.transparent) continue;
+    basic.color.lerp(new THREE.Color('#d8c49a'), 0.5);
+  }
+  scene.traverse((obj) => {
+    const light = obj as THREE.PointLight;
+    if (!light.isPointLight) return;
+    light.color.lerp(warm, 0.78);
+    light.intensity *= 0.62;
+  });
+}
+
 export class World {
   readonly mapId: MapId;
   /** True for the lightweight placeholder used while the menu is visible. */
@@ -351,8 +426,8 @@ export class World {
       });
     } else {
       this.spawns = TEAM_SPAWNS;
-      this.scene.background = new THREE.Color('#7f96aa');
-      this.scene.fog = new THREE.FogExp2(0x7f96aa, 0.0092);
+      this.scene.background = new THREE.Color('#b9ccd8');
+      this.scene.fog = new THREE.Fog(0xe8e2d4, 24, 108);
 
       this.setupLights();
       this.buildSky();
@@ -372,6 +447,18 @@ export class World {
       this.nav = new NavGrid({ blockers });
     }
     applyRealisticWorldMaterials(this.scene, this.mapId);
+    if (!this.isPlaceholder && this.mapId !== 'de-castle') {
+      // Convert the remaining procedural maps to the same illustrated toon pipeline and
+      // add sepia ink outlines to architecture, props and cover.
+      stylizeObject(this.scene);
+      applyIllustratedWorldPalette(this.scene, this.mapId);
+      addInkOutlines(this.scene, {
+        width: 0.0021,
+        maxWidth: 0.13,
+        color: '#2B241E',
+        skip: (mesh) => /(sky|cloud|moon|star|glow|flame|fire|spark|decal|particle|sprite|wireframe|portal|beacon)/i.test(mesh.name || ''),
+      });
+    }
   }
 
   dispose(): void {
@@ -737,14 +824,14 @@ export class World {
   private setupLights(): void {
     const isShipment = this.mapId === 'shipment';
     // Bright airy daylight fill so shadows stay readable on both desktop and mobile Low tier.
-    const ambient = new THREE.AmbientLight('#b0c6dc', isShipment ? 0.44 : 0.36);
+    const ambient = new THREE.AmbientLight('#c0cfdc', isShipment ? 0.5 : 0.46);
     this.scene.add(ambient);
 
-    const hemi = new THREE.HemisphereLight('#c0d6eb', isShipment ? '#4c5b69' : '#4b5b6b', isShipment ? 1.05 : 0.9);
+    const hemi = new THREE.HemisphereLight('#d6e6f4', isShipment ? '#7f8284' : '#8d8b82', isShipment ? 1.05 : 0.98);
     this.scene.add(hemi);
 
     // Lower ~30 degree warm-white key light for clear daylight sculpting.
-    const sun = new THREE.DirectionalLight(isShipment ? '#fff0dc' : '#fff2dc', isShipment ? 2.15 : 2.25);
+    const sun = new THREE.DirectionalLight('#ffead0', isShipment ? 2.35 : 2.45);
     sun.position.set(26, isShipment ? 24 : 22, 28);
     sun.target.position.set(0, 0, 0);
     sun.castShadow = true;
@@ -761,11 +848,11 @@ export class World {
     sun.shadow.normalBias = 0.02;
     this.scene.add(sun, sun.target);
 
-    const fill = new THREE.DirectionalLight('#7ea6c9', isShipment ? 0.28 : 0.24);
+    const fill = new THREE.DirectionalLight('#9bbcd8', isShipment ? 0.34 : 0.32);
     fill.position.set(-30, 18, -26);
     this.scene.add(fill);
 
-    const rim = new THREE.DirectionalLight('#72b2d4', isShipment ? 0.26 : 0.24);
+    const rim = new THREE.DirectionalLight('#ffd2a4', isShipment ? 0.22 : 0.24);
     rim.position.set(-28, 20, -30);
     this.scene.add(rim);
   }
@@ -816,13 +903,13 @@ export class World {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color(isCastle ? '#8eb6d2' : isShipment ? '#2a3b4e' : '#1e334a') },
-        horizonColor: { value: new THREE.Color(isCastle ? '#f1e4c6' : isShipment ? '#758899' : '#7f96aa') },
-        lowColor: { value: new THREE.Color(isCastle ? '#dcc8a4' : isShipment ? '#647686' : '#6c8296') },
+        topColor: { value: new THREE.Color(isCastle ? '#8eb6d2' : isShipment ? '#9fb9cd' : '#8fb4d1') },
+        horizonColor: { value: new THREE.Color(isCastle ? '#f1e4c6' : isShipment ? '#efe3ca' : '#f0e7d4') },
+        lowColor: { value: new THREE.Color(isCastle ? '#dcc8a4' : isShipment ? '#d8c9ad' : '#d9cbb1') },
         sunDir: { value: sunDir },
-        sunColor: { value: new THREE.Color(isCastle ? '#ffe3b6' : isShipment ? '#ffe8cf' : '#ffecd2') },
-        cloudAmount: { value: isCastle ? 0.82 : 0 },
-        cloudColor: { value: new THREE.Color(isCastle ? '#fff8e8' : '#ffffff') },
+        sunColor: { value: new THREE.Color('#ffe7c0') },
+        cloudAmount: { value: isCastle ? 0.82 : isShipment ? 0.52 : 0.72 },
+        cloudColor: { value: new THREE.Color('#fff8e8') },
       },
       vertexShader: SKY_VERT,
       fragmentShader: SKY_FRAG,

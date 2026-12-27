@@ -9,6 +9,8 @@ import {
 import type { ZombieKind } from './zombieData';
 import { footGaitPose, smoothStep01, solveLegIK } from './botAnimation';
 import { buildRealisticZombie } from './realisticZombieModels';
+import { stylizeObject } from './stylized';
+import { addInkOutlines } from './inkOutline';
 
 interface ZombieBoneTemplates {
   torso: MergedMeshTemplate[];
@@ -609,6 +611,14 @@ class ProceduralZombieRig implements ZombieRig {
   }
 }
 
-export function createZombieRig(kind: ZombieKind): ZombieRig {
-  return new ProceduralZombieRig(kind);
+export function createZombieRig(kind: ZombieKind, inkOutlineVisible = true): ZombieRig {
+  const rig = new ProceduralZombieRig(kind);
+  stylizeObject(rig.root);
+  addInkOutlines(rig.root, {
+    width: 0.0024,
+    maxWidth: 0.12,
+    color: '#2B241E',
+    visible: inkOutlineVisible,
+  });
+  return rig;
 }

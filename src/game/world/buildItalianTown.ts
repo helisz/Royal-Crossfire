@@ -631,8 +631,8 @@ export function buildItalianTown(
   // -------------------------------------------------------------------------
   // 1. Golden-hour afternoon daylight + restrained neon accent pools
   // -------------------------------------------------------------------------
-  scene.background = new THREE.Color('#b9b5aa');
-  scene.fog = new THREE.FogExp2(0xb9b5aa, 0.0062);
+  scene.background = new THREE.Color('#eadfc6');
+  scene.fog = new THREE.Fog(0xeadfc6, 30, 120);
 
   scene.add(new THREE.AmbientLight('#c2d0dc', 0.36));
   const hemi = new THREE.HemisphereLight('#dceaf5', '#4e4840', 0.92);
@@ -677,9 +677,9 @@ export function buildItalianTown(
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color('#3a5a78') },
-        horizonColor: { value: new THREE.Color('#b9b5aa') },
-        lowColor: { value: new THREE.Color('#9ea0a2') },
+        topColor: { value: new THREE.Color('#7ea6c6') },
+        horizonColor: { value: new THREE.Color('#f1e4c6') },
+        lowColor: { value: new THREE.Color('#d8c7a6') },
         sunDir: { value: new THREE.Vector3(32, 26, 22).normalize() },
         sunColor: { value: new THREE.Color('#ffdfa8') },
       },

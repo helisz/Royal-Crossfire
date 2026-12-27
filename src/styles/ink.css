@@ -710,6 +710,100 @@
   box-shadow: none !important;
 }
 
+.ui-layer .hud-root .zombie-wave-pill {
+  border: 2px solid var(--ink-outline) !important;
+  border-radius: 6px !important;
+  background: linear-gradient(180deg, var(--parchment-light), var(--parchment-deep)) !important;
+  color: var(--ink-outline) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--brass),
+    inset 0 0 0 3px rgba(43, 36, 30, 0.25),
+    0 4px 0 rgba(43, 36, 30, 0.35),
+    0 8px 18px rgba(0, 0, 0, 0.25) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  clip-path: none !important;
+}
+
+.ui-layer .hud-root .zombie-wave-number {
+  color: var(--herald-red-deep) !important;
+  font-family: var(--ink-serif) !important;
+  font-weight: 900 !important;
+  text-shadow: none !important;
+}
+
+.ui-layer .hud-root .zombie-wave-right span {
+  color: var(--ink-outline) !important;
+  font-family: var(--ink-ui) !important;
+  font-weight: 800 !important;
+}
+
+.ui-layer .hud-root .zombie-wave-right svg {
+  color: var(--ink-soft) !important;
+}
+
+.ui-layer .hud-root .zombie-boss-panel {
+  border: 2px solid var(--ink-outline) !important;
+  border-radius: 5px !important;
+  background: linear-gradient(180deg, var(--parchment-light), var(--parchment-deep)) !important;
+  color: var(--ink-outline) !important;
+  box-shadow: inset 0 0 0 1.5px var(--brass) !important;
+  clip-path: none !important;
+}
+
+.ui-layer .hud-root .zombie-boss-track {
+  border: 1px solid var(--ink-outline) !important;
+  background: rgba(43, 36, 30, 0.22) !important;
+}
+
+.ui-layer .hud-root .zombie-boss-track span {
+  background: linear-gradient(180deg, #d16a5d, var(--herald-red)) !important;
+}
+
+.ui-layer .hud-root .hud-banner {
+  border: 2px solid var(--ink-outline) !important;
+  border-radius: 6px !important;
+  background: linear-gradient(180deg, var(--parchment-light), var(--parchment-deep)) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--brass),
+    inset 0 0 0 3px rgba(43, 36, 30, 0.22),
+    0 4px 0 rgba(43, 36, 30, 0.35),
+    0 10px 22px rgba(0, 0, 0, 0.25) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  clip-path: none !important;
+}
+
+.ui-layer .hud-root .hud-banner::before {
+  display: none !important;
+}
+
+.ui-layer .hud-root .hud-banner-text,
+.ui-layer .hud-root .hud-banner--danger .hud-banner-text,
+.ui-layer .hud-root .hud-banner--warn .hud-banner-text,
+.ui-layer .hud-root .hud-banner--win .hud-banner-text,
+.ui-layer .hud-root .hud-banner--lose .hud-banner-text {
+  color: var(--ink-outline) !important;
+  font-family: var(--ink-serif) !important;
+  font-weight: 900 !important;
+  text-shadow: 0 1px 0 rgba(255, 250, 235, 0.65) !important;
+}
+
+.ui-layer .hud-root .hud-banner--danger .hud-banner-text {
+  color: var(--herald-red-deep) !important;
+}
+
+.ui-layer .hud-root .hud-banner-sub {
+  color: var(--ink-soft) !important;
+  font-family: var(--ink-ui) !important;
+  text-shadow: none !important;
+}
+
+.ui-layer .hud-root .hud-banner-flake {
+  color: var(--brass-dark) !important;
+  filter: none !important;
+}
+
 /* --- Crosshair: inked readability ---------------------------------------- */
 
 .ui-layer .hud-root .crosshair-bar {

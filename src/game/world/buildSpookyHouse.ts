@@ -39,8 +39,8 @@ export function buildSpookyHouse(
   track: <T extends THREE.Material>(mat: T) => T,
   makeRampGeo: (width: number, run: number, rise: number) => THREE.BufferGeometry,
 ): SpookyHouseBuildResult {
-  scene.background = new THREE.Color('#182433');
-  scene.fog = new THREE.FogExp2(0x586d82, 0.014);
+  scene.background = new THREE.Color('#332a24');
+  scene.fog = new THREE.FogExp2(0x7a6b5c, 0.0105);
 
   const rng = mulberry32(0x51c0ffee);
 
@@ -189,10 +189,10 @@ export function buildSpookyHouse(
   // Lighting: cold moon through the windows plus 2 broad warm practical lights
   // (capped at 2 PointLights so mobile/desktop fragment shaders stay fast).
   // ---------------------------------------------------------------------------
-  scene.add(new THREE.AmbientLight('#9fb6cc', 0.42));
-  scene.add(new THREE.HemisphereLight('#8da9c4', '#46545f', 0.82));
+  scene.add(new THREE.AmbientLight('#c9b9a4', 0.82));
+  scene.add(new THREE.HemisphereLight('#d6c4a8', '#5c4e40', 1.16));
 
-  const moon = new THREE.DirectionalLight('#fff2dc', 2.7);
+  const moon = new THREE.DirectionalLight('#ffe9c6', 3.15);
   moon.position.set(-18, 26, -20);
   moon.target.position.set(0, 0.5, 0);
   moon.castShadow = true;

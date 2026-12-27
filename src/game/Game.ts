@@ -95,10 +95,8 @@ import {
 import { applyTierToObject, setRenderFlags } from './meshBatch';
 import { setInkOutlinesVisible } from './inkOutline';
 import { PostFX } from './postfx';
-import { ENVIRONMENT_INTENSITY, EnvironmentLibrary } from './environment';
 import { smoothSceneTextures } from './artKit';
 import { castleVariantFor, preloadCastleGltf, type CastleVariant } from './world/buildDeCastle';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createFlashbang, createFragGrenade, type ThrowableModel } from './throwableModels.js';
 import { buildWeaponSlots, GameStore } from './store';
 import {
@@ -121,7 +119,6 @@ import {
   type MatchResult,
   type PlayerSummary,
   type ResolvedGraphicsOptions,
-  type ResolvedGraphicsQuality,
   type ScoreRow,
   type SoundSurface,
   type Team,
@@ -330,16 +327,9 @@ export class Game implements ZombieHost {
   private menuTime = 0;
 
   // Graphics quality, post-processing and environment lighting.
-  private graphics: ResolvedGraphicsQuality = 'balanced';
   private postFX: PostFX | null = null;
   private holoOutline: HoloOutlineRenderer | null = null;
   private holoHighlightStrength = 0;
-  private roomEnvironmentTarget: THREE.WebGLRenderTarget | null = null;
-  private roomEnvironmentTexture: THREE.Texture | null = null;
-  private readonly environmentLibrary = new EnvironmentLibrary();
-  private readonly envTargets = new Map<MapId, THREE.WebGLRenderTarget>();
-  private readonly envLoading = new Set<MapId>();
-  private envDisposed = false;
   /** Recently built worlds are reused so switching back to a map is instant. */
   private readonly worldCache = new Map<string, World>();
   private currentWorldKey: string | null = null;
@@ -463,20 +453,12 @@ export class Game implements ZombieHost {
       this.rendererAntialias && typeof samples === 'number' && samples > 1;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.16;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.enabled = true;
     // Three r187 replaced PCFSoftShadowMap with PCFShadowMap (same soft PCF path).
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.autoClear = false;
     this.renderer.setClearColor('#586d82', 1);
-
-    // One-time neutral studio environment reflection for all Standard PBR materials.
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    this.roomEnvironmentTarget = pmrem.fromScene(room, 0.04);
-    this.roomEnvironmentTexture = this.roomEnvironmentTarget.texture;
-    room.dispose();
-    pmrem.dispose();
 
     this.camera = new THREE.PerspectiveCamera(this.settings.fov, 1, 0.05, 500);
     this.camera.rotation.order = 'YXZ';
@@ -588,14 +570,6 @@ export class Game implements ZombieHost {
     this.postFX = null;
     this.holoOutline?.dispose();
     this.holoOutline = null;
-    this.envDisposed = true;
-    this.environmentLibrary.dispose();
-    for (const target of this.envTargets.values()) target.dispose();
-    this.envTargets.clear();
-    this.envLoading.clear();
-    this.roomEnvironmentTarget?.dispose();
-    this.roomEnvironmentTarget = null;
-    this.roomEnvironmentTexture = null;
     this.clearWorldCache();
     this.world.dispose();
     this.viewModel.dispose();
@@ -667,9 +641,8 @@ export class Game implements ZombieHost {
     this.effects = new Effects(this.world.scene);
     this.effects.setGore(this.settings.gore);
     this.renderer.setClearColor('#586d82', 1);
-    let createdStylePost = false;
-    if (this.world.mapId === 'de-castle' && !this.postFX) {
-      // Castle always runs the light stylized grade + ink-outline pass, even on Low.
+    if (!this.postFX) {
+      // Every map always runs the light illustrated grade + ink-outline pass, even on Low.
       this.postFX = new PostFX(
         this.renderer,
         this.world.scene,
@@ -677,13 +650,14 @@ export class Game implements ZombieHost {
         this.viewModel.scene,
         this.viewModel.camera,
       );
-      createdStylePost = true;
     }
     this.postFX?.setWorld(this.world.scene);
     this.applyShadowQuality();
     this.syncEnvironment();
     this.applyInkStyleSettings();
-    if (createdStylePost) this.resize();
+    // PostFX exists from construction now, so always re-size its render targets to the
+    // current viewport / pixel ratio after a map switch (composer defaults to 1×1).
+    this.resize();
     if (!this.worldCache.has(key)) this.warmSceneForRender(this.world.scene);
   }
 
@@ -1513,7 +1487,7 @@ export class Game implements ZombieHost {
     this.camera.updateProjectionMatrix();
     this.viewModel.setAspect(width / height);
     this.viewModel.setViewHeight(height);
-    if (this.postFX && (this.usePostFX || this.world.mapId === 'de-castle')) {
+    if (this.postFX) {
       this.postFX.setSize(width, height, pixelRatio);
     }
     this.holoOutline?.resize(width, height);
@@ -1526,13 +1500,11 @@ export class Game implements ZombieHost {
 
   /** Resolve the per-setting ink outline / hatching toggles and apply them to the active scenes. */
   public applyInkStyleSettings(): void {
-    const isCastle = this.world.mapId === 'de-castle';
     const autoOutlines = this.gfx.tier !== 'low';
     const outlinesOn =
-      isCastle &&
-      (this.settings.inkOutlines === 'on' ||
-        (this.settings.inkOutlines === 'auto' && autoOutlines));
-    const paperOn = isCastle && this.settings.inkPaper !== 'off';
+      this.settings.inkOutlines === 'on' ||
+      (this.settings.inkOutlines === 'auto' && autoOutlines);
+    const paperOn = this.settings.inkPaper !== 'off';
     this.inkOutlinesEnabled = outlinesOn;
     setInkOutlinesVisible(this.world.scene, outlinesOn);
     setInkOutlinesVisible(this.viewModel.scene, outlinesOn);
@@ -1552,7 +1524,6 @@ export class Game implements ZombieHost {
     if (!changed) return;
 
     this.gfx = next;
-    this.graphics = next.tier;
     this.dynamicResolutionScale = 1;
     this.perfWindowTime = 0;
     this.perfWindowFrames = 0;
@@ -1569,9 +1540,9 @@ export class Game implements ZombieHost {
     // (auto default remains off on Low via resolveGraphicsOptions).
     const postEnabled = next.postProcessing;
     this.usePostFX = postEnabled || needsPostAALayer || needsPostNoAALayer;
-    const styleCastle = this.world.mapId === 'de-castle';
+    const styleIllustrated = true;
 
-    if ((this.usePostFX || styleCastle) && !this.postFX) {
+    if ((this.usePostFX || styleIllustrated) && !this.postFX) {
       this.postFX = new PostFX(
         this.renderer,
         this.world.scene,
@@ -1584,7 +1555,7 @@ export class Game implements ZombieHost {
     this.postFX?.setOptions({
       postProcessing: postEnabled,
       antiAlias: next.antiAlias,
-      stylePass: styleCastle,
+      stylePass: styleIllustrated,
     });
     this.applyShadowQuality();
     if (force || next.tier !== prev.tier) {
@@ -1634,96 +1605,29 @@ export class Game implements ZombieHost {
   private syncEnvironment(): void {
     const scene = this.world.scene;
     const mapId = this.world.mapId;
-    const isTdmMap =
-      mapId === 'ice-arena' ||
-      mapId === 'shipment' ||
-      mapId === 'italian-town' ||
-      mapId === 'de-castle';
     const isCastle = mapId === 'de-castle';
-    // Stylized castle uses hand-painted toon materials + baked AO instead of HDRI IBL,
-    // saving an HDR fetch, PMREM generation and per-pixel environment sampling.
-    const envAllowed = this.graphics !== 'low' && !isCastle;
-    this.renderer.toneMappingExposure = isCastle ? 1.1 : 1.16;
+    const isSpooky = mapId === 'spooky-house';
+    // All maps use the illustrated toon/parchment pipeline without HDRI IBL.
+    this.renderer.toneMappingExposure = isCastle ? 1.1 : isSpooky ? 1.16 : 1.08;
     if (isCastle) {
       this.castleSunGlare = 0;
       this.castleSunBlocked = false;
       this.castleSunCheckAt = 0;
       this.castleExposure = 1.1;
     }
-    // setMapStyle first so castleStyle is known before setOptions configures RenderPass vs N8AO.
     this.postFX?.setMapStyle(mapId);
     this.postFX?.setOptions({
       postProcessing: this.gfx.postProcessing,
       antiAlias: this.gfx.antiAlias,
-      stylePass: isCastle,
+      stylePass: true,
     });
-    this.postFX?.setColorGrading(isTdmMap);
+    this.postFX?.setColorGrading(true);
     this.viewModel.setEnvironmentTone(mapId);
-    if (isCastle) {
-      scene.environment = null;
-      scene.environmentIntensity = 1;
-      this.viewModel.scene.environment = null;
-      this.world.setLowTierLighting(false);
-      return;
-    }
-    // The first-person viewmodel always receives an environment map:
-    // metallic gun surfaces otherwise go nearly black on Low tier / mobile GPUs.
-    if (this.roomEnvironmentTexture) {
-      const vmHdr = isTdmMap && envAllowed ? this.envTargets.get(mapId)?.texture : null;
-      this.viewModel.scene.environment = vmHdr ?? this.roomEnvironmentTexture;
-      this.viewModel.scene.environmentIntensity = vmHdr
-        ? isCastle
-          ? 0.64
-          : 0.78
-        : this.graphics === 'low'
-          ? 0.45
-          : 0.55;
-    }
-    if (!envAllowed || !this.roomEnvironmentTexture) {
-      scene.environment = null;
-      scene.environmentIntensity = 1;
-      this.world.setLowTierLighting(true);
-      return;
-    }
+    scene.environment = null;
+    scene.environmentIntensity = 1;
+    this.viewModel.scene.environment = null;
+    this.viewModel.scene.environmentIntensity = 1;
     this.world.setLowTierLighting(false);
-    if (!isTdmMap) {
-      scene.environment = this.roomEnvironmentTexture;
-      scene.environmentIntensity = 0.9;
-      return;
-    }
-    const cached = this.envTargets.get(mapId);
-    if (cached) {
-      scene.environment = cached.texture;
-      scene.environmentIntensity = ENVIRONMENT_INTENSITY[mapId];
-      return;
-    }
-    // Immediate restrained fallback while the outdoor HDRI streams in asynchronously.
-    scene.environment = this.roomEnvironmentTexture;
-    scene.environmentIntensity = Math.min(isCastle ? 0.72 : 0.68, ENVIRONMENT_INTENSITY[mapId]);
-    if (this.envLoading.has(mapId) || this.envDisposed) return;
-    this.envLoading.add(mapId);
-    void this.environmentLibrary
-      .load(mapId)
-      .then((hdrTexture) => {
-        if (this.envDisposed) return;
-        const pmrem = new THREE.PMREMGenerator(this.renderer);
-        pmrem.compileEquirectangularShader();
-        const target = pmrem.fromEquirectangular(hdrTexture);
-        pmrem.dispose();
-        this.envTargets.set(mapId, target);
-        if (this.world.mapId === mapId && this.graphics !== 'low') {
-          this.world.scene.environment = target.texture;
-          this.world.scene.environmentIntensity = ENVIRONMENT_INTENSITY[mapId];
-          this.viewModel.scene.environment = target.texture;
-          this.viewModel.scene.environmentIntensity = 0.78;
-        }
-      })
-      .catch(() => {
-        // Keep the restrained RoomEnvironment fallback if HDRI loading fails.
-      })
-      .finally(() => {
-        this.envLoading.delete(mapId);
-      });
   }
 
   // ---------------------------------------------------------------------------
@@ -2416,7 +2320,7 @@ export class Game implements ZombieHost {
       this.respawnDropT >= 0.82 &&
       !sniperScoped &&
       !inZombieShop;
-    if (this.postFX && (this.usePostFX || this.world.mapId === 'de-castle')) {
+    if (this.postFX) {
       this.postFX.render(showViewModel);
     } else {
       this.renderer.clear();

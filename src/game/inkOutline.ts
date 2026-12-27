@@ -134,9 +134,17 @@ export function addInkOutlines(root: THREE.Object3D, options: InkOutlineOptions 
     const rawMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
     const mat = rawMat as THREE.Material | undefined;
     if (!mat) continue;
+    if ((mat as THREE.Material & { isShaderMaterial?: boolean }).isShaderMaterial) continue;
     const withMap = mat as THREE.Material & { transparent?: boolean; opacity?: number; alphaTest?: number; depthWrite?: boolean };
     if (withMap.transparent || (withMap.opacity ?? 1) < 0.85 || (withMap.alphaTest ?? 0) > 0) continue;
     if (withMap.depthWrite === false) continue;
+    if (mesh.renderOrder < 0) continue;
+    const geometry = mesh.geometry as THREE.BufferGeometry | undefined;
+    if (!geometry) continue;
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    const bs = geometry.boundingSphere;
+    const maxScale = Math.max(Math.abs(mesh.scale.x), Math.abs(mesh.scale.y), Math.abs(mesh.scale.z));
+    if (bs && bs.radius * maxScale < 0.32) continue;
     if (options.skip?.(mesh)) continue;
     if (makeOutlineMesh(mesh, material, visible)) {
       mesh.userData.hasInkOutline = true;

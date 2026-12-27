@@ -546,9 +546,7 @@ export class ViewModel {
     void team;
     const group = buildGunModel(id, { firstPerson: true });
     stylizeObject(group, { rim: { color: '#ffe2ba', strength: 0.26, key: 'weapon', saturation: 1.26, contrast: 1.1 } });
-    if (this.mapId === 'de-castle') {
-      addInkOutlines(group, { width: 0.0021, maxWidth: 0.012, color: '#2B241E' });
-    }
+    addInkOutlines(group, { width: 0.0021, maxWidth: 0.012, color: '#2B241E' });
     const cfg = WEAPON_VIEW_CONFIG[id];
     const hipPos = cfg.hip.pos;
     const hipRot = cfg.hip.rot;
@@ -653,9 +651,7 @@ export class ViewModel {
     }
     const firstPersonArms = createFpArms(variant);
     if (!firstPersonArms) return;
-    if (this.mapId === 'de-castle') {
-      addInkOutlines(firstPersonArms.root, { width: 0.0021, maxWidth: 0.012, color: '#2B241E' });
-    }
+    addInkOutlines(firstPersonArms.root, { width: 0.0021, maxWidth: 0.012, color: '#2B241E' });
     this.firstPersonArms = firstPersonArms;
     this.scene.add(firstPersonArms.root);
     this.assetsRebuiltHandler?.();

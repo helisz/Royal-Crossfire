@@ -455,6 +455,7 @@ export class PostFX {
   private gradingEnabled = false;
   private castleStyle = false;
   private stylePass = false;
+  private mapId: MapId = 'ice-arena';
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
@@ -521,43 +522,54 @@ export class PostFX {
   /** Toggle the castle hand-drawn hatching / paper grain treatment independently of the preset. */
   setInkStyle(opts: { hatch: boolean; paper: boolean; tier: 'high' | 'balanced' | 'low' }): void {
     const u = this.colorGradePass.uniforms;
-    const castle = this.castleStyle;
     const low = opts.tier === 'low';
-    u.uHatchStrength.value = castle && opts.hatch ? (low ? 0.26 : 0.36) : 0;
-    u.uPaperStrength.value = castle && opts.paper ? (low ? 0.22 : 0.34) : 0;
-    if (castle && this.stylePass) {
-      // Hatching/paper is part of the castle style pass even when generic post-processing is off.
+    const mapId = this.mapId;
+    const castle = mapId === 'de-castle';
+    const spooky = mapId === 'spooky-house';
+    const hatchBase = castle ? 0.36 : spooky ? 0.26 : 0.28;
+    const paperBase = castle ? 0.34 : spooky ? 0.26 : 0.28;
+    const scale = low ? 0.75 : 1;
+    u.uHatchStrength.value = opts.hatch ? hatchBase * scale : 0;
+    u.uPaperStrength.value = opts.paper ? paperBase * scale : 0;
+    if (this.stylePass) {
+      // Hatching/paper is part of the illustrated style pass even when post-processing is off.
       this.colorGradePass.enabled = true;
     }
   }
 
-  /** Per-map look preset; de-castle gets richer AO, golden-hour grading and soft bloom. */
+  /** Per-map illustrated look preset: flat parchment grading + ink edge for every map. */
   setMapStyle(mapId: MapId): void {
+    this.mapId = mapId;
     const castle = mapId === 'de-castle';
-    this.castleStyle = castle;
-    this.bloomPass.enabled = this.postProcessingEnabled && !castle;
+    const spooky = mapId === 'spooky-house';
+    this.castleStyle = true;
+    this.bloomPass.enabled = false;
     this.selectiveBloomPass.enabled = this.postProcessingEnabled && castle;
-    this.selectiveBloomPass.intensity = 0.65;
-    // Stylized castle relies on baked vertex AO + ink outlines, not N8AO.
-    this.aoPass.enabled = this.postProcessingEnabled && !castle;
-    this.aoPass.configuration.intensity = 1.15;
-    this.aoPass.configuration.aoRadius = 1.05;
-    this.aoPass.configuration.color.set('#1d2733');
-    this.bloomPass.threshold = 1.7;
-    this.bloomPass.strength = 0.16;
-    this.bloomPass.radius = 0.34;
+    this.selectiveBloomPass.intensity = castle ? 0.65 : 0.55;
+    // Illustrated style relies on baked colour/AO + ink outlines instead of N8AO.
+    this.aoPass.enabled = false;
     const u = this.colorGradePass.uniforms;
-    u.uSaturation.value = castle ? 1.0 : 0.93;
-    u.uVignette.value = castle ? 0.12 : 0.09;
-    u.uKnee.value = castle ? 0.86 : 0.85;
-    u.uKneeStrength.value = castle ? 0.42 : 0.38;
-    u.uShadowLift.value = castle ? 0.02 : 0.012;
-    u.uInkStrength.value = castle ? 0.34 : 0.06;
-    (u.uShadowTint.value as THREE.Color).set(castle ? '#7d90a6' : '#eef4fa');
-    (u.uHighlightTint.value as THREE.Color).set(castle ? '#f5e4c2' : '#fff7eb');
-    u.uHatchStrength.value = castle ? 0.36 : 0;
-    u.uPaperStrength.value = castle ? 0.34 : 0;
-    this.sharpenPass.uniforms.uSharpness.value = castle ? 0.36 : 0.42;
+    const grade =
+      mapId === 'ice-arena'
+        ? { sat: 0.9, vig: 0.1, knee: 0.86, kneeStr: 0.38, lift: 0.018, ink: 0.26, shadow: '#7b93aa', light: '#f1eee2', sharp: 0.36 }
+        : mapId === 'shipment'
+          ? { sat: 0.84, vig: 0.12, knee: 0.84, kneeStr: 0.42, lift: 0.02, ink: 0.3, shadow: '#6f7b85', light: '#f1e6ce', sharp: 0.38 }
+          : mapId === 'italian-town'
+            ? { sat: 0.68, vig: 0.11, knee: 0.86, kneeStr: 0.4, lift: 0.02, ink: 0.28, shadow: '#81878f', light: '#f6e5c4', sharp: 0.36 }
+            : spooky
+              ? { sat: 0.88, vig: 0.12, knee: 0.86, kneeStr: 0.38, lift: 0.042, ink: 0.28, shadow: '#707380', light: '#ffe8c4', sharp: 0.36 }
+              : { sat: 1.0, vig: 0.12, knee: 0.86, kneeStr: 0.42, lift: 0.02, ink: 0.34, shadow: '#7d90a6', light: '#f5e4c2', sharp: 0.36 };
+    u.uSaturation.value = grade.sat;
+    u.uVignette.value = grade.vig;
+    u.uKnee.value = grade.knee;
+    u.uKneeStrength.value = grade.kneeStr;
+    u.uShadowLift.value = grade.lift;
+    u.uInkStrength.value = grade.ink;
+    (u.uShadowTint.value as THREE.Color).set(grade.shadow);
+    (u.uHighlightTint.value as THREE.Color).set(grade.light);
+    u.uHatchStrength.value = castle ? 0.36 : spooky ? 0.26 : 0.28;
+    u.uPaperStrength.value = castle ? 0.34 : spooky ? 0.26 : 0.28;
+    this.sharpenPass.uniforms.uSharpness.value = grade.sharp;
   }
 
   setOptions(opts: { postProcessing: boolean; antiAlias: boolean; stylePass?: boolean }): void {
@@ -569,8 +581,8 @@ export class PostFX {
     this.renderPass.enabled = !full || style;
     this.aoPass.enabled = full && !this.castleStyle;
     // Castle uses selective emissive bloom + additive halos instead of global bloom.
-    this.bloomPass.enabled = full && !this.castleStyle;
-    this.selectiveBloomPass.enabled = full && this.castleStyle;
+    this.bloomPass.enabled = false;
+    this.selectiveBloomPass.enabled = full && this.castleStyle && this.mapId === 'de-castle';
     this.colorGradePass.enabled = (full && this.gradingEnabled) || style;
     // Hardware 4x MSAA keeps silhouettes crisp without SMAA's slight softening; fall back to SMAA on WebGL1.
     this.smaaPass.enabled = opts.antiAlias && !this.msaaActive;

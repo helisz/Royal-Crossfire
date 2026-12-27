@@ -53,7 +53,7 @@ The production site is deployed by `.github/workflows/deploy.yml` on pushes to `
 
 | Map | Mode | Size | Description |
 |---|---|---:|---|
-| Castle Defense | Team Death Match | 50×50m | A dry-moated stone castle links a vaulted B hall to a well courtyard and A-site ramparts. Listed first and selected by default, with the illustrated parchment/ink style slice. |
+| Castle Defense | Team Death Match | 50×50m | A dry-moated stone castle links a vaulted B hall to a well courtyard and A-site ramparts. Listed first and selected by default and the visual centerpiece of the illustrated style. |
 | Ice Arena | Team Death Match | 60×40m | A frozen rink funnels every fight around its central fountain. |
 | Shipment | Team Death Match | 40×40m | A tight shipping-container arena built around a central four-container cross. |
 | Italian Town | Team Death Match | 72×48m | A wide sunlit piazza connects the harbor quay to the castle ramps. |
@@ -146,17 +146,17 @@ TDM class loadouts are listed above; the TDM shotgun fires eight pellets per tri
 
 The five first-person/bot weapon models are `pistol_castle.glb`, `smg_castle.glb`, `sniper_castle.glb`, `shotgun_castle.glb` and `lmg_castle.glb`, loaded by `src/game/weaponGlbModels.ts` and built by `src/game/weaponModels.ts`. Reload parts: `pistol_slide`/`pistol_magazine`, `smg_magazine`, `sniper_magazine`/`sniper_bolt`, `shotgun_pump`/`shotgun_shell`, `lmg_magazine`/`lmg_bolt`.
 
-## Castle Defense illustrated style slice
+## Illustrated parchment & ink style
 
-Castle Defense (listed first and selected by default) is the first map converted toward the Ligne Claire / vintage picture-book reference:
+The whole game now shares one Ligne Claire / vintage picture-book direction across all five maps, both heroes and zombies, weapons, HUD, menus and overlays:
 
-- 3-band toon ramp, warm sandstone key light + cool slate hemisphere fill, pale cream/slate fog and brighter ink-line clouds.
-- Sepia inverted-hull ink outlines (`src/game/inkOutline.ts`) on castle architecture, blue/red knight bots, steampunk guns and first-person knight gauntlets, with distance-compensated line thickness.
-- Runtime parchment grade + hand-inked hatching/stipple/paper grain folded into the existing colour-grade pass (`src/game/postfx.ts`), so it does not add a separate full-screen pass.
-- Parchment-and-brass in-game HUD/touch theme (`src/styles/ink.css`): scoreboard plaque, minimap cartography, ammo/health plates, circular brass touch buttons, crosshair and feed restyle, with bundled Cinzel / Barlow Condensed fonts.
-- New Graphics options: **Ink outlines** (Auto/On/Off) and **Hatching & paper** (Auto/On/Off), alongside resolution scale, shadows, post-processing, FPS cap and quality presets. Auto enables world outlines above Low tier; hatching/paper stays on for Castle Defense unless explicitly disabled.
-
-The other four maps, menus (main/class/pause/results/shop), weapon icons and full GLB texture repainting remain on the older style for now and are the next phases of the rollout.
+- **Rendering:** 3-band toon ramp (`src/game/stylized.ts`), castle GLB parchment shader grade, procedural maps converted to toon with a shared albedo lift/desaturation, warm key light + cool slate hemisphere fill, pale cream/slate fog and brighter ink-line clouds.
+- **Ink outlines:** sepia inverted-hull outlines (`src/game/inkOutline.ts`) on castle architecture, props, all knights/bots, steampunk guns, first-person gauntlets, zombie rigs and non-castle map architecture/props with distance-compensated line thickness.
+- **Parchment post pass:** runtime colour grade, hand-inked hatching/stipple/paper grain and warm-highlight / cool-shadow palette folded into the existing colour-grade pass (`src/game/postfx.ts`) on every map; no separate full-screen effect beyond the existing style/grade chain. Per-map presets: Castle warm sandstone, Ice Arena pale winter, Shipment muted industrial, Italian Town faded piazza, Spooky House sepia-night.
+- **HUD & touch theme:** parchment-and-brass in-game HUD (`src/styles/ink.css`): scoreboard plaque, minimap cartography, ammo/health plates, wave banner/pill, circular brass touch buttons, crosshair and feed restyle, with bundled Cinzel + Barlow Condensed fonts.
+- **Menus & overlays:** the same parchment/brass language now covers the title, mode select, map/deploy, settings/help modals, class picker (sepia-printed class art), pause, results, zombie shop, scoreboard and death/wave overlays (`src/styles/ink-ui.css`).
+- **Graphic options:** **Ink outlines** (Auto/On/Off) and **Hatching & paper** (Auto/On/Off). Auto hides outlines on Low tier and keeps them on Balanced/High; hatching/paper remains on for every map unless explicitly disabled (reduced by 25% on Low).
+- **Remaining art backlog:** full GLB texture repainting into true hand-drawn brick/timber line art, dedicated knight class-picker portraits (currently sepia-treated legacy art), and new illustrated weapon icons (currently sepia-filtered legacy PNGs).
 
 - **Steampunk Pistol:** octagonal heavy barrel, brass muzzle/bands, under-barrel plunger, exposed revolver cylinder/slide, pressure gauges, copper pipe loop, ornate trigger guard and walnut grip-magazine cassette.
 - **Steampunk SMG:** steampunk drum-mag SMG with a compact receiver, iron sights and a vertical foregrip.

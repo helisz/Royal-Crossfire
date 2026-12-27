@@ -33,6 +33,7 @@ import { createZombieRig, type ZombieAnim, type ZombieRig } from './zombieModels
 
 export interface ZombieHost {
   readonly world: World;
+  readonly inkOutlinesActive: boolean;
   readonly effects: Effects;
   readonly audio: AudioManager;
   readonly haptics: HapticsManager;
@@ -397,7 +398,7 @@ export class ZombieMode {
     const def = ZOMBIE_KINDS[kind];
     const isBoss = kind === 'brute';
     const maxHp = isBoss ? getBossHealth(this.waveValue) * this.mods.hpMult : def.hp * this.mods.hpMult;
-    const rig = createZombieRig(kind);
+    const rig = createZombieRig(kind, this.host.inkOutlinesActive);
     this.host.world.scene.add(rig.root);
     let x = 0;
     let z = 0;
