@@ -692,15 +692,6 @@ function targetColor(mapId: MapId, cat: Cat, src: THREE.Color): THREE.Color {
     if (cat === 'gold') return src.clone();
     if (cat === 'metal') return new THREE.Color('#5d646b');
   }
-  if (mapId === 'destiny-arena') {
-    if (cat === 'marble') return new THREE.Color('#e2ddd0');
-    if (cat === 'tile') return new THREE.Color('#9aa0a3');
-    if (cat === 'stone') return new THREE.Color('#c0baab');
-    if (cat === 'stoneDark') return new THREE.Color('#5d6570');
-    if (cat === 'sandstone') return new THREE.Color('#b9a482');
-    if (cat === 'gold') return new THREE.Color('#c9a455');
-    if (cat === 'foliage') return new THREE.Color('#526b4d');
-  }
   if (mapId === 'spooky-house') {
     if (cat === 'wood') return new THREE.Color(src.getHSL({ h: 0, s: 0, l: 0 }).l < 0.24 ? '#2e2117' : '#4a3322');
     if (cat === 'wallpaper') return new THREE.Color('#8c8170');
@@ -767,7 +758,7 @@ function classify(mat: THREE.MeshStandardMaterial, mapId: MapId): Cat {
     if (l < 0.24) return 'wood';
     return 'stoneDark';
   }
-  // destiny-arena
+  // Generic fallback for any map without a dedicated palette.
   if (h > 70 && h < 175 && s > 0.18) return 'foliage';
   if (s < 0.16 && l > 0.58) return 'marble';
   if (h > 28 && h < 55 && s > 0.16 && l > 0.38) return 'sandstone';
@@ -812,35 +803,16 @@ export function applyRealisticWorldMaterials(scene: THREE.Object3D, mapId: MapId
           return out;
         }
       }
-      if (sm.map && mapId === 'destiny-arena') {
-        if (hex === 'a0afbc') {
-          const out = makeWorldMat('tile', new THREE.Color('#c4c0b4'));
-          replaced.set(m, out);
-          return out;
-        }
-        if (hex === '8f9eac') {
-          const out = makeWorldMat('marble', new THREE.Color('#dfd8c8'));
-          replaced.set(m, out);
-          return out;
-        }
-        if (hex === '62717f') {
-          const out = makeWorldMat('stoneDark', new THREE.Color('#747c85'));
-          replaced.set(m, out);
-          return out;
-        }
-      }
       if (sm.map) {
         // Keep authored texture response balanced without forcing matte surfaces shiny.
         const cached = replaced.get(m);
         if (cached) return cached;
-        if (mapId === 'destiny-arena' && sm.envMapIntensity < 0.85) sm.envMapIntensity = 0.95;
         replaced.set(m, m);
         return m;
       }
       if (sm.bumpMap && !sm.map) {
         const cached = replaced.get(m);
         if (cached) return cached;
-        if (mapId === 'destiny-arena' && sm.envMapIntensity < 0.85) sm.envMapIntensity = 0.95;
         replaced.set(m, m);
         return m;
       }

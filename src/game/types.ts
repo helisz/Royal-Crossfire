@@ -2,25 +2,13 @@ import type { AimAssistPreset, TouchAimAssistPreset } from '../systems/AimAssist
 
 export type Team = 'blue' | 'red';
 export type Difficulty = 'easy' | 'normal' | 'hard';
-export type WeaponType = 'pistol' | 'smg' | 'autoRifle' | 'sniper' | 'shotgun' | 'lmg';
-export type DestinyWeaponId =
-  | 'theLastWord'
-  | 'hawkmoon'
-  | 'surosRegime'
-  | 'necrochasm'
-  | 'iceBreaker'
-  | 'blackSpindle'
-  | 'fourthHorseman'
-  | 'universalRemote'
-  | 'thunderlord'
-  | 'zhaloSupercell';
+export type WeaponType = 'pistol' | 'smg' | 'sniper' | 'shotgun' | 'lmg';
 export type WeaponId =
   | 'pistol'
   | 'smg'
   | 'sniper'
   | 'shotgun'
-  | 'lmg'
-  | DestinyWeaponId;
+  | 'lmg';
 export type TdmClassId = 'assault' | 'support' | 'recon';
 export type ThrowableId = 'grenade' | 'flashbang';
 export type SkillId = 'adrenaline' | 'ammoCache' | 'mark';
@@ -30,7 +18,7 @@ export type WeaponMode = 'semi' | 'auto' | 'bolt';
 export type GamePhase = 'menu' | 'playing' | 'paused' | 'ended';
 export type BotLane = 'west' | 'mid' | 'east';
 export type MatchOutcome = 'victory' | 'defeat' | 'draw';
-export type MapId = 'ice-arena' | 'shipment' | 'italian-town' | 'de-castle' | 'spooky-house' | 'destiny-arena';
+export type MapId = 'ice-arena' | 'shipment' | 'italian-town' | 'de-castle' | 'spooky-house';
 export type GraphicsQuality = 'auto' | 'high' | 'balanced' | 'low';
 export type ResolvedGraphicsQuality = Exclude<GraphicsQuality, 'auto'>;
 export type ShadowQuality = 'auto' | 'off' | 'low' | 'high';
@@ -114,8 +102,6 @@ export interface AppPreferences {
 export interface WeaponDef {
   id: WeaponId;
   weaponType: WeaponType;
-  /** True for Destiny-exclusive armory weapons. */
-  destinyOnly?: boolean;
   name: string;
   shortName: string;
   blurb: string;
@@ -282,8 +268,6 @@ export interface PlayerHud {
   ammo: number;
   magSize: number;
   reserveAmmo: number;
-  /** Destiny mode: reserve ammunition is infinite. */
-  reserveInfinite?: boolean;
   reloading: boolean;
   reloadProgress: number;
   /** 0..1 aim-down-sights blend (HMG raises slowly). */
@@ -358,59 +342,6 @@ export interface GameSnapshot {
   zombie?: ZombieStateHud;
   /** Present after a Zombie Survival run ends. */
   zombieResult?: ZombieRunResult;
-  /** Present only while a Destiny run is active. */
-  destiny?: DestinyStateHud;
-  /** Present after a Destiny run ends. */
-  destinyResult?: DestinyRunResult;
-}
-
-export type DestinyStage = 'weaponSelect' | 'approach' | 'combat' | 'levelClear' | 'portal';
-
-export interface DestinyBossHud {
-  name: string;
-  health: number;
-  maxHealth: number;
-  kind: 'mini' | 'big';
-  shield?: number;
-  maxShield?: number;
-  enraged?: boolean;
-}
-
-export interface DestinyCardChoiceHud {
-  id: string;
-  name: string;
-  description: string;
-  stacks: number;
-  maxStacks: number;
-}
-
-export interface DestinyStateHud {
-  stage: DestinyStage;
-  level: number;
-  wave: number;
-  totalWaves: number;
-  /** Enemies still alive or waiting to spawn in this wave (including bosses). */
-  remaining: number;
-  alive: number;
-  kills: number;
-  boss: DestinyBossHud | null;
-  /** Current weapon choice cards on the first-level weapon select screen. */
-  weaponChoices: WeaponId[] | null;
-  /** Current or pre-selected two-weapon Destiny loadout. */
-  loadout: WeaponId[];
-  /** Three random upgrade cards offered at the end of a level. */
-  cards: DestinyCardChoiceHud[] | null;
-  portalActive: boolean;
-  /** Small summary of current upgrade stacks for the HUD. */
-  upgradeCount: number;
-}
-
-export interface DestinyRunResult {
-  level: number;
-  wave: number;
-  kills: number;
-  headshots: number;
-  durationSeconds: number;
 }
 
 export type ZombieStage = 'combat' | 'intermission';

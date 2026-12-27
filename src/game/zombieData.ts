@@ -182,12 +182,14 @@ export const ZOMBIE_SHOP = {
   weaponPrices: {
     shotgun: 500,
     smg: 800,
+    sniper: 1200,
     lmg: 1800,
   } as const,
   ammoPrices: {
     pistol: 50,
     smg: 90,
     shotgun: 125,
+    sniper: 150,
     lmg: 200,
   } as const,
 } as const;

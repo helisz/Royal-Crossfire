@@ -5,11 +5,8 @@ import { createFlashbang, createFragGrenade, type ThrowableModel } from './throw
 import type { MapId, ThrowableId, WeaponId, WeaponType } from './types';
 import { buildGunModel, type GunParts } from './weaponModels';
 import { stylizeObject } from './stylized';
-import { preloadHawkmoonModel } from './hawkmoonModel';
 import {
-  isCastleWeaponModelReady,
   onWeaponGlbModelsReady,
-  preloadCastleWeaponModels,
   preloadWeaponGlbModels,
   WEAPON_GLB_IDS,
 } from './weaponGlbModels';
@@ -17,7 +14,6 @@ import {
   areFpArmsReady,
   createFpArms,
   fpArmVariantFor,
-  preloadDefaultFpArms,
   preloadFpArms,
   type FpArms,
   type FpArmVariant,
@@ -77,12 +73,8 @@ interface WeaponView {
   idleSeed: number;
   parts: GunParts;
   rest: PartRest;
-  opticReticle: THREE.Object3D | null;
-  opticType: 'smg' | 'lmg' | 'pistol' | null;
   baseScale: number;
   adsScale: number;
-  /** True when this view uses one of the de-castle steampunk weapon variants. */
-  castleVariant: boolean;
 }
 
 interface ReloadMotion {
@@ -112,82 +104,6 @@ interface ReloadMotion {
   blowback?: number;
   pumpTravel?: number;
 }
-
-/**
- * Hip-fire framing benchmarked against the Marathon reference screenshot:
- * weapons sit large in the lower-right, with the muzzle/upper silhouette
- * reaching roughly screen-center height while the stock runs off the corner.
- */
-const BASE_POSE: Record<WeaponType, { pos: [number, number, number]; rot: [number, number, number] }> = {
-  pistol: { pos: [0.247, -0.249, -0.62], rot: [0.015, 0.08, 0.03] },
-  smg: { pos: [0.219, -0.275, -0.54], rot: [0.012, 0.095, 0.035] },
-  autoRifle: { pos: [0.193, -0.197, -0.53], rot: [0.012, 0.09, 0.032] },
-  sniper: { pos: [0.266, -0.204, -0.48], rot: [0.01, 0.08, 0.03] },
-  shotgun: { pos: [0.236, -0.184, -0.56], rot: [0.012, 0.08, 0.03] },
-  lmg: { pos: [0.267, -0.28, -0.58], rot: [0.015, 0.07, 0.025] },
-};
-
-/** Per-model hip framing refinements for silhouettes that differ from their type pose. */
-const WEAPON_HIP_OVERRIDES: Partial<
-  Record<WeaponId, { pos?: [number, number, number]; scale?: number }>
-> = {
-  pistol: { pos: [0.191, -0.212, -0.62], scale: 0.6877 },
-  smg: { pos: [0.219, -0.275, -0.625] },
-  theLastWord: { pos: [0.243, -0.215, -0.62] },
-  zhaloSupercell: { pos: [0.2625, -0.2284, -0.54], scale: 0.9574 },
-  necrochasm: { pos: [0.197, -0.252, -0.53] },
-  sniper: { pos: [0.278, -0.24, -0.645] },
-  blackSpindle: { pos: [0.265, -0.204, -0.48] },
-  shotgun: { pos: [0.237, -0.195, -0.648] },
-  lmg: { pos: [0.267, -0.28, -0.7] },
-  thunderlord: { pos: [0.28, -0.225, -0.58], scale: 0.943 },
-};
-
-/**
- * Iron-sight poses for the weapons that use ADS rather than a full scope.
- * Z is deliberately less negative than the hip pose: aiming pulls the gun in
- * toward the body, while the sniper keeps its own scope overlay.
- */
-const ADS_POSE: Partial<Record<WeaponType, { pos: [number, number, number]; rot: [number, number, number] }>> = {
-  // The top of these guns/sights sits on or just below the crosshair line, never above it.
-  // Y offsets scale up with the larger Marathon-benchmarked hip model scale so
-  // iron sights and mounted optics still land on screen center while aiming.
-  pistol: { pos: [0.0, -0.0702, -0.505], rot: [0.012, 0.0, 0.0] },
-  // SMG / HMG are lowered slightly so the mounted optic glass sits at screen center.
-  smg: { pos: [0.0, -0.2569, -0.465], rot: [0.015, 0.0, 0.0] },
-  autoRifle: { pos: [0.0, -0.1996, -0.405], rot: [0.015, 0.0, 0.0] },
-  shotgun: { pos: [0.0, -0.23, -0.485], rot: [0.02, 0.0, 0.0] },
-  lmg: { pos: [0.0, -0.3173, -0.505], rot: [0.02, 0.0, 0.0] },
-  sniper: { pos: [0.0, -0.1955, -0.72], rot: [0.012, 0.0, 0.0] },
-};
-
-/** ADS support-hand offsets from the hip pose: pistol wraps the magazine, SMG stays on the foregrip. */
-const ADS_SUPPORT_OFFSET: Partial<Record<WeaponType, { x: number; y: number; z: number }>> = {
-  pistol: { x: 0.02, y: -0.01, z: 0.05 },
-  smg: { x: 0, y: 0, z: 0 },
-  autoRifle: { x: 0, y: 0, z: 0 },
-  shotgun: { x: 0, y: 0.01, z: 0 },
-  lmg: { x: 0, y: 0, z: 0 },
-};
-
-/** Per-weapon ADS overrides for models whose sight line differs from the procedural type pose. */
-const WEAPON_ADS_POSES: Partial<Record<WeaponId, { pos: [number, number, number]; rot: [number, number, number] }>> = {
-  // Per-model sight-line compensation for the larger hip scales above.
-  // New imported pistol + top-mounted holo: sight line sits ~0.15 above the grip centre at scale 0.688.
-  pistol: { pos: [0.0, -0.15, -0.505], rot: [0.012, 0.0, 0.0] },
-  // New imported SMG/HMG GLBs: optic lens sits at a different local height.
-  smg: { pos: [0.0, -0.244, -0.55], rot: [0.015, 0.0, 0.0] },
-  lmg: { pos: [0.0, -0.1793, -0.625], rot: [0.02, 0.0, 0.0] },
-  shotgun: { pos: [0.0, -0.23, -0.575], rot: [0.02, 0.0, 0.0] },
-  // Imported Hawkmoon GLB: leveled iron sights stay aligned with the crosshair.
-  hawkmoon: { pos: [0.0, -0.1044, -0.505], rot: [0.012, 0.0, 0.0] },
-  zhaloSupercell: { pos: [0.0, -0.3066, -0.465], rot: [0.015, 0.0, 0.0] },
-  thunderlord: { pos: [0.0, -0.3174, -0.505], rot: [0.02, 0.0, 0.0] },
-};
-
-const WEAPON_ADS_SUPPORT_OFFSETS: Partial<Record<WeaponId, { x: number; y: number; z: number }>> = {
-  hawkmoon: { x: 0.025, y: -0.02, z: 0.045 },
-};
 
 /**
  * Exaggerated cartoon-arcade reload choreography:
@@ -223,24 +139,6 @@ const RELOAD_MOTION: Record<WeaponType, ReloadMotion> = {
     swingSpin: [0, 0, 0],
     reachOffset: [-0.02, -0.16, 0.08],
     handOnMag: [-0.02, -0.16, -0.105],
-    drop: [0.12, 0.36],
-    insert: [0.4, 0.62],
-    reach: [0.06, 0.18],
-    ret: [0.66, 0.84],
-    rack: [0.68, 0.76, 0.87],
-    rackTravel: 0.085,
-    rackRotX: 0,
-    slapImpulse: 0.058,
-  },
-  autoRifle: {
-    // Cant to the right (ejection side) during the reload, not the old left tilt.
-    pose: { x: -0.06, y: 0.12, z: 0.08, rx: 0.2, ry: -0.34, rz: -0.82 },
-    tossOffset: [-0.38, -0.62, -0.35],
-    tossSpin: [-4.5, 1.8, 3.8],
-    swingStart: [-0.46, -0.48, -0.12],
-    swingSpin: [-1.1, 0.7, -1.5],
-    reachOffset: [-0.02, -0.18, 0.14],
-    handOnMag: [0, -0.2, -0.09],
     drop: [0.12, 0.36],
     insert: [0.4, 0.62],
     reach: [0.06, 0.18],
@@ -312,8 +210,6 @@ const RELOAD_MOTION: Record<WeaponType, ReloadMotion> = {
  * metres with midpoint origin, iron sights (sniper keeps its scope overlay) and bespoke
  * hip/ADS framing + reload choreography. Other maps never load these variants.
  */
-const SMG_ADS_SCALE = 0.96;
-
 interface CastleWeaponConfig {
   hip: { pos: [number, number, number]; rot: [number, number, number]; scale: number };
   ads: { pos: [number, number, number]; rot: [number, number, number] };
@@ -321,7 +217,7 @@ interface CastleWeaponConfig {
   motion: ReloadMotion;
 }
 
-const CASTLE_WEAPON_CONFIG: Partial<Record<WeaponId, CastleWeaponConfig>> = {
+const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
   smg: {
     hip: { pos: [0.19, -0.095, -0.52], rot: [0.02, 0.26, 0.04], scale: 1.04 },
     ads: { pos: [0.0, -0.1295, -0.71], rot: [0.008, 0.0, 0.0] },
@@ -427,16 +323,7 @@ const FP_THROW_FORWARD_L: [number, number, number] = [0.22, -0.12, -0.97];
 const FP_THROW_BACK_L: [number, number, number] = [-0.94, -0.28, 0.12];
 const FP_IDENTITY_QUAT = new THREE.Quaternion();
 
-const KICK_STRENGTH: Record<WeaponType, number> = { pistol: 0.78, smg: 0.4, autoRifle: 0.62, sniper: 1.35, shotgun: 1.5, lmg: 0.85 };
-const VM_SCALE: Record<WeaponType, number> = { pistol: 0.414, smg: 0.68, autoRifle: 0.8021, sniper: 0.989, shotgun: 0.8556, lmg: 0.943 };
-/** Target screen-pixel sizes for the 3D optic reticles (length for HMG/pistol holo, diameter for SMG). */
-const OPTIC_PIXEL_TARGET: Record<'smg' | 'lmg' | 'pistol', { targetPx: number; baseLocal: number }> = {
-  smg: { targetPx: 5, baseLocal: 0.0032 },
-  lmg: { targetPx: 12, baseLocal: 0.021 * 0.65 },
-  // Reuses the HMG holo cross geometry scaled by the 0.34 optic wrap.
-  pistol: { targetPx: 12, baseLocal: 0.021 * 0.34 },
-};
-
+const KICK_STRENGTH: Record<WeaponType, number> = { pistol: 0.78, smg: 0.4, sniper: 1.35, shotgun: 1.5, lmg: 0.85 };
 function weaponTypeOf(id: WeaponId): WeaponType {
   return WEAPONS[id]?.weaponType ?? (id as WeaponType);
 }
@@ -456,13 +343,6 @@ function storeRest(object: THREE.Object3D | undefined): RestTransform | undefine
     position: object.position.clone(),
     rotation: object.rotation.clone(),
   };
-}
-
-function hideProceduralArmMeshes(arm: THREE.Group | undefined): void {
-  if (!arm) return;
-  arm.traverse((obj) => {
-    if ((obj as THREE.Mesh).isMesh) obj.visible = false;
-  });
 }
 
 interface HandGripChoice {
@@ -486,9 +366,6 @@ export class ViewModel {
   private swayX = 0;
   private swayY = 0;
   private elapsed = 0;
-  private viewHeight = 900;
-  private readonly tmpOpticPos = new THREE.Vector3();
-  private readonly tmpOpticScale = new THREE.Vector3();
   private firstPersonArms: FpArms | null = null;
   private firstPersonArmsVariant: FpArmVariant | null = null;
   private assetsRebuiltHandler: (() => void) | null = null;
@@ -593,12 +470,6 @@ export class ViewModel {
     };
 
     this.rebuildWeapons(initialTeam);
-    preloadHawkmoonModel(() => {
-      if (this.weapons.has('hawkmoon')) this.rebuildWeapon('hawkmoon');
-    });
-    preloadDefaultFpArms(() => {
-      this.syncFirstPersonArms(this.team);
-    });
     preloadWeaponGlbModels();
     onWeaponGlbModelsReady(() => {
       for (const id of WEAPON_GLB_IDS) {
@@ -671,16 +542,14 @@ export class ViewModel {
 
   private createWeaponView(id: WeaponId, team: 'blue' | 'red'): WeaponView {
     const type = weaponTypeOf(id);
-    const group = buildGunModel(id, { firstPerson: true, team, mapId: this.mapId });
+    void team;
+    const group = buildGunModel(id, { firstPerson: true });
     stylizeObject(group, { rim: { color: '#ffe2ba', strength: 0.26, key: 'weapon', saturation: 1.26, contrast: 1.1 } });
-    const castleVariant = group.userData.glbVariant === 'castle';
-    const castleCfg = castleVariant ? CASTLE_WEAPON_CONFIG[id] : undefined;
-    const pose = BASE_POSE[type];
-    const hip = WEAPON_HIP_OVERRIDES[id];
-    const hipPos = castleCfg?.hip.pos ?? hip?.pos ?? pose.pos;
-    const hipRot = castleCfg?.hip.rot ?? pose.rot;
-    const hipScale = castleCfg?.hip.scale ?? hip?.scale ?? VM_SCALE[type];
-    const adsScale = castleCfg?.adsScale ?? (id === 'smg' ? SMG_ADS_SCALE : hipScale);
+    const cfg = WEAPON_VIEW_CONFIG[id];
+    const hipPos = cfg.hip.pos;
+    const hipRot = cfg.hip.rot;
+    const hipScale = cfg.hip.scale;
+    const adsScale = cfg.adsScale;
     group.position.set(hipPos[0], hipPos[1], hipPos[2]);
     group.rotation.set(hipRot[0], hipRot[1], hipRot[2]);
     group.scale.setScalar(hipScale);
@@ -696,10 +565,10 @@ export class ViewModel {
       muzzleLocal.set(0, 0.06, -0.4);
     }
 
-    const muzzleFlash = createMuzzleFlash(type === 'autoRifle' ? 'smg' : type, {
+    const muzzleFlash = createMuzzleFlash(type, {
       withLight: true,
       renderOrder: 20,
-      variant: castleVariant ? 'castle' : 'base',
+      variant: 'castle',
       onScopeFlash: (info) => this.onScopeFlash?.(info),
     });
     muzzleFlash.group.position.copy(muzzleLocal);
@@ -713,12 +582,7 @@ export class ViewModel {
       bolt: storeRest(parts.bolt),
       leftArm: parts.leftArm ? parts.leftArm.position.clone() : undefined,
     };
-    // The dedicated articulated FP arms replace the legacy procedural arm meshes.
-    hideProceduralArmMeshes(parts.leftArm);
-    hideProceduralArmMeshes(parts.rightArm);
-
     this.scene.add(group);
-    const opticReticle = (group.userData.opticReticle as THREE.Object3D | undefined) ?? null;
     return {
       id,
       group,
@@ -732,15 +596,8 @@ export class ViewModel {
       idleSeed: Math.random() * 10,
       parts,
       rest,
-      opticReticle,
-      opticType: castleVariant
-        ? null
-        : id === 'smg' || id === 'lmg' || id === 'pistol'
-          ? (id as 'smg' | 'lmg' | 'pistol')
-          : null,
       baseScale: hipScale,
       adsScale,
-      castleVariant,
     };
   }
 
@@ -772,14 +629,12 @@ export class ViewModel {
     }
     const view = this.createWeaponView(id, this.team);
     this.weapons.set(id, view);
-    hideProceduralArmMeshes(view.parts.leftArm);
-    hideProceduralArmMeshes(view.parts.rightArm);
     this.assetsRebuiltHandler?.();
   }
 
   /** Attach or refresh the dedicated articulated first-person arms for the current mode/team. */
   private syncFirstPersonArms(team: 'blue' | 'red' = this.team): void {
-    const variant = fpArmVariantFor(team, this.mapId === 'de-castle' ? 'castle' : 'exigent');
+    const variant = fpArmVariantFor(team);
     if (this.firstPersonArms && this.firstPersonArmsVariant === variant) return;
     if (this.firstPersonArms) {
       this.firstPersonArms.dispose();
@@ -796,14 +651,10 @@ export class ViewModel {
     if (!firstPersonArms) return;
     this.firstPersonArms = firstPersonArms;
     this.scene.add(firstPersonArms.root);
-    for (const w of this.weapons.values()) {
-      hideProceduralArmMeshes(w.parts.leftArm);
-      hideProceduralArmMeshes(w.parts.rightArm);
-    }
     this.assetsRebuiltHandler?.();
   }
 
-  /** Switch first-person arm/glove visuals between Blue (TDM Spec-Ops) and Red (Zombie Desert Ranger). */
+  /** Switch first-person knight gauntlets between Blue (TDM blue / red team) and Red (Zombie / TDM red team). */
   setTeam(team: 'blue' | 'red'): void {
     if (this.team === team && this.weapons.size > 0) return;
     this.team = team;
@@ -815,13 +666,12 @@ export class ViewModel {
     this.camera.updateProjectionMatrix();
   }
 
-  setViewHeight(height: number): void {
-    this.viewHeight = Math.max(1, height);
+  setViewHeight(_height: number): void {
+    void _height;
   }
 
   /** Shift first-person key/rim/hemi color temperature to blend guns naturally with the active map. */
   setEnvironmentTone(mapId: MapId): void {
-    const mapChanged = this.mapId !== mapId;
     this.mapId = mapId;
     if (mapId === 'ice-arena') {
       this.hemiLight.color.set('#b8d6f0');
@@ -865,21 +715,6 @@ export class ViewModel {
       this.scene.environmentRotation.set(0, 0, 0);
       this.castleFacing = 0;
       this.sunGlareGroup.visible = false;
-    }
-    if (mapChanged) {
-      this.syncFirstPersonArms(this.team);
-      // Swap all five base guns between their standard and castle GLB variants.
-      for (const id of WEAPON_GLB_IDS) {
-        if (this.weapons.has(id)) this.rebuildWeapon(id);
-      }
-      if (mapId === 'de-castle' && !isCastleWeaponModelReady()) {
-        preloadCastleWeaponModels().then(() => {
-          if (this.mapId !== 'de-castle') return;
-          for (const id of WEAPON_GLB_IDS) {
-            if (this.weapons.has(id)) this.rebuildWeapon(id);
-          }
-        });
-      }
     }
   }
 
@@ -1021,21 +856,6 @@ export class ViewModel {
     (ghostC.material as THREE.SpriteMaterial).opacity = 0.07 * eff;
   }
 
-  /** Keep 3D optic reticles at fixed screen-pixel sizes at any resolution/distance while following the gun model. */
-  private fitOpticReticle(w: WeaponView): void {
-    if (!w.opticReticle || !w.opticType) return;
-    w.group.updateMatrixWorld(true);
-    w.opticReticle.getWorldPosition(this.tmpOpticPos);
-    const depth = Math.max(0.05, -this.tmpOpticPos.z);
-    w.group.getWorldScale(this.tmpOpticScale);
-    const groupScale = Math.max(0.01, this.tmpOpticScale.x);
-    const cfg = OPTIC_PIXEL_TARGET[w.opticType];
-    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
-    const pixelsPerWorld = this.viewHeight / (2 * depth * tanHalfFov);
-    const scale = cfg.targetPx / Math.max(0.0001, pixelsPerWorld * cfg.baseLocal * groupScale);
-    w.opticReticle.scale.setScalar(THREE.MathUtils.clamp(scale, 0.001, 50));
-  }
-
   setActive(id: WeaponId): void {
     this.active = id;
   }
@@ -1095,11 +915,8 @@ export class ViewModel {
   }
 
   private reloadMotionFor(w: WeaponView, type: WeaponType): ReloadMotion {
-    if (w.castleVariant) {
-      const cfg = CASTLE_WEAPON_CONFIG[w.id];
-      if (cfg) return cfg.motion;
-    }
-    return RELOAD_MOTION[type];
+    void type;
+    return WEAPON_VIEW_CONFIG[w.id]?.motion ?? RELOAD_MOTION[weaponTypeOf(w.id)];
   }
 
   /** Exaggerated per-weapon reload: shotgun loads individual shells rolled 90° right then racks pump; mag guns toss & slap. */
@@ -1464,7 +1281,7 @@ export class ViewModel {
       arms.setVisible(false);
       return;
     }
-    const spec = getWeaponGripSpec(state.weaponId, activeView.castleVariant, activeType);
+    const spec = getWeaponGripSpec(state.weaponId);
     activeView.group.updateMatrixWorld(true);
     activeView.group.matrixWorld.decompose(this.fpWeaponPos, this.fpWeaponQuat, this.fpWeaponScale);
     const currentScale = activeView.group.scale.x;
@@ -1501,20 +1318,13 @@ export class ViewModel {
       if (activeType === 'shotgun' && parts.loadingShell) {
         const shell = parts.loadingShell;
         // Keep the animated 12-gauge shell between the fingers / at the loading port.
-        if (activeView.castleVariant) {
-          // Castle shell is modelled along +Z. Place it just in front of the palm (toward the camera)
-          // so the gauntlet never occludes it, lying horizontally across the pinched fingers.
-          this.fpTmpA.set(this.fpLeftHand.x + 0.085, this.fpLeftHand.y + 0.055, this.fpLeftHand.z + 0.085);
-          activeView.group.worldToLocal(this.fpTmpA);
-          shell.scale.setScalar(1.26);
-          shell.position.copy(this.fpTmpA);
-          shell.rotation.set(Math.PI / 2, 0, 0);
-        } else {
-          this.fpTmpA.copy(this.fpLeftHand);
-          activeView.group.worldToLocal(this.fpTmpA);
-          shell.position.set(this.fpTmpA.x + 0.006, this.fpTmpA.y + 0.012, this.fpTmpA.z - 0.018);
-          shell.rotation.set(0, 0, 0);
-        }
+        // Castle shell is modelled along +Z. Place it just in front of the palm (toward the camera)
+        // so the gauntlet never occludes it, lying horizontally across the pinched fingers.
+        this.fpTmpA.set(this.fpLeftHand.x + 0.085, this.fpLeftHand.y + 0.055, this.fpLeftHand.z + 0.085);
+        activeView.group.worldToLocal(this.fpTmpA);
+        shell.scale.setScalar(1.26);
+        shell.position.copy(this.fpTmpA);
+        shell.rotation.set(Math.PI / 2, 0, 0);
         shell.visible = this.fpShellVisible.value;
       }
       const choice = this.fpGripChoice;
@@ -1667,7 +1477,7 @@ export class ViewModel {
 
       // SMG shrinks at hip and grows when aiming down sights; other guns keep their scale.
       w.group.scale.setScalar(THREE.MathUtils.lerp(w.baseScale, w.adsScale, ads));
-      const adsPose = w.castleVariant ? CASTLE_WEAPON_CONFIG[id]?.ads : WEAPON_ADS_POSES[id] ?? ADS_POSE[type];
+      const adsPose = WEAPON_VIEW_CONFIG[id]?.ads;
       const baseX = adsPose ? THREE.MathUtils.lerp(w.basePos.x, adsPose.pos[0], ads) : w.basePos.x;
       const baseY = adsPose ? THREE.MathUtils.lerp(w.basePos.y, adsPose.pos[1], ads) : w.basePos.y;
       const baseZ = adsPose ? THREE.MathUtils.lerp(w.basePos.z, adsPose.pos[2], ads) : w.basePos.z;
@@ -1681,14 +1491,6 @@ export class ViewModel {
       let rx = baseRx;
       let ry = baseRy;
       let rz = baseRz;
-
-      // While aiming, move the support hand onto the magazine (pistol) or foregrip (SMG).
-      const supportAds = w.castleVariant ? undefined : WEAPON_ADS_SUPPORT_OFFSETS[id] ?? ADS_SUPPORT_OFFSET[type];
-      if (w.parts.leftArm && supportAds) {
-        w.parts.leftArm.position.x += supportAds.x * ads;
-        w.parts.leftArm.position.y += supportAds.y * ads;
-        w.parts.leftArm.position.z += supportAds.z * ads;
-      }
 
       // Idle breathing, damped while aiming down sights.
       const idleScale = 1 - 0.65 * ads;
@@ -1756,7 +1558,7 @@ export class ViewModel {
         const blowback = this.reloadMotionFor(w, type).blowback ?? 1;
         if (type === 'pistol' && w.parts.slide && w.rest.slide) {
           w.parts.slide.position.z = w.rest.slide.position.z + Math.min(0.11, w.kick * 0.095) * blowback;
-        } else if ((type === 'smg' || type === 'autoRifle' || type === 'lmg') && w.parts.bolt && w.rest.bolt) {
+        } else if ((type === 'smg' || type === 'lmg') && w.parts.bolt && w.rest.bolt) {
           w.parts.bolt.position.z = w.rest.bolt.position.z + Math.min(0.08, w.kick * 0.085) * blowback;
         }
       }
@@ -1785,7 +1587,6 @@ export class ViewModel {
 
       w.group.position.set(x, y, z);
       w.group.rotation.set(rx, ry, rz);
-      this.fitOpticReticle(w);
     }
     // ---- First-person throwable pull-pin + whip-throw animation ----
     this.throwProps.grenade.model.group.visible = false;

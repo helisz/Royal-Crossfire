@@ -15,35 +15,15 @@ import {
 import { fpArmVariantFor } from '../fpArms';
 import { getWeaponGripSpec } from '../fpGrips';
 
-const weaponTypes: Record<string, string> = {
-  pistol: 'pistol',
-  smg: 'smg',
-  sniper: 'sniper',
-  shotgun: 'shotgun',
-  lmg: 'lmg',
-  theLastWord: 'pistol',
-  hawkmoon: 'pistol',
-  surosRegime: 'autoRifle',
-  necrochasm: 'autoRifle',
-  zhaloSupercell: 'smg',
-  iceBreaker: 'sniper',
-  blackSpindle: 'sniper',
-  fourthHorseman: 'shotgun',
-  universalRemote: 'shotgun',
-  thunderlord: 'lmg',
-};
-
 describe('first-person arms rig', () => {
   it('maps teams and modes to the correct arm variant', () => {
-    expect(fpArmVariantFor('blue', 'exigent')).toBe('specops');
-    expect(fpArmVariantFor('red', 'exigent')).toBe('ranger');
-    expect(fpArmVariantFor('blue', 'castle')).toBe('knight_blue');
-    expect(fpArmVariantFor('red', 'castle')).toBe('knight_red');
+    expect(fpArmVariantFor('blue')).toBe('knight_blue');
+    expect(fpArmVariantFor('red')).toBe('knight_red');
   });
 
   it('ships a valid grip spec for every weapon in every mode', () => {
     for (const id of MODEL_WEAPON_ORDER) {
-      const spec = getWeaponGripSpec(id, false, weaponTypes[id] as never);
+      const spec = getWeaponGripSpec(id);
       for (const side of [spec.left, spec.right]) {
         expect(side.contact.every(Number.isFinite)).toBe(true);
         expect(Math.hypot(...side.forward)).toBeGreaterThan(0.1);
@@ -54,20 +34,9 @@ describe('first-person arms rig', () => {
       expect(spec.reload.rack.every(Number.isFinite)).toBe(true);
       expect(['mag', 'shotgun', 'sniperBolt']).toContain(spec.reload.kind);
       expect(spec.right.forward[2]).toBeLessThan(0);
-    }
-    for (const id of ['pistol', 'smg', 'sniper', 'shotgun', 'lmg'] as const) {
-      const castle = getWeaponGripSpec(id, true, weaponTypes[id] as never);
-      const base = getWeaponGripSpec(id, false, weaponTypes[id] as never);
-      expect(castle).not.toBe(base);
-      expect(castle.reload.magGrab).not.toEqual(base.reload.magGrab);
-      for (const side of [castle.left, castle.right]) {
-        expect(side.contact.every(Number.isFinite)).toBe(true);
-        expect(Math.hypot(...side.forward)).toBeGreaterThan(0.1);
-        expect(Math.hypot(...side.back)).toBeGreaterThan(0.1);
-      }
-      if (castle.reload.kind === 'shotgun') {
-        expect(castle.reload.shellEntry?.every(Number.isFinite)).toBe(true);
-        expect(castle.reload.shellChamber?.every(Number.isFinite)).toBe(true);
+      if (spec.reload.kind === 'shotgun') {
+        expect(spec.reload.shellEntry?.every(Number.isFinite)).toBe(true);
+        expect(spec.reload.shellChamber?.every(Number.isFinite)).toBe(true);
       }
     }
   });

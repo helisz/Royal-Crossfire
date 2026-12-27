@@ -3919,16 +3919,6 @@
   }
 }
 
-
-
-
-
-
-
-
-
-
-
 /* --- Options tabs & controller settings (compact) ----------------------- */
 
 .settings-tabs {
@@ -3952,241 +3942,9 @@
   font-size: 10px;
 }
 
-/* --------------------------------------------------------------------------
-   Destiny mode
-   -------------------------------------------------------------------------- */
 .ui-mode-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: min(780px, 100%);
-}
-
-.ui-mode-card--destiny {
-  --mode-accent: #ffd36b;
-  --mode-soft: rgba(255, 187, 71, 0.17);
-}
-
-.ui-mode-card--destiny.is-current {
-  border-color: rgba(255, 211, 107, 0.62);
-}
-
-.ui-mode-chip--destiny svg {
-  color: #ffd36b;
-}
-
-.destiny-weapon-overlay,
-.destiny-upgrade-overlay {
-  z-index: 46;
-  justify-content: center;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px))
-    calc(10px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
-  background:
-    radial-gradient(circle at 50% 20%, rgba(110, 69, 196, 0.35), transparent 58%),
-    rgba(4, 6, 18, 0.68);
-}
-
-.destiny-panel {
-  width: min(1080px, 100%);
-  padding: clamp(12px, 2.4vh, 24px) clamp(10px, 2.2vw, 26px);
-  display: flex;
-  flex-direction: column;
-  gap: clamp(8px, 1.6vh, 16px);
-  border-color: rgba(255, 211, 107, 0.3);
-  background:
-    radial-gradient(circle at 50% 0%, rgba(255, 190, 74, 0.12), transparent 55%),
-    rgba(8, 12, 30, 0.84);
-  overflow: hidden;
-}
-
-.destiny-panel-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(2px, 0.8vh, 6px);
-  text-align: center;
-}
-
-.destiny-eyebrow {
-  color: #ffd36b;
-  font-size: clamp(8px, 1.5vmin, 11px);
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.destiny-title {
-  margin: 0;
-  color: #fff;
-  font-family: var(--display);
-  font-size: clamp(18px, 4.2vmin, 36px);
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  text-shadow: 0 3px 0 rgba(1, 8, 18, 0.45);
-}
-
-.destiny-sub {
-  margin: 0;
-  max-width: 60ch;
-  color: var(--ice-200);
-  font-size: clamp(9px, 1.5vmin, 11.5px);
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.destiny-weapon-grid,
-.destiny-card-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(5px, 1.1vw, 12px);
-  align-items: stretch;
-}
-
-.destiny-weapon-card,
-.destiny-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(3px, 0.8vh, 7px);
-  min-width: 0;
-  padding: clamp(8px, 1.8vh, 18px) clamp(4px, 1vw, 14px);
-  border: 1px solid rgba(255, 211, 107, 0.25);
-  border-radius: clamp(10px, 1.5vw, 18px);
-  background:
-    linear-gradient(165deg, rgba(44, 30, 84, 0.85), rgba(9, 12, 30, 0.9));
-  color: var(--ice-100);
-  text-align: center;
-  cursor: pointer;
-  pointer-events: auto;
-  overflow: hidden;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    transform 0.12s ease,
-    border-color 0.14s ease,
-    filter 0.14s ease;
-}
-
-.destiny-weapon-card:hover,
-.destiny-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 211, 107, 0.7);
-  filter: brightness(1.08);
-}
-
-.destiny-weapon-card:active,
-.destiny-card:active {
-  transform: translateY(1px);
-}
-
-.destiny-weapon-icon {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  min-height: clamp(42px, 10vh, 82px);
-  padding: 2px 0;
-  color: #ffd36b;
-}
-
-.destiny-weapon-icon svg {
-  width: clamp(38px, 10vw, 112px);
-  height: auto;
-  max-width: 100%;
-  max-height: clamp(42px, 10vh, 100px);
-}
-
-.destiny-card-name {
-  color: #fff;
-  font-family: var(--display);
-  font-size: clamp(11px, 2.05vw, 24px);
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1.05;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.destiny-card-desc {
-  color: var(--ice-200);
-  font-size: clamp(8.5px, 1.25vw, 11.5px);
-  font-weight: 700;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-}
-
-.destiny-weapon-stats {
-  display: flex;
-  gap: clamp(3px, 0.8vw, 10px);
-  width: 100%;
-  justify-content: center;
-  margin-top: auto;
-  padding-top: clamp(4px, 0.8vh, 8px);
-}
-
-.destiny-weapon-stats span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1 1 0;
-  min-width: 0;
-  padding: clamp(3px, 0.7vh, 5px) clamp(2px, 0.4vw, 8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: clamp(6px, 0.8vw, 9px);
-  background: rgba(3, 8, 18, 0.45);
-}
-
-.destiny-weapon-stats b {
-  color: #ffd36b;
-  font-size: clamp(9px, 1.15vw, 13px);
-  font-weight: 900;
-}
-
-.destiny-weapon-stats em {
-  color: var(--ice-200);
-  font-size: clamp(6.5px, 0.85vw, 8.5px);
-  font-style: normal;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.destiny-card {
-  padding: clamp(9px, 2vh, 20px) clamp(4px, 1.1vw, 16px);
-}
-
-.destiny-card-rune {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: clamp(24px, 4.6vw, 44px);
-  height: clamp(24px, 4.6vw, 44px);
-  border: 1px solid rgba(255, 211, 107, 0.45);
-  border-radius: 50%;
-  background: rgba(255, 190, 74, 0.12);
-  color: #ffd36b;
-  font-family: var(--display);
-  font-size: clamp(12px, 2vw, 20px);
-}
-
-.destiny-card-stack {
-  margin-top: auto;
-  padding-top: clamp(4px, 0.8vh, 8px);
-  color: #ffd36b;
-  font-size: clamp(8px, 1.15vw, 10px);
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-
-.destiny-boss-panel--big .zombie-boss-track span {
-  background: linear-gradient(90deg, #ffb347, #ff5e5e);
-}
-
-.destiny-boss-panel--mini .zombie-boss-track span {
-  background: linear-gradient(90deg, #ffd36b, #ff8f5e);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(560px, 100%);
 }
 
 .zombie-boss-head b {
@@ -4205,93 +3963,39 @@
     min-height: 118px;
   }
 
-  .destiny-weapon-overlay,
-  .destiny-upgrade-overlay {
-    padding: calc(6px + env(safe-area-inset-top, 0px)) calc(6px + env(safe-area-inset-right, 0px))
-      calc(6px + env(safe-area-inset-bottom, 0px)) calc(6px + env(safe-area-inset-left, 0px));
-  }
+  
 
-  .destiny-panel {
-    width: 100%;
-    padding: 9px 6px;
-    gap: 7px;
-    border-radius: 16px;
-  }
+  
 
-  .destiny-panel-head {
-    gap: 2px;
-  }
+  
 
-  .destiny-title {
-    font-size: clamp(15px, 4.6vw, 22px);
-  }
+  
 
-  .destiny-sub {
-    font-size: 9px;
-    line-height: 1.2;
-  }
+  
 
-  .destiny-weapon-grid,
-  .destiny-card-grid {
-    gap: 4px;
-  }
+  
 
-  .destiny-weapon-card,
-  .destiny-card {
-    padding: 7px 3px;
-    gap: 3px;
-    border-radius: 11px;
-  }
+  
 
-  .destiny-weapon-icon {
-    min-height: 34px;
-    padding: 0;
-  }
+  
 
-  .destiny-weapon-icon svg {
-    width: clamp(34px, 10vw, 48px);
-    max-height: 44px;
-  }
+  
 
-  .destiny-card-name {
-    font-size: clamp(10px, 2.8vw, 14px);
-  }
+  
 
-  .destiny-card-desc {
-    font-size: clamp(8px, 2.1vw, 10px);
-    line-height: 1.2;
-  }
+  
 
-  .destiny-card-rune {
-    width: 24px;
-    height: 24px;
-    font-size: 11px;
-  }
+  
 
-  .destiny-card-stack {
-    padding-top: 3px;
-    font-size: clamp(7px, 1.85vw, 9px);
-    letter-spacing: 0.02em;
-  }
+  
 
-  .destiny-weapon-stats {
-    gap: 2px;
-    padding-top: 3px;
-  }
+  
 
-  .destiny-weapon-stats span {
-    padding: 2px 1px;
-    border-radius: 6px;
-  }
+  
 
-  .destiny-weapon-stats b {
-    font-size: clamp(8px, 2.3vw, 11px);
-  }
+  
 
-  .destiny-weapon-stats em {
-    font-size: clamp(5.8px, 1.55vw, 7.5px);
-    letter-spacing: 0;
-  }
+  
 }
 
 /* --------------------------------------------------------------------------
@@ -4376,2348 +4080,464 @@
   }
 }
 
-/* --- Destiny armory two-weapon loadout selector --------------------------- */
-.destiny-weapon-overlay--pause {
-  z-index: 60;
-}
-
-.destiny-loadout-panel {
-  width: min(1180px, 100%);
-  max-height: calc(100dvh - 16px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.destiny-loadout-slots {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.destiny-loadout-slot {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 70px;
-  padding: 8px 10px;
-  border: 1px dashed rgba(190, 205, 218, 0.35);
-  background: rgba(8, 12, 18, 0.72);
-  color: var(--muted);
-  text-align: left;
-}
-
-.destiny-loadout-slot.is-filled {
-  border-style: solid;
-  border-color: rgba(0, 240, 255, 0.55);
-  background: linear-gradient(90deg, rgba(0, 240, 255, 0.12), rgba(8, 12, 18, 0.82));
-  color: var(--text);
-}
-
-.destiny-loadout-slot-key {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--cyan);
-  color: var(--cyan);
-  font-size: 11px;
-  font-weight: 900;
-}
-
-.destiny-loadout-slot-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 96px;
-  color: var(--cyan);
-}
-
-.destiny-loadout-slot-icon img {
-  max-width: 100%;
-  height: auto;
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
-}
-
-.destiny-loadout-slot-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.destiny-loadout-slot-info strong {
-  color: #fff;
-  font-family: var(--display);
-  font-size: clamp(13px, 1.7vw, 18px);
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1.05;
-  text-transform: uppercase;
-}
-
-.destiny-loadout-slot-info em {
-  color: var(--cyan);
-  font-size: 9px;
-  font-style: normal;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.destiny-loadout-slot-empty {
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.12em;
-}
-
-.destiny-loadout-slot-remove {
-  position: absolute;
-  top: 5px;
-  right: 6px;
-  width: 24px;
-  height: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(5, 7, 9, 0.65);
-  color: #fff;
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.destiny-loadout-slot-remove:hover {
-  border-color: var(--magenta);
-  color: var(--magenta);
-}
-
-.destiny-type-tabs {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.destiny-type-tab {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 44px;
-  padding: 5px 4px;
-  border: 1px solid rgba(190, 205, 218, 0.22);
-  background: rgba(12, 16, 22, 0.86);
-  color: var(--muted);
-  font-family: var(--body);
-  font-size: clamp(8px, 1.05vw, 11px);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-align: center;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.destiny-type-tab em {
-  color: var(--cyan);
-  font-size: 8px;
-  font-style: normal;
-  font-weight: 900;
-}
-
-.destiny-type-tab:hover {
-  border-color: var(--cyan);
-  color: #fff;
-}
-
-.destiny-type-tab.is-active {
-  border-color: var(--acid);
-  background: repeating-linear-gradient(135deg, rgba(226, 255, 0, 0.06) 0 8px, transparent 8px 16px), #151a1f;
-  color: var(--acid);
-  box-shadow: inset 0 -2px 0 var(--acid);
-}
-
-.destiny-type-tab.has-selected::after {
-  content: '';
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 5px;
-  height: 5px;
-  background: var(--magenta);
-}
-
-.destiny-weapon-grid--armory {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-}
-
-.destiny-armory-card {
-  align-items: stretch;
-  gap: 4px;
-  padding: 10px 12px;
-  text-align: left;
-  border-color: rgba(190, 205, 218, 0.26);
-  background: linear-gradient(160deg, rgba(20, 26, 33, 0.96), rgba(8, 11, 16, 0.96));
-}
-
-.destiny-armory-card.is-selected {
-  border-color: var(--acid);
-  background:
-    repeating-linear-gradient(135deg, rgba(226, 255, 0, 0.05) 0 10px, transparent 10px 20px),
-    #14191e;
-  box-shadow: inset 4px 0 0 var(--acid);
-}
-
-.destiny-armory-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-}
-
-.destiny-armory-type,
-.destiny-armory-slot {
-  color: var(--cyan);
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.destiny-armory-slot {
-  color: var(--acid);
-}
-
-.destiny-armory-silhouette {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: clamp(74px, 15vh, 128px);
-  padding: 4px 8px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.08));
-}
-
-.destiny-armory-silhouette img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-  opacity: 0.94;
-}
-
-.destiny-armory-card.is-selected .destiny-armory-silhouette img {
-  filter: brightness(0) saturate(100%) invert(90%) sepia(55%) saturate(1200%) hue-rotate(1deg) brightness(106%) contrast(104%);
-}
-
-.destiny-armory-card .destiny-card-name {
-  text-align: left;
-  font-size: clamp(14px, 2vw, 22px);
-}
-
-.destiny-loadout-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-  padding-top: 4px;
-}
-
-.destiny-loadout-actions .ui-btn {
-  min-height: 40px;
-  min-width: 128px;
-}
-
-.destiny-loadout-clear {
-  min-width: 88px !important;
-  margin-right: auto;
-}
-
-.destiny-loadout-clear:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.destiny-loadout-confirm:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  filter: grayscale(0.7);
-}
-
-.ui-pause-loadout {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px 8px;
-  border: 1px solid rgba(190, 205, 218, 0.18);
-  background: #12161b;
-}
-
-.ui-pause-loadout-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.ui-pause-loadout-btn {
-  min-height: 32px;
-  padding: 0 10px;
-  font-size: clamp(10px, 2.4vmin, 12px);
-  letter-spacing: 0.03em;
-}
-
-.ui-pause-loadout-slots {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.ui-pause-loadout-slot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 4px 6px;
-  border: 1px solid rgba(190, 205, 218, 0.16);
-  background: rgba(8, 12, 18, 0.7);
-}
-
-.ui-pause-loadout-slot.is-active {
-  border-color: var(--acid);
-  background: rgba(226, 255, 0, 0.06);
-}
-
-.ui-pause-loadout-slot img {
-  flex: none;
-  width: 56px !important;
-  height: 28px !important;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
-}
-
-.ui-pause-loadout-slot-key {
-  flex: none;
-  color: var(--cyan);
-  font-size: 10px;
-  font-weight: 900;
-}
-
-.ui-pause-loadout-slot-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.ui-pause-loadout-slot-info strong {
-  color: #fff;
-  font-family: var(--display);
-  font-size: clamp(11px, 1.9vmin, 15px);
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  line-height: 1.05;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ui-pause-loadout-slot-info em {
-  color: var(--cyan);
-  font-size: 8px;
-  font-style: normal;
-  font-weight: 900;
-  letter-spacing: 0.07em;
-}
-
 @media (max-width: 720px) {
-  .destiny-loadout-slots {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
+  
 
-  .destiny-loadout-slot {
-    min-height: 50px;
-    padding: 5px 7px;
-  }
+  
 
-  .destiny-loadout-slot-icon {
-    width: 70px;
-  }
+  
 
-  .destiny-type-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  
 
-  .destiny-type-tab {
-    min-height: 36px;
-  }
+  
 
-  .destiny-armory-silhouette {
-    height: clamp(52px, 12vh, 86px);
-  }
+  
 
-  .destiny-armory-card .destiny-card-name {
-    font-size: clamp(12px, 3.2vw, 16px);
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 36px;
-    min-width: 104px;
-  }
+  
 
-  .ui-pause-loadout-slots {
-    grid-template-columns: 1fr;
-  }
+  
 }
 
 @media (max-height: 520px) {
-  .destiny-loadout-slot {
-    min-height: 44px;
-  }
+  
 
-  .destiny-loadout-slot-icon {
-    width: 64px;
-  }
+  
 
-  .destiny-armory-silhouette {
-    height: 56px;
-  }
+  
 
-  .destiny-panel-head .destiny-sub {
-    display: none;
-  }
+  
 }
 
 /* Keep the confirm/cancel row reachable when short viewports scroll the armory. */
-.destiny-loadout-actions {
-  position: sticky;
-  bottom: -2px;
-  z-index: 4;
-  margin-top: 2px;
-  padding: 7px 0 3px;
-  background: linear-gradient(180deg, rgba(8, 11, 16, 0), #0a0e13 30%);
-}
 
 @media (max-height: 520px) {
-  .destiny-loadout-panel {
-    gap: 5px;
-    padding-top: 6px;
-    padding-bottom: 6px;
-  }
+  
 
-  .destiny-loadout-slot {
-    min-height: 38px;
-    padding: 3px 8px;
-  }
+  
 
-  .destiny-loadout-slot-icon {
-    width: 50px;
-  }
+  
 
-  .destiny-loadout-slot-info strong {
-    font-size: 12px;
-  }
+  
 
-  .destiny-loadout-slot-info em {
-    display: none;
-  }
+  
 
-  .destiny-type-tab {
-    min-height: 28px;
-    padding: 2px 3px;
-    font-size: 8px;
-    flex-direction: row;
-    gap: 4px;
-  }
+  
 
-  .destiny-armory-card {
-    padding: 4px 7px;
-    gap: 2px;
-  }
+  
 
-  .destiny-armory-silhouette {
-    height: 46px;
-    padding: 1px 4px;
-  }
+  
 
-  .destiny-armory-card .destiny-card-name {
-    font-size: 12px;
-  }
+  
 
-  .destiny-armory-card .destiny-weapon-stats span {
-    padding: 1px 2px;
-  }
+  
 
-  .destiny-armory-card .destiny-weapon-stats b {
-    font-size: 9px;
-  }
+  
 
-  .destiny-armory-card .destiny-weapon-stats em {
-    font-size: 6px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 30px;
-    min-width: 96px;
-    font-size: 11px;
-  }
-}
-
-/* --- Destiny compact loadout modal: Equipping above, Armory below ---------- */
-.destiny-loadout-panel {
-  width: min(880px, 94vw);
-  max-height: calc(100dvh - 18px);
-  padding: 11px 14px 10px;
-  gap: 7px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.destiny-loadout-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.destiny-loadout-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.destiny-loadout-heading .destiny-title {
-  font-size: clamp(17px, 2.5vw, 25px);
-  line-height: 1;
-  text-align: left;
-}
-
-.destiny-loadout-heading .destiny-eyebrow {
-  font-size: 8px;
-  letter-spacing: 0.16em;
-}
-
-.destiny-equipping,
-.destiny-armory {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.destiny-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 16px;
-}
-
-.destiny-section-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--cyan);
-  font-family: var(--display);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.destiny-section-title::before {
-  content: '';
-  width: 3px;
-  height: 10px;
-  background: var(--acid);
-}
-
-.destiny-armory-count {
-  color: var(--muted);
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-}
-
-.destiny-clear-btn {
-  min-height: 20px;
-  padding: 0 7px;
-  border: 1px solid rgba(190, 205, 218, 0.28);
-  background: transparent;
-  color: var(--cyan);
-  font-family: var(--display);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-}
-
-.destiny-clear-btn:hover:not(:disabled) {
-  border-color: var(--magenta);
-  color: var(--magenta);
-}
-
-.destiny-clear-btn:disabled {
-  opacity: 0.32;
-  cursor: not-allowed;
-}
-
-.destiny-equip-slots {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.destiny-equip-slot {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 48px;
-  padding: 4px 7px;
-  border: 1px dashed rgba(190, 205, 218, 0.32);
-  background: rgba(8, 12, 18, 0.78);
-  color: var(--muted);
-  text-align: left;
-}
-
-.destiny-equip-slot.is-filled {
-  border-style: solid;
-  border-color: rgba(0, 240, 255, 0.52);
-  background: linear-gradient(90deg, rgba(0, 240, 255, 0.1), rgba(8, 12, 18, 0.82));
-  color: var(--text);
-}
-
-.destiny-equip-slot-key {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 17px;
-  height: 17px;
-  border: 1px solid var(--cyan);
-  color: var(--cyan);
-  font-size: 9px;
-  font-weight: 900;
-}
-
-.destiny-equip-slot-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 68px;
-  height: 32px;
-}
-
-.destiny-equip-slot-icon img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto !important;
-  height: auto !important;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
-}
-
-.destiny-equip-slot-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding-right: 14px;
-}
-
-.destiny-equip-slot-info strong {
-  color: #fff;
-  font-family: var(--display);
-  font-size: clamp(12px, 1.35vw, 16px);
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  line-height: 1.05;
-  overflow-wrap: break-word;
-  white-space: normal;
-}
-
-.destiny-equip-slot-info em {
-  color: var(--cyan);
-  font-size: 8px;
-  font-style: normal;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.destiny-equip-slot-empty {
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-}
-
-.destiny-equip-slot-remove {
-  position: absolute;
-  top: 50%;
-  right: 5px;
-  transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(5, 7, 9, 0.6);
-  color: #fff;
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.destiny-equip-slot-remove:hover {
-  border-color: var(--magenta);
-  color: var(--magenta);
-}
-
-.destiny-armory-body {
-  display: grid;
-  grid-template-columns: 188px minmax(0, 1fr);
-  gap: 6px;
-  height: 198px;
-  min-height: 0;
-}
-
-.destiny-armory-types {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px;
-  border: 1px solid rgba(190, 205, 218, 0.22);
-  background: rgba(6, 9, 14, 0.78);
-  overflow-y: auto;
-}
-
-.destiny-armory-type {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex: 0 0 auto;
-  min-height: 28px;
-  padding: 3px 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  font-family: var(--display);
-  font-size: 10px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-align: left;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.destiny-armory-type span {
-  flex: 1;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: break-word;
-}
-
-.destiny-armory-type i {
-  flex: none;
-  width: 5px;
-  height: 5px;
-  background: var(--magenta);
-}
-
-.destiny-armory-type em {
-  flex: none;
-  color: var(--cyan);
-  font-size: 9px;
-  font-style: normal;
-  font-weight: 900;
-}
-
-.destiny-armory-type:hover {
-  border-color: rgba(0, 240, 255, 0.35);
-  color: #fff;
-}
-
-.destiny-armory-type.is-active {
-  border-color: var(--acid);
-  background: rgba(226, 255, 0, 0.08);
-  color: var(--acid);
-  box-shadow: inset 2px 0 0 var(--acid);
-}
-
-.destiny-armory-listbox {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  border: 1px solid rgba(190, 205, 218, 0.22);
-  background: rgba(6, 9, 14, 0.78);
-  overflow: hidden;
-}
-
-.destiny-armory-list-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex: 0 0 auto;
-  padding: 4px 8px;
-  border-bottom: 1px solid rgba(190, 205, 218, 0.16);
-  background: rgba(0, 240, 255, 0.05);
-}
-
-.destiny-armory-list-head strong {
-  color: #fff;
-  font-family: var(--display);
-  font-size: 10px;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.destiny-armory-list-head span {
-  color: var(--cyan);
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-}
-
-.destiny-armory-list {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 4px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.destiny-armory-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
-  width: 100%;
-  min-height: 58px;
-  padding: 4px 7px;
-  border: 1px solid rgba(190, 205, 218, 0.2);
-  background: #12161b;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.destiny-armory-row:hover {
-  border-color: var(--cyan);
-  background: #171d23;
-}
-
-.destiny-armory-row.is-selected {
-  border-color: var(--acid);
-  background:
-    repeating-linear-gradient(135deg, rgba(226, 255, 0, 0.045) 0 10px, transparent 10px 20px),
-    #151a1f;
-  box-shadow: inset 3px 0 0 var(--acid);
-}
-
-.destiny-armory-row-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 76px;
-  height: 40px;
-  background: rgba(0, 0, 0, 0.24);
-}
-
-.destiny-armory-row-icon img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto !important;
-  height: auto !important;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
-}
-
-.destiny-armory-row.is-selected .destiny-armory-row-icon img {
-  filter: brightness(0) saturate(100%) invert(90%) sepia(55%) saturate(1200%) hue-rotate(1deg) brightness(106%) contrast(104%);
-}
-
-.destiny-armory-row-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  color: #fff;
-  font-family: var(--display);
-  font-size: clamp(12px, 1.35vw, 15px);
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  line-height: 1.1;
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  overflow-wrap: break-word;
-}
-
-.destiny-armory-row-stats {
-  display: flex;
-  flex: none;
-  gap: 3px;
-}
-
-.destiny-armory-row-stats > span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  padding: 2px 3px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(3, 8, 18, 0.45);
-}
-
-.destiny-armory-row-stats b {
-  color: var(--acid);
-  font-size: 9px;
-  font-weight: 900;
-  line-height: 1.1;
-}
-
-.destiny-armory-row-stats em {
-  color: var(--muted);
-  font-size: 6px;
-  font-style: normal;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-}
-
-.destiny-armory-row-tag {
-  flex: none;
-  width: 50px;
-  padding: 2px 0;
-  border: 1px solid rgba(190, 205, 218, 0.22);
-  color: var(--muted);
-  font-family: var(--display);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.destiny-armory-row-tag.is-chosen {
-  border-color: var(--acid);
-  background: var(--acid);
-  color: #0a0c0f;
-}
-
-.destiny-loadout-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 2px;
-}
-
-.destiny-loadout-actions .ui-btn {
-  min-height: 34px;
-  min-width: 104px;
-  padding: 0 14px;
-  font-size: 12px;
-}
-
-.destiny-loadout-confirm {
-  min-width: 132px !important;
-}
-
-.destiny-loadout-confirm:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  filter: grayscale(0.7);
+  
 }
 
 @media (max-width: 720px) {
-  .destiny-loadout-panel {
-    width: 100%;
-    padding: 8px 9px;
-    gap: 5px;
-  }
+  
 
-  .destiny-loadout-heading .destiny-title {
-    font-size: 17px;
-  }
+  
 
-  .destiny-equip-slot {
-    min-height: 42px;
-    padding: 3px 5px;
-    gap: 5px;
-  }
+  
 
-  .destiny-equip-slot-icon {
-    width: 52px;
-    height: 26px;
-  }
+  
 
-  .destiny-equip-slot-info strong {
-    font-size: 11px;
-  }
+  
 
-  .destiny-equip-slot-info em {
-    display: none;
-  }
+  
 
-  .destiny-armory-body {
-    grid-template-columns: 118px minmax(0, 1fr);
-    height: 184px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 26px;
-    padding: 2px 4px;
-    font-size: 8px;
-  }
+  
 
-  .destiny-armory-row {
-    gap: 5px;
-    min-height: 52px;
-    padding: 3px 5px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 52px;
-    height: 30px;
-  }
+  
 
-  .destiny-armory-row-name {
-    font-size: 11px;
-  }
+  
 
-  .destiny-armory-row-stats {
-    gap: 2px;
-  }
+  
 
-  .destiny-armory-row-stats > span {
-    min-width: 24px;
-    padding: 1px 2px;
-  }
+  
 
-  .destiny-armory-row-tag {
-    width: 40px;
-    font-size: 7px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 30px;
-    min-width: 84px;
-    font-size: 11px;
-  }
+  
 
-  .destiny-loadout-confirm {
-    min-width: 108px !important;
-  }
+  
 }
 
 @media (max-height: 620px) {
-  .destiny-loadout-panel {
-    gap: 5px;
-    padding-top: 7px;
-    padding-bottom: 7px;
-  }
+  
 
-  .destiny-equip-slot {
-    min-height: 40px;
-  }
+  
 
-  .destiny-equip-slot-icon {
-    width: 56px;
-    height: 28px;
-  }
+  
 
-  .destiny-armory-body {
-    height: 160px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 24px;
-    padding: 2px 5px;
-    font-size: 9px;
-  }
+  
 
-  .destiny-armory-row {
-    min-height: 48px;
-    padding: 3px 6px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 62px;
-    height: 32px;
-  }
+  
 
-  .destiny-armory-row-name {
-    font-size: 12px;
-  }
+  
 
-  .destiny-armory-row-stats > span {
-    min-width: 27px;
-    padding: 1px 2px;
-  }
+  
 
-  .destiny-loadout-actions {
-    padding-top: 0;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 30px;
-  }
+  
 }
 
 /* Compact modal actions stay in normal flow so they never cover rows when scrolling. */
-.destiny-loadout-actions {
-  position: static;
-  bottom: auto;
-  margin-top: 0;
-  background: transparent;
-}
 
 @media (max-height: 520px) {
-  .destiny-loadout-panel {
-    gap: 4px;
-    padding: 6px 8px;
-  }
+  
 
-  .destiny-loadout-heading .destiny-title {
-    font-size: 16px;
-  }
+  
 
-  .destiny-section-head {
-    min-height: 14px;
-  }
+  
 
-  .destiny-equip-slot {
-    min-height: 36px;
-    padding: 2px 6px;
-  }
+  
 
-  .destiny-equip-slot-icon {
-    width: 48px;
-    height: 24px;
-  }
+  
 
-  .destiny-armory-body {
-    height: 146px;
-  }
+  
 
-  .destiny-armory-list-head {
-    padding: 2px 6px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 19px;
-    padding: 1px 4px;
-    font-size: 8px;
-  }
+  
 
-  .destiny-armory-row {
-    min-height: 46px;
-    padding: 2px 5px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 54px;
-    height: 28px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 28px;
-  }
-}
-
-/* Full-screen Destiny loadout page: compact controls, armory fills the viewport. */
-.destiny-weapon-overlay {
-  padding: 0 !important;
-}
-
-.destiny-loadout-panel {
-  display: flex;
-  flex-direction: column;
-  width: 100vw !important;
-  max-width: none !important;
-  height: 100dvh !important;
-  max-height: none !important;
-  padding: calc(12px + env(safe-area-inset-top, 0px))
-    calc(18px + env(safe-area-inset-right, 0px))
-    calc(10px + env(safe-area-inset-bottom, 0px))
-    calc(18px + env(safe-area-inset-left, 0px)) !important;
-  gap: 8px !important;
-  border: none !important;
-  border-radius: 0 !important;
-  clip-path: none !important;
-  overflow: hidden !important;
-  background:
-    linear-gradient(180deg, rgba(17, 22, 29, 0.985), rgba(7, 10, 15, 0.995)) !important;
-}
-
-.destiny-loadout-panel::before {
-  width: 96px;
-  height: 4px;
-}
-
-.destiny-loadout-header {
-  flex: 0 0 auto;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(190, 205, 218, 0.14);
-}
-
-.destiny-loadout-heading .destiny-title {
-  font-size: clamp(20px, 2.4vw, 32px);
-}
-
-.destiny-equipping {
-  flex: 0 0 auto;
-}
-
-.destiny-equip-slots {
-  gap: 8px;
-}
-
-.destiny-equip-slot {
-  min-height: 54px;
-  padding: 5px 9px;
-}
-
-.destiny-equip-slot-icon {
-  width: 78px;
-  height: 36px;
-}
-
-.destiny-equip-slot-info strong {
-  font-size: clamp(13px, 1.3vw, 17px);
-}
-
-.destiny-armory {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.destiny-armory-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  height: auto !important;
-  grid-template-columns: clamp(170px, 17vw, 240px) minmax(0, 1fr);
-  gap: 8px;
-}
-
-.destiny-armory-types {
-  min-height: 0;
-  gap: 3px;
-  padding: 6px;
-}
-
-.destiny-armory-type {
-  min-height: 34px;
-  padding: 4px 8px;
-  font-size: 12px;
-}
-
-.destiny-armory-type em {
-  font-size: 10px;
-}
-
-.destiny-armory-listbox {
-  min-height: 0;
-  background:
-    linear-gradient(180deg, rgba(6, 9, 14, 0.82), rgba(6, 9, 14, 0.9)) !important;
-}
-
-.destiny-armory-list-head {
-  padding: 6px 10px;
-}
-
-.destiny-armory-list-head strong {
-  font-size: 12px;
-}
-
-.destiny-armory-list {
-  gap: 5px;
-  padding: 6px;
-}
-
-.destiny-armory-row {
-  min-height: 58px;
-  padding: 5px 9px;
-  gap: 10px;
-}
-
-.destiny-armory-row-icon {
-  width: 88px;
-  height: 44px;
-}
-
-.destiny-armory-row-name {
-  font-size: clamp(13px, 1.2vw, 16px);
-}
-
-.destiny-armory-row-stats > span {
-  min-width: 36px;
-  padding: 2px 4px;
-}
-
-.destiny-armory-row-stats b {
-  font-size: 10px;
-}
-
-.destiny-armory-row-stats em {
-  font-size: 6.5px;
-}
-
-.destiny-armory-row-tag {
-  width: 58px;
-  font-size: 9px;
-}
-
-.destiny-loadout-actions {
-  flex: 0 0 auto;
-  padding-top: 4px;
-  border-top: 1px solid rgba(190, 205, 218, 0.12);
-}
-
-.destiny-loadout-actions .ui-btn {
-  min-height: 38px;
-  min-width: 112px;
-  font-size: 13px;
-}
-
-.destiny-loadout-confirm {
-  min-width: 150px !important;
+  
 }
 
 @media (max-width: 720px) {
-  .destiny-loadout-panel {
-    width: 100vw !important;
-    height: 100dvh !important;
-    padding: calc(7px + env(safe-area-inset-top, 0px))
-      calc(8px + env(safe-area-inset-right, 0px))
-      calc(6px + env(safe-area-inset-bottom, 0px))
-      calc(8px + env(safe-area-inset-left, 0px)) !important;
-    gap: 5px !important;
-  }
+  
 
-  .destiny-armory-body {
-    grid-template-columns: 118px minmax(0, 1fr);
-    gap: 5px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 26px;
-    padding: 2px 4px;
-    font-size: 8px;
-  }
+  
 
-  .destiny-armory-row {
-    min-height: 48px;
-    padding: 3px 5px;
-    gap: 5px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 54px;
-    height: 28px;
-  }
+  
 
-  .destiny-armory-row-name {
-    font-size: 11px;
-  }
+  
 
-  .destiny-armory-row-stats > span {
-    min-width: 24px;
-    padding: 1px 2px;
-  }
+  
 
-  .destiny-armory-row-tag {
-    width: 40px;
-    font-size: 7px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 30px;
-    min-width: 86px;
-    font-size: 11px;
-  }
+  
 
-  .destiny-loadout-confirm {
-    min-width: 110px !important;
-  }
+  
 }
 
 @media (max-height: 520px) {
-  .destiny-loadout-panel {
-    gap: 4px !important;
-    padding-top: calc(5px + env(safe-area-inset-top, 0px)) !important;
-    padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px)) !important;
-  }
+  
 
-  .destiny-loadout-heading .destiny-title {
-    font-size: clamp(15px, 2vw, 22px);
-  }
+  
 
-  .destiny-loadout-header {
-    padding-bottom: 3px;
-  }
+  
 
-  .destiny-equip-slot {
-    min-height: 38px;
-    padding: 2px 6px;
-  }
+  
 
-  .destiny-equip-slot-icon {
-    width: 54px;
-    height: 27px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 23px;
-    padding: 1px 5px;
-    font-size: 9px;
-  }
+  
 
-  .destiny-armory-row {
-    min-height: 46px;
-    padding: 3px 6px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 62px;
-    height: 32px;
-  }
+  
 
-  .destiny-armory-list-head {
-    padding: 3px 8px;
-  }
+  
 
-  .destiny-loadout-actions {
-    padding-top: 2px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 28px;
-  }
+  
 }
 
 @media (max-height: 520px) {
-  .destiny-armory-types {
-    gap: 1px;
-    padding: 3px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 19px;
-    padding: 1px 4px;
-    font-size: 8px;
-  }
-}
-
-/* --- Larger Destiny loadout UI with restored chamfer design --------------- */
-.destiny-loadout-panel {
-  --cut: 22px;
-  --chamfer-line: rgba(0, 240, 255, 0.62);
-  position: relative;
-  padding: calc(18px + env(safe-area-inset-top, 0px))
-    calc(24px + env(safe-area-inset-right, 0px))
-    calc(16px + env(safe-area-inset-bottom, 0px))
-    calc(24px + env(safe-area-inset-left, 0px)) !important;
-  gap: 12px !important;
-  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)) !important;
-}
-
-.destiny-loadout-panel::before {
-  width: 128px;
-  height: 5px;
-}
-
-.destiny-loadout-header {
-  padding-bottom: 10px;
-}
-
-.destiny-loadout-heading .destiny-eyebrow {
-  font-size: 11px;
-  letter-spacing: 0.2em;
-}
-
-.destiny-loadout-heading .destiny-title {
-  font-size: clamp(28px, 3vw, 40px);
-}
-
-.destiny-loadout-heading .destiny-title::after {
-  width: 84px;
-  height: 4px;
-  margin-top: 8px;
-}
-
-.destiny-section-head {
-  min-height: 24px;
-}
-
-.destiny-section-title {
-  font-size: 13px;
-  letter-spacing: 0.18em;
-  gap: 8px;
-}
-
-.destiny-section-title::before {
-  width: 4px;
-  height: 15px;
-}
-
-.destiny-armory-count {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-}
-
-.destiny-clear-btn {
-  min-height: 28px;
-  padding: 0 12px;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
-}
-
-.destiny-equip-slots {
-  gap: 12px;
-}
-
-.destiny-equip-slot {
-  --cut: 14px;
-  --chamfer-line: rgba(190, 205, 218, 0.55);
-  position: relative;
-  min-height: 108px;
-  padding: 10px 14px;
-  gap: 14px;
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
-}
-
-.destiny-equip-slot.is-filled {
-  --chamfer-line: rgba(0, 240, 255, 0.78);
-}
-
-.destiny-equip-slot::after,
-.destiny-armory-types::after,
-.destiny-armory-listbox::after,
-.destiny-armory-row::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(
-        135deg,
-        transparent calc(50% - 0.6px),
-        var(--chamfer-line, rgba(190, 205, 218, 0.58)) calc(50% - 0.6px),
-        var(--chamfer-line, rgba(190, 205, 218, 0.58)) calc(50% + 0.6px),
-        transparent calc(50% + 0.6px)
-      )
-      top right / var(--cut, 12px) var(--cut, 12px) no-repeat,
-    linear-gradient(
-        135deg,
-        transparent calc(50% - 0.6px),
-        var(--chamfer-line, rgba(190, 205, 218, 0.58)) calc(50% - 0.6px),
-        var(--chamfer-line, rgba(190, 205, 218, 0.58)) calc(50% + 0.6px),
-        transparent calc(50% + 0.6px)
-      )
-      bottom left / var(--cut, 12px) var(--cut, 12px) no-repeat;
-}
-
-.destiny-equip-slot-key {
-  width: 28px;
-  height: 28px;
-  font-size: 14px;
-}
-
-.destiny-equip-slot-icon {
-  width: 148px;
-  height: 70px;
-}
-
-.destiny-equip-slot-info {
-  gap: 5px;
-  padding-right: 22px;
-}
-
-.destiny-equip-slot-info strong {
-  font-size: clamp(20px, 2vw, 27px);
-}
-
-.destiny-equip-slot-info em {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-}
-
-.destiny-equip-slot-empty {
-  font-size: 13px;
-  letter-spacing: 0.14em;
-}
-
-.destiny-equip-slot-remove {
-  width: 28px;
-  height: 28px;
-  right: 9px;
-  font-size: 19px;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%);
-}
-
-.destiny-armory-body {
-  grid-template-columns: clamp(240px, 23vw, 320px) minmax(0, 1fr);
-  gap: 12px;
-}
-
-.destiny-armory-types {
-  --cut: 16px;
-  --chamfer-line: rgba(0, 240, 255, 0.45);
-  position: relative;
-  gap: 4px;
-  padding: 8px;
-  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
-}
-
-.destiny-armory-type {
-  min-height: 48px;
-  padding: 5px 12px;
-  gap: 8px;
-  font-size: 16px;
-  letter-spacing: 0.05em;
-  border-radius: 0 !important;
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
-}
-
-.destiny-armory-type em {
-  font-size: 12px;
-}
-
-.destiny-armory-type i {
-  width: 8px;
-  height: 8px;
-}
-
-.destiny-armory-listbox {
-  --cut: 16px;
-  --chamfer-line: rgba(0, 240, 255, 0.45);
-  position: relative;
-  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
-}
-
-.destiny-armory-list-head {
-  padding: 9px 14px;
-}
-
-.destiny-armory-list-head strong {
-  font-size: 15px;
-  letter-spacing: 0.1em;
-}
-
-.destiny-armory-list-head span {
-  font-size: 10px;
-  letter-spacing: 0.1em;
-}
-
-.destiny-armory-list {
-  gap: 8px;
-  padding: 8px;
-}
-
-.destiny-armory-row {
-  --cut: 12px;
-  --chamfer-line: rgba(190, 205, 218, 0.48);
-  position: relative;
-  min-height: 84px;
-  padding: 8px 12px;
-  gap: 14px;
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
-}
-
-.destiny-armory-row.is-selected {
-  --chamfer-line: var(--acid);
-}
-
-.destiny-armory-row-icon {
-  width: 124px;
-  height: 62px;
-}
-
-.destiny-armory-row-name {
-  font-size: clamp(18px, 1.8vw, 24px);
-}
-
-.destiny-armory-row-stats {
-  gap: 5px;
-}
-
-.destiny-armory-row-stats > span {
-  min-width: 52px;
-  padding: 4px 6px;
-}
-
-.destiny-armory-row-stats b {
-  font-size: 14px;
-}
-
-.destiny-armory-row-stats em {
-  font-size: 8px;
-}
-
-.destiny-armory-row-tag {
-  width: 74px;
-  padding: 5px 0;
-  font-size: 11px;
-}
-
-.destiny-loadout-actions {
-  padding-top: 8px;
-}
-
-.destiny-loadout-actions .ui-btn {
-  min-height: 48px;
-  min-width: 144px;
-  padding: 0 22px;
-  font-size: 16px;
-}
-
-.destiny-loadout-confirm {
-  min-width: 196px !important;
+  
 }
 
 @media (max-width: 900px) {
-  .destiny-loadout-panel {
-    padding: calc(10px + env(safe-area-inset-top, 0px))
-      calc(12px + env(safe-area-inset-right, 0px))
-      calc(9px + env(safe-area-inset-bottom, 0px))
-      calc(12px + env(safe-area-inset-left, 0px)) !important;
-    gap: 8px !important;
-  }
+  
 
-  .destiny-equip-slot {
-    min-height: 86px;
-    padding: 7px 10px;
-    gap: 10px;
-  }
+  
 
-  .destiny-equip-slot-icon {
-    width: 112px;
-    height: 54px;
-  }
+  
 
-  .destiny-equip-slot-info strong {
-    font-size: 18px;
-  }
+  
 
-  .destiny-armory-body {
-    grid-template-columns: 190px minmax(0, 1fr);
-    gap: 8px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 40px;
-    padding: 4px 8px;
-    font-size: 13px;
-  }
+  
 
-  .destiny-armory-row {
-    min-height: 68px;
-    padding: 6px 9px;
-    gap: 9px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 90px;
-    height: 46px;
-  }
+  
 
-  .destiny-armory-row-name {
-    font-size: 16px;
-  }
+  
 
-  .destiny-armory-row-stats > span {
-    min-width: 40px;
-    padding: 3px 4px;
-  }
+  
 
-  .destiny-armory-row-stats b {
-    font-size: 11px;
-  }
+  
 
-  .destiny-armory-row-tag {
-    width: 56px;
-    font-size: 9px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 40px;
-    min-width: 116px;
-    font-size: 14px;
-  }
+  
 
-  .destiny-loadout-confirm {
-    min-width: 156px !important;
-  }
+  
 }
 
 @media (max-width: 720px) {
-  .destiny-loadout-panel {
-    --cut: 14px;
-    padding: calc(8px + env(safe-area-inset-top, 0px))
-      calc(9px + env(safe-area-inset-right, 0px))
-      calc(7px + env(safe-area-inset-bottom, 0px))
-      calc(9px + env(safe-area-inset-left, 0px)) !important;
-    gap: 6px !important;
-  }
+  
 
-  .destiny-loadout-heading .destiny-title {
-    font-size: 22px;
-  }
+  
 
-  .destiny-section-title {
-    font-size: 11px;
-  }
+  
 
-  .destiny-equip-slot {
-    min-height: 64px;
-    padding: 5px 8px;
-    gap: 8px;
-  }
+  
 
-  .destiny-equip-slot-icon {
-    width: 82px;
-    height: 40px;
-  }
+  
 
-  .destiny-equip-slot-info strong {
-    font-size: 14px;
-  }
+  
 
-  .destiny-armory-body {
-    grid-template-columns: 140px minmax(0, 1fr);
-    gap: 6px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 32px;
-    padding: 3px 7px;
-    font-size: 10px;
-  }
+  
 
-  .destiny-armory-row {
-    min-height: 56px;
-    padding: 4px 7px;
-    gap: 7px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 68px;
-    height: 36px;
-  }
+  
 
-  .destiny-armory-row-name {
-    font-size: 13px;
-  }
+  
 
-  .destiny-armory-row-stats > span {
-    min-width: 30px;
-    padding: 2px 3px;
-  }
+  
 
-  .destiny-armory-row-stats b {
-    font-size: 10px;
-  }
+  
 
-  .destiny-armory-row-tag {
-    width: 46px;
-    font-size: 8px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 32px;
-    min-width: 94px;
-    font-size: 12px;
-  }
+  
 
-  .destiny-loadout-confirm {
-    min-width: 130px !important;
-  }
+  
 }
 
 @media (max-height: 640px) and (min-width: 901px) {
-  .destiny-loadout-panel {
-    gap: 8px !important;
-    padding: calc(10px + env(safe-area-inset-top, 0px))
-      calc(18px + env(safe-area-inset-right, 0px))
-      calc(9px + env(safe-area-inset-bottom, 0px))
-      calc(18px + env(safe-area-inset-left, 0px)) !important;
-  }
+  
 
-  .destiny-loadout-heading .destiny-title {
-    font-size: clamp(21px, 2.6vw, 30px);
-  }
+  
 
-  .destiny-loadout-header {
-    padding-bottom: 6px;
-  }
+  
 
-  .destiny-equip-slot {
-    min-height: 80px;
-    padding: 6px 12px;
-  }
+  
 
-  .destiny-equip-slot-icon {
-    width: 112px;
-    height: 52px;
-  }
+  
 
-  .destiny-equip-slot-info strong {
-    font-size: 20px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 38px;
-    padding: 4px 10px;
-    font-size: 13px;
-  }
+  
 
-  .destiny-armory-row {
-    min-height: 66px;
-    padding: 5px 10px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 96px;
-    height: 48px;
-  }
+  
 
-  .destiny-armory-row-name {
-    font-size: 18px;
-  }
+  
 
-  .destiny-armory-row-stats > span {
-    min-width: 42px;
-    padding: 3px 4px;
-  }
+  
 
-  .destiny-armory-row-stats b {
-    font-size: 12px;
-  }
+  
 
-  .destiny-armory-row-tag {
-    width: 60px;
-    font-size: 9px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 38px;
-    min-width: 120px;
-    font-size: 14px;
-  }
+  
 
-  .destiny-loadout-confirm {
-    min-width: 164px !important;
-  }
+  
 }
 
 @media (max-height: 380px) and (min-width: 721px) {
-  .destiny-loadout-panel {
-    gap: 4px !important;
-    padding-top: calc(5px + env(safe-area-inset-top, 0px)) !important;
-    padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px)) !important;
-  }
+  
 
-  .destiny-loadout-heading .destiny-title {
-    font-size: 19px;
-  }
+  
 
-  .destiny-loadout-header {
-    padding-bottom: 3px;
-  }
+  
 
-  .destiny-section-head {
-    min-height: 15px;
-  }
+  
 
-  .destiny-section-title {
-    font-size: 10px;
-  }
+  
 
-  .destiny-equip-slot {
-    min-height: 44px;
-    padding: 3px 8px;
-  }
+  
 
-  .destiny-equip-slot-icon {
-    width: 62px;
-    height: 30px;
-  }
+  
 
-  .destiny-equip-slot-info strong {
-    font-size: 14px;
-  }
+  
 
-  .destiny-equip-slot-info em {
-    display: none;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 23px;
-    padding: 2px 6px;
-    font-size: 9px;
-  }
+  
 
-  .destiny-armory-row {
-    min-height: 46px;
-    padding: 3px 7px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 62px;
-    height: 32px;
-  }
+  
 
-  .destiny-armory-row-name {
-    font-size: 12px;
-  }
+  
 
-  .destiny-armory-row-stats > span {
-    min-width: 28px;
-    padding: 1px 2px;
-  }
+  
 
-  .destiny-armory-row-stats b {
-    font-size: 9px;
-  }
+  
 
-  .destiny-armory-row-tag {
-    width: 42px;
-    font-size: 7px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 28px;
-    min-width: 90px;
-    font-size: 11px;
-  }
+  
 
-  .destiny-loadout-confirm {
-    min-width: 124px !important;
-  }
+  
 }
 
-
 @media (min-width: 721px) and (max-width: 900px) and (max-height: 460px) {
-  .destiny-loadout-panel {
-    gap: 5px !important;
-    padding: calc(7px + env(safe-area-inset-top, 0px))
-      calc(10px + env(safe-area-inset-right, 0px))
-      calc(6px + env(safe-area-inset-bottom, 0px))
-      calc(10px + env(safe-area-inset-left, 0px)) !important;
-  }
+  
 
-  .destiny-loadout-heading .destiny-title {
-    font-size: 22px;
-  }
+  
 
-  .destiny-loadout-header {
-    padding-bottom: 4px;
-  }
+  
 
-  .destiny-section-head {
-    min-height: 17px;
-  }
+  
 
-  .destiny-section-title {
-    font-size: 11px;
-  }
+  
 
-  .destiny-equip-slot {
-    min-height: 58px;
-    padding: 4px 9px;
-    gap: 8px;
-  }
+  
 
-  .destiny-equip-slot-icon {
-    width: 82px;
-    height: 40px;
-  }
+  
 
-  .destiny-equip-slot-info strong {
-    font-size: 15px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 26px;
-    padding: 2px 7px;
-    font-size: 10px;
-  }
+  
 
-  .destiny-armory-row {
-    min-height: 50px;
-    padding: 4px 7px;
-    gap: 7px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 66px;
-    height: 34px;
-  }
+  
 
-  .destiny-armory-row-name {
-    font-size: 13px;
-  }
+  
 
-  .destiny-armory-row-stats > span {
-    min-width: 30px;
-    padding: 1px 2px;
-  }
+  
 
-  .destiny-armory-row-stats b {
-    font-size: 10px;
-  }
+  
 
-  .destiny-armory-row-tag {
-    width: 46px;
-    font-size: 8px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 32px;
-    min-width: 96px;
-    font-size: 12px;
-  }
+  
 
-  .destiny-loadout-confirm {
-    min-width: 132px !important;
-  }
+  
 }
 
 @media (min-width: 901px) and (max-height: 460px) {
-  .destiny-loadout-panel {
-    gap: 5px !important;
-    padding: calc(7px + env(safe-area-inset-top, 0px))
-      calc(16px + env(safe-area-inset-right, 0px))
-      calc(6px + env(safe-area-inset-bottom, 0px))
-      calc(16px + env(safe-area-inset-left, 0px)) !important;
-  }
+  
 
-  .destiny-loadout-heading .destiny-title {
-    font-size: 23px;
-  }
+  
 
-  .destiny-loadout-header {
-    padding-bottom: 4px;
-  }
+  
 
-  .destiny-section-head {
-    min-height: 17px;
-  }
+  
 
-  .destiny-equip-slot {
-    min-height: 62px;
-    padding: 4px 10px;
-  }
+  
 
-  .destiny-equip-slot-icon {
-    width: 86px;
-    height: 42px;
-  }
+  
 
-  .destiny-equip-slot-info strong {
-    font-size: 17px;
-  }
+  
 
-  .destiny-armory-types {
-    gap: 2px;
-    padding: 4px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 27px;
-    padding: 2px 8px;
-    font-size: 11px;
-  }
+  
 
-  .destiny-armory-list-head {
-    padding: 4px 10px;
-  }
+  
 
-  .destiny-armory-list {
-    gap: 5px;
-    padding: 5px;
-  }
+  
 
-  .destiny-armory-row {
-    min-height: 52px;
-    padding: 4px 8px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 76px;
-    height: 38px;
-  }
+  
 
-  .destiny-armory-row-name {
-    font-size: 15px;
-  }
+  
 
-  .destiny-armory-row-stats > span {
-    min-width: 36px;
-    padding: 2px 3px;
-  }
+  
 
-  .destiny-armory-row-stats b {
-    font-size: 10px;
-  }
+  
 
-  .destiny-armory-row-tag {
-    width: 52px;
-    font-size: 8px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 32px;
-    min-width: 104px;
-    font-size: 13px;
-  }
+  
 
-  .destiny-loadout-confirm {
-    min-width: 144px !important;
-  }
+  
 }
 
 @media (min-width: 721px) and (max-width: 900px) and (max-height: 460px) {
-  .destiny-armory-types {
-    gap: 1px;
-    padding: 4px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 22px;
-    padding: 1px 6px;
-    font-size: 9px;
-  }
+  
 }
 
 @media (max-height: 380px) and (min-width: 721px) {
-  .destiny-armory-types {
-    gap: 1px;
-    padding: 4px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 20px;
-    padding: 1px 5px;
-    font-size: 9px;
-  }
+  
 }
 
 @media (max-width: 720px) and (max-height: 380px) {
-  .destiny-loadout-panel {
-    gap: 4px !important;
-    padding-top: calc(5px + env(safe-area-inset-top, 0px)) !important;
-    padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px)) !important;
-  }
+  
 
-  .destiny-loadout-heading .destiny-title {
-    font-size: 19px;
-  }
+  
 
-  .destiny-loadout-header {
-    padding-bottom: 3px;
-  }
+  
 
-  .destiny-section-head {
-    min-height: 15px;
-  }
+  
 
-  .destiny-section-title {
-    font-size: 10px;
-  }
+  
 
-  .destiny-equip-slot {
-    min-height: 48px;
-    padding: 3px 7px;
-  }
+  
 
-  .destiny-equip-slot-icon {
-    width: 64px;
-    height: 32px;
-  }
+  
 
-  .destiny-equip-slot-info strong {
-    font-size: 12px;
-  }
+  
 
-  .destiny-equip-slot-info em {
-    display: none;
-  }
+  
 
-  .destiny-armory-body {
-    grid-template-columns: 132px minmax(0, 1fr);
-  }
+  
 
-  .destiny-armory-types {
-    gap: 1px;
-    padding: 3px;
-  }
+  
 
-  .destiny-armory-type {
-    min-height: 19px;
-    padding: 1px 5px;
-    font-size: 8px;
-  }
+  
 
-  .destiny-armory-list-head {
-    padding: 3px 8px;
-  }
+  
 
-  .destiny-armory-row {
-    min-height: 44px;
-    padding: 3px 6px;
-  }
+  
 
-  .destiny-armory-row-icon {
-    width: 58px;
-    height: 30px;
-  }
+  
 
-  .destiny-armory-row-name {
-    font-size: 11px;
-  }
+  
 
-  .destiny-armory-row-stats > span {
-    min-width: 26px;
-    padding: 1px 2px;
-  }
+  
 
-  .destiny-armory-row-stats b {
-    font-size: 9px;
-  }
+  
 
-  .destiny-armory-row-tag {
-    width: 40px;
-    font-size: 7px;
-  }
+  
 
-  .destiny-loadout-actions .ui-btn {
-    min-height: 27px;
-    min-width: 86px;
-    font-size: 11px;
-  }
+  
 
-  .destiny-loadout-confirm {
-    min-width: 112px !important;
-  }
+  
 }

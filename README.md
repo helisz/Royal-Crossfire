@@ -2,7 +2,7 @@
 
 *Winter does not forgive.*
 
-A single-player browser FPS built with React, TypeScript, three.js, and Vite. Two modes, three maps, five guns, three TDM classes, throwables and skills, desktop and touch controls, and a compact mobile-first interface.
+A single-player browser FPS built with React, TypeScript, three.js, and Vite. Two modes, five maps, five steampunk guns, three TDM classes, throwables and skills, desktop and touch controls, and a compact mobile-first interface. Every mode and map uses the castle knight characters and the five castle steampunk weapon models.
 
 **Live demo:** https://helisz.github.io/Royal-Crossfire/
 
@@ -54,7 +54,9 @@ The production site is deployed by `.github/workflows/deploy.yml` on pushes to `
 | Map | Mode | Size | Description |
 |---|---|---:|---|
 | Ice Arena | Team Death Match | 60×40m | A frozen rink funnels every fight around its central fountain. |
+| Shipment | Team Death Match | 40×40m | A tight shipping-container arena built around a central four-container cross. |
 | Italian Town | Team Death Match | 72×48m | A wide sunlit piazza connects the harbor quay to the castle ramps. |
+| Castle Defense | Team Death Match | 50×50m | A dry-moated stone castle links a vaulted B hall to a well courtyard and A-site ramparts. |
 | Spooky House | Zombie Survival Night | 24×18m | A dark manor hides narrow rooms, boarded windows and blind corners. |
 
 ### Team Death Match
@@ -69,36 +71,35 @@ Each TDM life uses one class. Slots 1 and 2 are the class's actual guns, slot 2 
 | Support | P-9 Sidearm | M250 Butcher | Frag Grenade ×2 | Ammo Cache (15s) |
 | Recon | P-9 Sidearm | Longshot 90 | Flashbang ×1 | Mark (20s) |
 
-Difficulty changes bot behaviour, not player health or damage. Bots are assigned a random class at spawn and again on respawn; a bot fields its class's slot-2 gun and uses that class's throwable and skill.
+Difficulty changes bot behaviour, not player health or damage. Bots are assigned a random class at spawn and again on respawn; a bot fields its class's slot-2 gun and uses that class's throwable and skill. Bots and the player use the castle knight models (blue/red) on every map; all five guns use the steampunk castle models.
 
 ### Characters
 
-- **Blue team — spec ops:** dark charcoal tactical suit and plated armor, full helmet with side antenna and headset, covered face mask with a narrow glowing blue visor, bright blue harness straps, thigh straps, knee pads and boots. No exposed skin.
-- **Red team — desert ranger:** tan rolled-sleeve shirt and trousers, dark four-pouch chest rig, spiky black hair with a red headband and tails, exposed face with earpiece, sand poncho with red geometric trim, red belt pouches and wrist wraps, light brown boots.
+- **Blue team — castle knight:** blue-and-silver plate armor with a closed helmet, blue tabard and cape, and blue team rim lighting (`armor_castle.glb` / `armor_castle_hi.glb`).
+- **Red team — castle knight:** the same knight armor recoloured to deep crimson cloth for the Red team. Used by TDM red bots and the Zombie player's first-person gauntlets.
 - **Zombies:** **Walker** in a torn grey-brown work shirt with rope belt, mismatched hollow eyes and glowing shoulder/back pustules; **Runner** — visibly thinner, red `27` tank top, exposed ribs, glowing orange veins, bandages and sneakers; **Spitter** — bloated glowing green acid throat/chest sac over a stained yellow apron, dripping acid pustules; **Butcher / Brute** — a huge 2.9m boss with red eyes, blood-stained apron, chains, cleaver, spiked bracers and back pustules, who breaks in through the front door.
 
 ### First-person arms
 
-Every mode now uses dedicated, fully articulated first-person arms instead of the old blocky procedural/exoskeleton arms:
+Every mode now uses dedicated, fully articulated castle knight first-person gauntlets:
 
-- **Blue TDM / Destiny:** spec-ops tactical gloves, blue-steel bracers and charcoal sleeves (`fp_arms_specops.glb`).
-- **Red TDM / Zombie:** desert ranger fingerless gloves, red wrist wraps and bare forearms (`fp_arms_ranger.glb`).
-- **de-castle:** articulated knight gauntlets for blue/red (`fp_arms_knight_blue/red.glb`, lazy-loaded only on the castle map).
+- **Blue TDM:** blue knight gauntlets (`fp_arms_knight_blue.glb`).
+- **Red TDM / Zombie:** red knight gauntlets (`fp_arms_knight_red.glb`). The Zombie protagonist uses the red knight.
 
 Hands have five fingers with three joints each, wrap every weapon's actual grip/fore-grip, and animate through ADS, trigger squeeze, magazine/shotgun/sniper/bolt reloads, per-shot shotgun pump and grenade pin-pull/throw. See [blender/fp_arms/README.md](./blender/fp_arms/README.md) for the full pipeline and measurements.
 
-### de-castle steampunk weapon set & firing FX
+### Castle steampunk weapon set & firing FX
 
-On **de-castle**, every player weapon swaps to a bespoke steampunk GLB built from the four design sheets (Pistol / Sniper / Shotgun / Heavy Machine Gun) plus the existing steampunk SMG:
+Every player and bot weapon in every mode (TDM and Zombie) uses the five castle steampunk GLBs built from the four design sheets (Pistol / Sniper / Shotgun / Heavy Machine Gun) plus the existing steampunk SMG:
 
 - **Steampunk Pistol:** octagonal heavy barrel, brass muzzle/bands, under-barrel plunger, exposed revolver cylinder/slide, two pressure gauges, copper pipe loop, ornate trigger guard and walnut grip-magazine cassette.
 - **Steampunk Sniper:** slotted muzzle brake, copper cooling coil, walnut fore-end, side-gauge/valve receiver, long brass-ringed scope and walnut stock with embedded gauge.
 - **Steampunk Shotgun:** twin tubes, slotted heat shield, walnut pump fore-end, side loading port, lever loop, pressure gauge and visible red 12-gauge shell during shell-by-shell reloads.
 - **Steampunk HMG:** flared muzzle, finned barrel jacket, wooden carry handle, folded bipod/support tube, brass ammo box with side belt cartridges, gauges/copper pipes and walnut stock.
 
-The four new guns are lazy-loaded only with `de-castle` (~1.8 MB total, 5.3k–9.5k tris each, one baked 1024² albedo atlas each) and replace the standard P-9 / Longshot / Rustbore / M250 first-person models; other maps, bots and Destiny/Zombie weapons are unchanged. Full pipeline, pivots, reload poses and stats: [blender/castle_weapons/README.md](./blender/castle_weapons/README.md).
+The five guns (~1.8 MB total, 5.3k–21k tris each, one baked 1024² albedo atlas each) are preloaded for every match and replace the old procedural/imported weapon models for players and bots on all maps. Full pipeline, pivots, reload poses and stats: [blender/castle_weapons/README.md](./blender/castle_weapons/README.md).
 
-**Muzzle flashes & firing FX:** firing effects were also rebuilt in `src/game/muzzleFlash.js` — additive star-flare/halo sprites, flying golden embers, drifting smoke wisps, a lingering muzzle heat glow, richer per-weapon light/intensity tuning and a warm amber **castle** palette (sniper included). The cel-shaded cone petals/ink outline, ADS behaviour and sniper scope-in flash are preserved. Preview at `/muzzle-flash-preview.html`.
+**Muzzle flashes & firing FX:** firing effects live in `src/game/muzzleFlash.js` — additive star-flare/halo sprites, flying golden embers, drifting smoke wisps, a lingering muzzle heat glow, richer per-weapon light/intensity tuning and a warm amber castle palette (sniper included). The cel-shaded cone petals/ink outline, ADS behaviour and sniper scope-in flash are preserved. Preview at `/muzzle-flash-preview.html`.
 
 ### Zombie Survival Night
 
@@ -106,11 +107,11 @@ You are the only survivor in Spooky House and have one life. Eight windows and t
 
 Two seconds after the last zombie falls, a 1.5-second fade to dark shows **WAVE X COMPLETE**, then the shop opens. Spend points on weapons, reserve ammo, and health, then start the next wave; starting it plays a 1.5-second fade back in showing **WAVE X START**. Kills and wave clears pay points; the wave-clear bonus is 50 + 25 × wave. Spitter goo collides with walls and furniture along its arc, splashes there, and cannot damage the player through cover; the splash also checks line of sight to the player.
 
-- Shop order and prices: Rustbore 12 500, Rattler SMG 800, M250 Butcher 1800.
-- Ammo refills: P-9 50, Rattler 90, Rustbore 125, Butcher 200.
+- Shop order and prices: Rustbore 12 500, Rattler SMG 800, Longshot 90 1200, M250 Butcher 1800.
+- Ammo refills: P-9 50, Rattler 90, Rustbore 125, Longshot 150, Butcher 200.
 - Health refill: +100 for 100 points.
 - Zombie difficulty scales wave size, enemy health, damage, and speed.
-- Zombie does not use TDM classes, throwables, or skills; slots 1–4 remain its four owned guns.
+- Zombie does not use TDM classes, throwables, or skills; slots 1–5 are its five owned guns (P-9 start + four shop guns).
 - Press F1 to draw bullet hitboxes, player colliders, and out-of-bounds walls.
 
 ## Classes and abilities
@@ -141,17 +142,17 @@ Both throwables use a three-second fuse, ballistic flight with floor/wall bounce
 | Rustbore 12 | Shotgun | 6 | 24 / 48 |
 | M250 Butcher | Light machine gun | 80 | 160 / 320 |
 
-TDM class loadouts are listed above; the TDM shotgun fires eight pellets per trigger. Zombie Survival starts with the P-9 and unlocks the other weapons in the shop.
+TDM class loadouts are listed above; the TDM shotgun fires eight pellets per trigger. Zombie Survival starts with the P-9 and unlocks the other four weapons in the shop. All five weapons use the castle steampunk GLB models in every mode and map; the old procedural/cartoon and Destiny weapon models have been removed.
 
-All five weapons now use cartoon wasteland models built from Three.js primitives with toon materials, black ink outlines and `CanvasTexture` decals; the shared kit is `src/game/cartoonGunKit.ts`.
+The five first-person/bot weapon models are `pistol_castle.glb`, `smg_castle.glb`, `sniper_castle.glb`, `shotgun_castle.glb` and `lmg_castle.glb`, loaded by `src/game/weaponGlbModels.ts` and built by `src/game/weaponModels.ts`. Reload parts: `pistol_slide`/`pistol_magazine`, `smg_magazine`, `sniper_magazine`/`sniper_bolt`, `shotgun_pump`/`shotgun_shell`, `lmg_magazine`/`lmg_bolt`.
 
-- **P-9 pistol:** dark serrated slide with front/rear iron sights, orange front rail with hazard stripes and picatinny teeth, orange-to-cyan slide energy cell, khaki frame with warning/tally marks, bandage-wrapped grip with lanyard ring and key charm, and an extended dark magazine.
-- **Rattler SMG:** orange handguard with hazard stripes and a ribbed vent block, angled bandaged foregrip, exposed toothed Picatinny rail with low-profile rear iron sights and a front sight ring, orange-to-cyan side cell, `PEW PEW` receiver, curved taped magazine with tally marks, bandage-wrapped grip, and a triangular skeleton stock. During a reload it cants to the right.
-- **Rustbore 12 shotgun:** twin-tube barrel and under-barrel tube, slotted muzzle brake, orange ribbed pump with hazard stripes, exposed top rail with low-profile iron sights, skull-marked khaki receiver, four-shell side saddle, bandaged grip and khaki cut-out stock.
-- **Longshot 90 sniper:** fluted heavy barrel with a boxy brake, orange handguard with hazard stripes and an angled foregrip, large khaki scope with a glowing cyan objective, side energy cell, warning marks, wide taped magazine with tally marks, and a bandaged thumbhole stock with a skull mark.
-- **M250 Butcher HMG:** long perforated barrel shroud (dark plus orange sections), box brake, hazard-striped handguard, exposed brass belt feeding a hanging khaki ammo box, energy cell, `05` markings and wiring, iron sights, bandaged grip and heavy taped stock.
+- **Steampunk Pistol:** octagonal heavy barrel, brass muzzle/bands, under-barrel plunger, exposed revolver cylinder/slide, pressure gauges, copper pipe loop, ornate trigger guard and walnut grip-magazine cassette.
+- **Steampunk SMG:** steampunk drum-mag SMG with a compact receiver, iron sights and a vertical foregrip.
+- **Steampunk Shotgun:** twin tubes, slotted heat shield, walnut pump fore-end, side loading port, lever loop, pressure gauge and a visible red 12-gauge shell during shell-by-shell reloads.
+- **Steampunk Sniper:** slotted muzzle brake, copper cooling coil, walnut fore-end, side-gauge/valve receiver, long brass-ringed scope and walnut stock with embedded gauge.
+- **Steampunk HMG:** flared muzzle, finned barrel jacket, wooden carry handle, folded bipod/support tube, brass ammo box with side belt cartridges, gauges/copper pipes and walnut stock.
 
-Each gun returns separate muzzle and reload parts (`slide`/`magazine`, `pump`, `bolt`/`magazine`, or `ammoBox`/`chargingHandle`) so the first-person recoil, reload and bot muzzle anchors work with the existing game logic. The pistol, SMG, shotgun and sniper cant outward to the right when reloading; the HMG stays level with no side cant and only lifts its barrel 30°, with the box magazine sliding straight down and back up from below.
+Each castle GLB exposes separate muzzle and reload parts (`pistol_slide`/`pistol_magazine`, `smg_magazine`, `sniper_magazine`/`sniper_bolt`, `shotgun_pump`/`shotgun_shell`, `lmg_magazine`/`lmg_bolt`) so first-person recoil, reloads and bot muzzle anchors work with the existing game logic. The pistol, SMG, shotgun and sniper cant outward to the right when reloading; the HMG stays level with no side cant and only lifts its barrel 30°, with the box magazine sliding straight down and back up from below.
 
 Reserve ammo is counted as exact bullets. Zombie Survival doubles reserve capacity compared with the table's TDM values; magazine sizes are unchanged. The HUD and shop display `magazine / reserve` counts.
 
@@ -184,6 +185,7 @@ Pistol, shotgun and HMG aim down iron sights and pull the gun in toward the body
 | `G` | TDM: throw the class throwable; Zombie: unbound |
 | `4` | TDM: use the class skill; Zombie: switch to slot 4 |
 | `3` | Zombie: switch to slot 3 |
+| `5` | Zombie: switch to slot 5 |
 | Wheel | Cycle the current guns |
 | `R` | Reload |
 | `B` | Open the class picker (TDM, pauses the match) |
@@ -271,24 +273,21 @@ src/
   game/
     Game.ts                  match loop, countdown, classes, throwables, flash, skills, marks, combat, ammo
     bot.ts                   bot state machine, classes, delayed class actions, blind state, navigation, firing
-    characterModel.ts        toon blue spec-ops / red desert-ranger bot rigs with held weapons, walk and death animation
-    zombieCharacterKit.ts    shared toon, outline, face-texture and decal helpers for the zombie rigs
+    characterModel.ts        castle knight bot rigs (blue/red) with held steampunk weapons, walk and death animation
+    exigentCharacter.ts      castle knight armor loader (armor_castle*.glb), team recolour and pose retargeting
+    weaponGlbModels.ts       preloads the five castle steampunk weapon GLBs, anchors and muzzle metadata
+    weaponModels.ts          builds first-person/bot castle weapon groups with named reload parts
+    realisticKit.ts          shared PBR helper kit used by the realistic zombie rigs
     zombieModels.ts          toon Walker, Runner, Spitter and Butcher/Brute rigs with attack, throw, slam, vault and death animation
-    cartoonGunKit.ts         shared toon materials, canvas decals, outline/decal helpers for the cartoon weapons
-    pistolModel.ts           reusable cartoon pistol: serrated slide, hazard rail, energy cell, bandage grip, extended mag
     ads.ts                   per-weapon ADS raise times plus the HMG raise-accuracy penalty helpers
     autoFirePrefs.ts         per-mode auto-fire localStorage helpers (TDM vs Zombie)
-    smgModel.ts              reusable cartoon SMG: exposed rail + iron sights, orange handguard, energy cell, decals, reload parts
-    shotgunModel.ts          reusable cartoon shotgun: twin tubes, orange pump, iron sights, shell saddle, khaki stock
-    sniperModel.ts           reusable cartoon sniper: long barrel, orange handguard, khaki scope, box mag, thumbhole stock
-    hmgModel.ts              reusable cartoon HMG: perforated shroud, iron sights, ammo box/belt, 05 decals, heavy stock
     classes.ts               TDM classes, loadouts, throwables, skill and blast constants/helpers
     config.ts                weapons, maps, difficulty, settings, reserve helpers
     zombieData.ts            waves, enemy stats, shop prices, Zombie difficulty
     zombieGoo.ts             spitter goo arc, wall collision, and splash line-of-sight helpers
     zombieMode.ts            waves, enemy AI, doors, projectiles, scoring
     store.ts                 external snapshot and event store
-    world/                   arena, Spooky House, collision geometry
+    world/                   Ice Arena, Shipment, Italian Town, Castle Defense, Spooky House, collision geometry
     __tests__/               Vitest logic tests
   ui/                        MainMenu, ClassMenu, DeployIntro, Hud, FlashOverlay, TdmTouchLayer,
                              PauseMenu, ResultsScreen, ZombieShop, TouchControls, SettingsFields, HowToPlay,
@@ -302,15 +301,15 @@ capacitor/                   Capacitor Android shell, brand assets, build script
 ## Verification
 
 - `npm run typecheck` passes.
-- `npm test` runs 55 logic tests across navigation, physics, configuration, TDM class/ability helpers, per-mode auto-fire storage, ADS raise timing/spread, Zombie data, spitter goo wall/LOS collision, and Ice Arena collision geometry.
+- `npm test` runs logic tests across navigation, physics, configuration, TDM class/ability helpers, per-mode auto-fire storage, ADS raise timing/spread, Zombie data, spitter goo wall/LOS collision, castle map geometry, and Ice Arena collision geometry.
 - `npm run build` succeeds with the relative Vite base.
-- Headless Chromium checks cover the pre-countdown and in-game class menus, Desktop/Mobile HUDs, 320×568, 568×320, 844×390, and 1280×800 layouts, G throwable and 4 skill keys (old 3 no longer throws), mobile SWAP/skill/throw buttons (SWAP measured beside the ammo pill with no overlaps), minimap enemy hiding/reveal, through-wall red dots, all five cartoon weapons in first-person hip/ADS/reload views (ADS tops measured on the crosshair line except the SMG's side hold, outward reload cant, HMG 30° barrel-up / vertical box-mag reload, and hand grab points matched to the rotating magazine/pump), the HMG 0.7s raise and lower with ~3× spread while raising and wider hip spread, skill callouts (+75 HP / AMMO REFILLED / ENEMIES MARKED with smaller skill names), per-mode auto-fire memory across mode switches and reloads, the 2s last-kill delay then 1.5s WAVE COMPLETE/WAVE START curtains and delayed shop, the new shop order/prices, the results MAP SELECT flow and right-aligned action row, the redesigned blue spec-ops and red desert-ranger bots plus all four new zombie rigs (preview height metrics: humans 1.90/1.93, Walker 1.93, Runner 1.86, Spitter 1.93, Butcher 2.93; in-game TDM and Spooky House captures), per-respawn bot class rerolls and delayed bot class actions, and Zombie regression.
+- Headless Chromium checks cover the class menus, Desktop/Mobile HUDs, G throwable and 4 skill keys, mobile SWAP/skill/throw buttons, minimap enemy hiding/reveal, through-wall red dots, castle weapon first-person hip/ADS/reload views, the HMG raise/spread penalty, skill callouts, per-mode auto-fire memory, Zombie wave/shop transitions, the five-weapon Zombie shop, castle knight bots and first-person gauntlets on every map, and all four zombie rigs.
 
 ## Known limits
 
 - Single-player only: no online multiplayer, matchmaking, accounts, or backend.
-- Two TDM maps and one Zombie Survival map; no bomb mode, melee, vehicles, killcam, or spectator mode.
-- TDM classes, throwables, and skills do not apply in Zombie Survival; its shop and four-gun loadout are unchanged.
+- Four TDM maps and one Zombie Survival map; no Destiny mode, bomb mode, melee, vehicles, killcam, or spectator mode.
+- TDM classes, throwables, and skills do not apply in Zombie Survival; its shop sells four of the five shared castle guns (P-9 is the starting weapon).
 - Bots use their class's slot-2 gun and do not switch to the slot-1 gun during a life. They pick one random delayed throwable or skill action per life; they do not use class abilities in Zombie Survival.
 - Touch testing targets Chromium-based mobile browsers. Safari and Firefox are not part of the acceptance baseline; the fullscreen button hides when the Fullscreen API is unavailable.
 - The desktop TDM kill feed and minimap are not shown on touch. The kill feed is also hidden in Zombie Survival. Mobile has no minimap; Recon red dots still render.

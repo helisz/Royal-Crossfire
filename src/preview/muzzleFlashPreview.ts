@@ -106,7 +106,7 @@ function triggerScopeGlow(color: string, duration: number): void {
 
 const muzzleLocal = new THREE.Vector3();
 for (const w of ['pistol', 'smg', 'shotgun', 'hmg', 'sniper'] as PreviewWeapon[]) {
-  const group = buildGunModel(TO_GAME_ID[w], { firstPerson: true, team: 'blue' });
+  const group = buildGunModel(TO_GAME_ID[w], { firstPerson: true });
   group.scale.setScalar(SCALE[w]);
   group.visible = false;
 

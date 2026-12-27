@@ -114,27 +114,6 @@ kbd,
 }
 
 .hud-label,
-.eyebrow,
-.panel-kicker,
-.ui-column-title,
-.ui-form-label,
-.ui-class-kicker,
-.ui-class-tagline,
-.settings-note,
-.match-rule,
-.score-team,
-.weapon-name,
-.ammo-reserve,
-.vitals-label,
-.ui-shop-label,
-.destiny-eyebrow {
-  font-family: var(--body);
-  font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-}
-
-.hud-label,
 .panel-kicker,
 .ui-column-title {
   color: var(--cyan);
@@ -146,42 +125,6 @@ kbd,
 .ui-layer *::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-}
-
-.ui-layer button,
-.ui-layer .ui-panel,
-.ui-layer .ui-modal,
-.ui-layer .ui-card,
-.ui-layer .setting-row,
-.ui-layer input,
-.ui-layer .toggle,
-.ui-layer .toggle-knob,
-.ui-layer .ui-mode-card,
-.ui-layer .ui-map,
-.ui-layer .ui-class-card,
-.ui-layer .destiny-card,
-.ui-layer .destiny-weapon-card,
-.ui-layer .ui-stat,
-.ui-layer .ui-stat-pill,
-.ui-layer .ui-mvp,
-.ui-layer .ui-hero,
-.ui-layer .feed-item,
-.ui-layer .scoreboard-card,
-.ui-layer .zombie-wave-pill,
-.ui-layer .zombie-boss-panel,
-.ui-layer .hud-banner,
-.ui-layer .hud-health,
-.ui-layer .hud-weapon,
-.ui-layer .respawn-card,
-.ui-layer .death-card,
-.ui-layer .ui-modal-head,
-.ui-layer .ui-modal-body,
-.ui-layer .ui-shop-section,
-.ui-layer .ui-weapon-row,
-.ui-layer .ui-ammo-row {
-  border-radius: 0 !important;
-  text-shadow: none !important;
-  box-shadow: none !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -546,11 +489,6 @@ kbd,
   margin: 0;
 }
 
-.ui-destiny-results > .ui-cta {
-  align-self: flex-end;
-  margin: 18px 0 0 auto !important;
-}
-
 @media (max-height: 440px) and (orientation: landscape) {
   .ui-cta,
   .ui-class-actions .ui-cta,
@@ -765,16 +703,6 @@ kbd,
   padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
-.ui-overlay--pause,
-.ui-overlay--shop,
-.ui-overlay--results,
-.destiny-upgrade-overlay,
-.destiny-weapon-overlay,
-.ui-class-overlay {
-  background:
-    linear-gradient(180deg, rgba(10, 12, 15, 0.36), rgba(10, 12, 15, 0.08) 48%, rgba(10, 12, 15, 0.52)) !important;
-}
-
 .ui-panel,
 .ui-modal {
   min-height: 0;
@@ -829,117 +757,8 @@ kbd,
   background: transparent !important;
 }
 
-.ui-panel-title,
-.ui-class-title,
-.ui-result-title,
-.destiny-title,
-.ui-shop-wave {
-  color: var(--text);
-  font-family: var(--display);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.ui-result-title::before,
-.ui-class-title::before,
-.destiny-title::before {
-  content: '// ';
-  color: var(--acid);
-}
-
-.ui-class-kicker,
-.destiny-eyebrow,
-.ui-result-line,
-.ui-class-sub,
-.ui-result-sub,
-.destiny-sub {
-  font-family: var(--body);
-  color: var(--cyan);
-}
-
-.ui-mode-card,
-.ui-map,
-.ui-class-card,
-.destiny-card,
-.destiny-weapon-card {
-  border: 1px solid rgba(190, 205, 218, 0.22) !important;
-  border-radius: 0 !important;
-  background: #12161b !important;
-  box-shadow: none !important;
-  color: var(--text);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
-}
-
-.ui-mode-card:hover,
-.ui-map:hover,
-.ui-class-card:hover,
-.destiny-card:hover,
-.destiny-weapon-card:hover {
-  border-color: var(--cyan) !important;
-  background: #171d23 !important;
-  transform: none;
-}
-
-.ui-mode-card.is-current,
-.ui-map.is-selected,
-.ui-class-card.is-selected,
-.destiny-card:hover,
-.destiny-weapon-card:hover {
-  border-color: var(--acid) !important;
-  background:
-    repeating-linear-gradient(135deg, rgba(226, 255, 0, 0.045) 0 10px, transparent 10px 20px),
-    #151a1f !important;
-  box-shadow: inset 4px 0 0 var(--acid) !important;
-}
-
-.ui-mode-icon,
-.ui-class-emblem,
-.destiny-card-rune,
-.destiny-weapon-icon {
-  color: var(--acid) !important;
-}
-
 .ui-mode-card--zombie .ui-mode-icon {
   color: var(--magenta) !important;
-}
-
-.ui-mode-card--destiny .ui-mode-icon {
-  color: var(--cyan) !important;
-}
-
-.ui-mode-title,
-.ui-map-title,
-.ui-class-name,
-.destiny-card-name,
-.destiny-weapon-name {
-  font-family: var(--display);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.ui-map-line,
-.ui-class-blurb,
-.destiny-card-desc,
-.destiny-weapon-desc,
-.settings-note {
-  font-family: var(--body);
-  color: var(--muted);
-  letter-spacing: 0;
-}
-
-.ui-map-size,
-.ui-class-pill,
-.ui-class-key,
-.destiny-card-stack,
-.ui-team-you {
-  border: 1px solid rgba(226, 255, 0, 0.45) !important;
-  border-radius: 0 !important;
-  background: rgba(226, 255, 0, 0.1) !important;
-  color: var(--acid) !important;
-  font-family: var(--body);
-  box-shadow: none !important;
 }
 
 .ui-form-row,
@@ -1024,17 +843,6 @@ kbd,
   background: var(--acid) !important;
   color: #0a0c0f !important;
   border-color: var(--acid) !important;
-}
-
-.ui-pause-panel,
-.ui-results,
-.ui-class-panel,
-.destiny-panel,
-.ui-shop,
-.scoreboard-card,
-.ui-modal {
-  background:
-    linear-gradient(180deg, rgba(22, 26, 32, 0.98), rgba(10, 12, 15, 0.99)) !important;
 }
 
 .ui-pause-resume {
@@ -1249,21 +1057,6 @@ kbd,
 .ui-shop-wave {
   font-family: var(--display);
   color: var(--acid);
-}
-
-.destiny-card {
-  background:
-    linear-gradient(180deg, rgba(255, 42, 133, 0.08), rgba(18, 22, 27, 0.96)) !important;
-}
-
-.destiny-card:hover {
-  background:
-    linear-gradient(180deg, rgba(226, 255, 0, 0.12), rgba(18, 22, 27, 0.98)) !important;
-}
-
-.destiny-weapon-card:hover {
-  background:
-    linear-gradient(180deg, rgba(0, 240, 255, 0.1), rgba(18, 22, 27, 0.98)) !important;
 }
 
 .howto {
@@ -1907,14 +1700,6 @@ kbd,
   background: var(--cyan);
 }
 
-.ui-shop-grid,
-.destiny-card-grid,
-.destiny-weapon-grid,
-.ui-class-grid,
-.ui-mode-grid {
-  gap: 10px;
-}
-
 .ui-buy::after,
 .ui-play::after {
   content: ' //';
@@ -1973,16 +1758,6 @@ kbd,
 }
 
 /* Subtle acid indicator line on panels / menus */
-.ui-panel-title::after,
-.destiny-title::after,
-.ui-class-title::after {
-  content: '';
-  display: block;
-  width: 64px;
-  height: 3px;
-  margin-top: 6px;
-  background: var(--cyan);
-}
 
 /* Class picker keeps its action buttons pinned inside the panel while cards scroll. */
 .ui-class-overlay {
@@ -2042,9 +1817,9 @@ kbd,
 
 .ui-menu--mode .ui-mode-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-self: center;
-  width: min(780px, 100%);
+  width: min(560px, 100%);
   margin-top: clamp(24px, 7vh, 58px);
 }
 
@@ -2052,22 +1827,6 @@ kbd,
    Chamfer stroke overlays (clip-path cuts away the native border, so add the
    diagonal cut strokes explicitly with layered corner gradients)
    -------------------------------------------------------------------------- */
-
-.ui-icon-btn,
-.ui-btn,
-.ui-play,
-.ui-buy,
-.ui-mode-card,
-.ui-map,
-.ui-class-card,
-.destiny-card,
-.destiny-weapon-card,
-.scoreboard-card,
-.scoreboard-pill,
-.respawn-card,
-.death-card {
-  position: relative;
-}
 
 .touch-btn:not(.touch-btn--swap),
 .tdm-dock-btn {
@@ -2092,11 +1851,7 @@ kbd,
 .ui-buy { --cut: 8px; --chamfer-line: rgba(190, 205, 218, 0.6); }
 .ui-btn--primary,
 .ui-cta { --cut: 12px; --chamfer-line: rgba(10, 12, 15, 0.88); }
-.ui-mode-card,
-.ui-map,
-.ui-class-card,
-.destiny-card,
-.destiny-weapon-card { --cut: 10px; --chamfer-line: rgba(190, 205, 218, 0.6); }
+
 .scoreboard-card { --cut: 14px; --chamfer-line: rgba(0, 240, 255, 0.58); }
 .scoreboard-pill { --cut: 10px; --chamfer-line: rgba(0, 240, 255, 0.58); }
 .hud-health { --cut: 10px; --chamfer-line: rgba(0, 240, 255, 0.58); }
@@ -2113,66 +1868,13 @@ kbd,
 .ui-btn:hover,
 .ui-play:hover,
 .ui-buy:hover:not(:disabled) { --chamfer-line: var(--cyan); }
-.ui-mode-card:hover,
-.ui-map:hover,
-.ui-class-card:hover,
-.destiny-card:hover,
-.destiny-weapon-card:hover { --chamfer-line: var(--cyan); }
+
 .ui-mode-card.is-current,
 .ui-map.is-selected,
 .ui-class-card.is-selected { --chamfer-line: var(--acid); }
 .touch-btn--fire,
 .touch-btn.is-active { --chamfer-line: var(--acid); }
 .touch-btn--aim { --chamfer-line: var(--magenta); }
-
-.ui-panel::after,
-.ui-modal::after,
-.ui-options-column > .ui-options::after,
-.ui-icon-btn::after,
-.ui-btn::after,
-.ui-cta::after,
-.ui-mode-card::after,
-.ui-map::before,
-.ui-class-card::after,
-.destiny-card::after,
-.destiny-weapon-card::after,
-.scoreboard-card::after,
-.scoreboard-pill::after,
-.hud-health::after,
-.hud-weapon::after,
-.hud-banner::after,
-.respawn-card::after,
-.death-card::after,
-.touch-btn::after,
-.touch-pause::after,
-.touch-fullscreen::after,
-.tdm-dock-btn::after,
-.tdm-class-btn::after,
-.ui-play::before,
-.ui-buy::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    linear-gradient(
-        135deg,
-        transparent calc(50% - 0.55px),
-        var(--chamfer-line, rgba(190, 205, 218, 0.58)) calc(50% - 0.55px),
-        var(--chamfer-line, rgba(190, 205, 218, 0.58)) calc(50% + 0.55px),
-        transparent calc(50% + 0.55px)
-      )
-      top right / var(--cut, 12px) var(--cut, 12px) no-repeat,
-    linear-gradient(
-        135deg,
-        transparent calc(50% - 0.55px),
-        var(--chamfer-line, rgba(190, 205, 218, 0.58)) calc(50% - 0.55px),
-        var(--chamfer-line, rgba(190, 205, 218, 0.58)) calc(50% + 0.55px),
-        transparent calc(50% + 0.55px)
-      )
-      bottom left / var(--cut, 12px) var(--cut, 12px) no-repeat;
-}
 
 .ui-map.is-selected::after {
   z-index: 3;
@@ -3836,204 +3538,9 @@ kbd,
   filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.26));
 }
 
-.destiny-boss-shield-track {
-  height: 4px;
-  margin-top: 3px;
-  background: rgba(0, 240, 255, 0.14);
-}
-
-.destiny-boss-shield-track span {
-  background: linear-gradient(90deg, #00f0ff, #9af8ff) !important;
-}
-
-.destiny-boss-panel.is-enraged .zombie-boss-track span {
-  background: linear-gradient(90deg, #ff2a85, #a45cff) !important;
-  animation: destinyBossEnrage 0.6s linear infinite alternate;
-}
-
-@keyframes destinyBossEnrage {
-  from {
-    opacity: 0.72;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* --- Destiny armory loadout selector (Marathon dark UI) ------------------- */
-.ui-layer .destiny-loadout-slot,
-.ui-layer .ui-pause-loadout {
-  border-radius: 0 !important;
-  background: #12161b !important;
-  border-color: rgba(190, 205, 218, 0.22) !important;
-}
-
-.ui-layer .destiny-loadout-slot.is-filled {
-  border-color: var(--cyan) !important;
-  background: linear-gradient(90deg, rgba(0, 240, 255, 0.1), #12161b) !important;
-}
-
-.ui-layer .destiny-type-tab {
-  border-radius: 0 !important;
-  background: #12161b !important;
-  color: var(--muted);
-  font-family: var(--display);
-}
-
-.ui-layer .destiny-type-tab.is-active {
-  border-color: var(--acid) !important;
-  background: #171d23 !important;
-  color: var(--acid);
-}
-
-.ui-layer .destiny-type-tab em {
-  color: var(--cyan);
-}
-
-.ui-layer .destiny-armory-card {
-  border-radius: 0 !important;
-  background: #12161b !important;
-  border-color: rgba(190, 205, 218, 0.22) !important;
-}
-
-.ui-layer .destiny-armory-card:hover {
-  border-color: var(--cyan) !important;
-  background: #171d23 !important;
-}
-
-.ui-layer .destiny-armory-card.is-selected {
-  border-color: var(--acid) !important;
-  background:
-    repeating-linear-gradient(135deg, rgba(226, 255, 0, 0.045) 0 10px, transparent 10px 20px),
-    #151a1f !important;
-  box-shadow: inset 4px 0 0 var(--acid) !important;
-}
-
-.ui-layer .destiny-armory-silhouette {
-  background: rgba(4, 7, 11, 0.55);
-}
-
-.ui-layer .destiny-armory-card .destiny-card-name {
-  color: #fff;
-  font-family: var(--display);
-}
-
-.ui-layer .destiny-loadout-slot-info strong,
-.ui-layer .ui-pause-loadout-slot-info strong {
-  color: #fff;
-  font-family: var(--display);
-}
-
-.ui-layer .destiny-type-tab,
-.ui-layer .destiny-loadout-slot-info em {
-  font-family: var(--display);
-}
-
-/* --- Destiny compact Equipping + Armory modal ----------------------------- */
-.ui-layer .destiny-equip-slot,
-.ui-layer .destiny-armory-types,
-.ui-layer .destiny-armory-listbox {
-  border-radius: 0 !important;
-}
-
-.ui-layer .destiny-equip-slot {
-  background: #12161b !important;
-  border-color: rgba(190, 205, 218, 0.22) !important;
-}
-
-.ui-layer .destiny-equip-slot.is-filled {
-  border-color: var(--cyan) !important;
-  background: linear-gradient(90deg, rgba(0, 240, 255, 0.1), #12161b) !important;
-}
-
-.ui-layer .destiny-equip-slot-info strong,
-.ui-layer .destiny-armory-list-head strong {
-  color: #fff;
-  font-family: var(--display);
-}
-
-.ui-layer .destiny-section-title {
-  color: var(--cyan);
-  font-family: var(--display);
-}
-
-.ui-layer .destiny-armory-type {
-  border-radius: 0 !important;
-  font-family: var(--display);
-}
-
-.ui-layer .destiny-armory-type.is-active {
-  background: rgba(226, 255, 0, 0.08) !important;
-  border-color: var(--acid) !important;
-}
-
-.ui-layer .destiny-armory-row {
-  border-radius: 0 !important;
-  background: #12161b !important;
-  border-color: rgba(190, 205, 218, 0.2) !important;
-}
-
-.ui-layer .destiny-armory-row:hover {
-  border-color: var(--cyan) !important;
-  background: #171d23 !important;
-}
-
-.ui-layer .destiny-armory-row.is-selected {
-  border-color: var(--acid) !important;
-  background:
-    repeating-linear-gradient(135deg, rgba(226, 255, 0, 0.045) 0 10px, transparent 10px 20px),
-    #151a1f !important;
-  box-shadow: inset 3px 0 0 var(--acid) !important;
-}
-
-.ui-layer .destiny-armory-row-name {
-  color: #fff;
-  font-family: var(--display);
-}
-
-.ui-layer .destiny-armory-row-stats b {
-  color: var(--acid);
-}
-
 /* Full-screen loadout page overrides */
-.ui-layer .destiny-loadout-panel {
-  border: none !important;
-  border-radius: 0 !important;
-  clip-path: none !important;
-  background:
-    linear-gradient(180deg, rgba(17, 22, 29, 0.985), rgba(7, 10, 15, 0.995)) !important;
-}
-
-.ui-layer .destiny-armory-listbox {
-  background:
-    linear-gradient(180deg, rgba(6, 9, 14, 0.82), rgba(6, 9, 14, 0.9)) !important;
-}
 
 /* Restore chamfered panel / slot / row borders on the full-screen loadout UI. */
-.ui-layer .destiny-loadout-panel {
-  --cut: 22px;
-  --chamfer-line: rgba(0, 240, 255, 0.62);
-  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)) !important;
-}
-
-.ui-layer .destiny-equip-slot,
-.ui-layer .destiny-armory-types,
-.ui-layer .destiny-armory-listbox,
-.ui-layer .destiny-armory-row {
-  border-radius: 0 !important;
-}
-
-.ui-layer .destiny-equip-slot {
-  border-color: rgba(190, 205, 218, 0.3) !important;
-}
-
-.ui-layer .destiny-equip-slot.is-filled {
-  border-color: var(--cyan) !important;
-}
-
-.ui-layer .destiny-armory-row.is-selected {
-  border-color: var(--acid) !important;
-}
 
 /* --------------------------------------------------------------------------
    TDM class picker: class skill row + description as one highlighted panel
@@ -4258,9 +3765,7 @@ kbd,
     margin-left: 0;
   }
 
-  .ui-layer .ui-overlay--pause .ui-pause-loadout-slots {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  
 
   .ui-layer .ui-overlay--pause .ui-pause-main .ui-pause-actions {
     display: grid !important;
@@ -4909,11 +4414,6 @@ kbd,
   }
 }
 
-/* --------------------------------------------------------------------------
-   Pause rails (all modes: TDM / Zombie / Destiny):
-   settings on the left (~9/10), status + actions in a compact right rail (~1/10).
-   Applies from tablet/desktop widths upward; very narrow phones stay stacked.
-   -------------------------------------------------------------------------- */
 @media (min-width: 761px) {
   .ui-layer .ui-overlay--pause .ui-pause-panel {
     grid-template-columns: minmax(0, 9fr) minmax(118px, 1fr) !important;
@@ -5034,49 +4534,21 @@ kbd,
     white-space: normal;
   }
 
-  .ui-layer .ui-overlay--pause .ui-pause-main .ui-pause-loadout {
-    gap: 4px;
-    padding: 5px;
-  }
+  
 
-  .ui-layer .ui-overlay--pause .ui-pause-main .ui-pause-loadout-head {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-  }
+  
 
-  .ui-layer .ui-overlay--pause .ui-pause-main .ui-pause-loadout-btn {
-    width: 100%;
-    min-height: 30px;
-    padding: 0 4px;
-    font-size: 9px;
-    letter-spacing: 0;
-    line-height: 1.15;
-    white-space: normal;
-  }
+  
 
-  .ui-layer .ui-overlay--pause .ui-pause-main .ui-pause-loadout-slots {
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 4px;
-  }
+  
 
-  .ui-layer .ui-overlay--pause .ui-pause-main .ui-pause-loadout-slot {
-    gap: 4px;
-    padding: 3px 4px;
-  }
+  
 
-  .ui-layer .ui-overlay--pause .ui-pause-main .ui-pause-loadout-slot img {
-    width: 34px !important;
-    height: 17px !important;
-  }
+  
 
-  .ui-layer .ui-overlay--pause .ui-pause-main .ui-pause-loadout-slot-info strong {
-    font-size: 10px;
-  }
+  
 
-  .ui-layer .ui-overlay--pause .ui-pause-main .ui-pause-loadout-slot-info em {
-    font-size: 7px;
-  }
+  
 
   .ui-layer .ui-overlay--pause .ui-pause-main .ui-pause-actions {
     display: flex !important;

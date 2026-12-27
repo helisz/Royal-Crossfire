@@ -96,13 +96,14 @@ describe('Zombie Survival data', () => {
     expect(getBossHealth(5)).toBeGreaterThanOrEqual(ZOMBIE_KINDS.brute.hp);
   });
 
-  it('sells Rustbore 12 first at 500, Rattler SMG second at 800 and M250 Butcher third at 1800', () => {
-    expect(ZOMBIE_WEAPON_ORDER).toEqual(['pistol', 'shotgun', 'smg', 'lmg']);
-    expect(ZOMBIE_SHOP_WEAPON_ORDER).toEqual(['shotgun', 'smg', 'lmg']);
-    expect(ZOMBIE_SHOP.weaponPrices).toEqual({ shotgun: 500, smg: 800, lmg: 1800 });
+  it('sells Rustbore 12 at 500, Rattler SMG at 800, Longshot 90 at 1200 and M250 Butcher at 1800', () => {
+    expect(ZOMBIE_WEAPON_ORDER).toEqual(['pistol', 'shotgun', 'smg', 'sniper', 'lmg']);
+    expect(ZOMBIE_SHOP_WEAPON_ORDER).toEqual(['shotgun', 'smg', 'sniper', 'lmg']);
+    expect(ZOMBIE_SHOP.weaponPrices).toEqual({ shotgun: 500, smg: 800, sniper: 1200, lmg: 1800 });
     expect(ZOMBIE_SHOP.weaponPrices.shotgun).toBeLessThan(ZOMBIE_SHOP.weaponPrices.smg);
-    expect(ZOMBIE_SHOP.weaponPrices.smg).toBeLessThan(ZOMBIE_SHOP.weaponPrices.lmg);
-    expect(ZOMBIE_SHOP.ammoPrices).toEqual({ pistol: 50, smg: 90, shotgun: 125, lmg: 200 });
+    expect(ZOMBIE_SHOP.weaponPrices.smg).toBeLessThan(ZOMBIE_SHOP.weaponPrices.sniper);
+    expect(ZOMBIE_SHOP.weaponPrices.sniper).toBeLessThan(ZOMBIE_SHOP.weaponPrices.lmg);
+    expect(ZOMBIE_SHOP.ammoPrices).toEqual({ pistol: 50, smg: 90, shotgun: 125, sniper: 150, lmg: 200 });
     expect('health' in ZOMBIE_SHOP).toBe(false);
     for (const kind of Object.values(ZOMBIE_KINDS)) {
       expect(kind.hp).toBeGreaterThan(0);

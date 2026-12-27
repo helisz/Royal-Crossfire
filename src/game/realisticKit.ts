@@ -3,7 +3,7 @@ import { bumpEnabled, canvasTexture, mulberry32 } from './artKit';
 import { detailRadial, roundedBoxGeometry } from './geometryKit';
 
 /**
- * Shared semi-realistic PBR kit for the Destiny visual upgrade.
+ * Shared semi-realistic PBR kit for the realistic zombie models.
  * Uses procedural Canvas textures so no large external texture files are required.
  */
 

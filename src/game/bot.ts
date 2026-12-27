@@ -14,7 +14,6 @@ import {
   WEAPONS,
 } from './config';
 import { angleDelta } from './physics';
-import { DESTINY_ENEMY_AGGRESSION } from './destiny/destinyData';
 import { VitalsSystem } from '../systems/VitalsSystem';
 import { TDM_CLASSES, getClassPrimary } from './classes';
 import type {
@@ -30,7 +29,6 @@ import type {
   WeaponId,
 } from './types';
 import type { BotAnimEvent, BotRig } from './characterModel';
-import type { CharacterVariant } from './exigentCharacter';
 import { createBotRig } from './characterModel';
 
 type BotMode = 'advance' | 'investigate' | 'chase' | 'strafe' | 'hold';
@@ -55,14 +53,12 @@ export class Bot implements Combatant {
   readonly name: string;
   readonly team: Team;
   readonly isPlayer = false;
-  readonly destinyEnemy: boolean;
   weaponId: WeaponId;
   def: WeaponDef;
   classId: TdmClassId;
   throwableId: ThrowableId;
   skillId: SkillId;
   readonly lane: BotLane;
-  readonly characterVariant: CharacterVariant;
   rig: BotRig;
   readonly vitals: VitalsSystem;
   private homeX: number;
@@ -160,7 +156,6 @@ export class Bot implements Combatant {
     spawn: { x: number; z: number },
     yaw: number,
     classId: TdmClassId,
-    destinyEnemy = false,
   ) {
     this.game = game;
     this.id = id;
@@ -169,12 +164,9 @@ export class Bot implements Combatant {
     this.weaponId = weaponId;
     this.def = WEAPONS[weaponId];
     this.classId = classId;
-    this.destinyEnemy = destinyEnemy;
-    // de-castle uses the knight armor character; every other mode keeps the standard Exigent model.
-    this.characterVariant = !destinyEnemy && game.world.mapId === 'de-castle' ? 'castle' : 'exigent';
     const classDef = TDM_CLASSES[classId];
     this.throwableId = classDef.throwableId;
-    this.throwableCount = destinyEnemy ? 0 : classDef.throwableCount;
+    this.throwableCount = classDef.throwableCount;
     this.skillId = classDef.skillId;
     this.lane = lane;
     this.mag = this.def.magSize;
@@ -187,22 +179,18 @@ export class Bot implements Combatant {
     this.yaw = yaw;
     this.scanSeed = Math.random() * 10;
     this.zigzagPhase = Math.random() * Math.PI * 2;
-    this.rig = createBotRig(team, weaponId, !destinyEnemy, this.characterVariant);
+    this.rig = createBotRig(team, weaponId);
     this.bindRigEvents();
     this.rig.root.position.set(this.x, this.y, this.z);
     this.rig.root.rotation.y = this.yaw;
     game.world.scene.add(this.rig.root);
     this.nextThinkAt = game.time + 0.05 + Math.random() * 0.12;
     this.protectedUntil = game.time + SPAWN_PROTECTION_TIME;
-    if (!destinyEnemy) this.scheduleClassAction(game.time);
+    this.scheduleClassAction(game.time);
   }
 
   private bindRigEvents(): void {
     this.rig.onEvent = (event) => this.handleAnimEvent(event);
-  }
-
-  private rigHasExigentVisual(): boolean {
-    return !!this.rig.root.getObjectByProperty('isSkinnedMesh', true);
   }
 
   /** Smoothly enable/disable the holosight edge highlight on this bot. */
@@ -217,18 +205,6 @@ export class Bot implements Combatant {
   clearHoloHighlight(): void {
     this.holoHighlight = 0;
     this.rig.setHoloHighlight(0);
-  }
-
-  /** Swap a procedural fallback rig for the Exigent GLB once it finishes loading. */
-  refreshExigentVisual(): void {
-    if (this.destinyEnemy || this.rigHasExigentVisual()) return;
-    this.rig.root.parent?.remove(this.rig.root);
-    this.rig = createBotRig(this.team, this.weaponId, true, this.characterVariant);
-    this.bindRigEvents();
-    this.rig.root.position.set(this.x, this.y, this.z);
-    this.rig.root.rotation.y = this.yaw;
-    this.game.world.scene.add(this.rig.root);
-    this.rig.setHoloHighlight(this.holoHighlight);
   }
 
   private handleAnimEvent(event: BotAnimEvent): void {
@@ -255,23 +231,6 @@ export class Bot implements Combatant {
       y: this.y + 1.0,
       z: this.z,
     });
-  }
-
-  /** Destiny mode: red-side grunts have level-scaled health, no shield and no regeneration. */
-  configureDestinyHealth(maxHealth: number): void {
-    this.vitals.configure(
-      { maxHealth: Math.max(1, Math.round(maxHealth)), maxShield: 0 },
-      {
-        outOfCombatDelay: 999,
-        shieldExtraDelay: 999,
-        healthRegenPerSecond: 0,
-        shieldRegenPerSecond: 0,
-        dangerHealthRatio: 0.25,
-      },
-    );
-    this.protectedUntil = 0;
-    this.mag = this.def.magSize;
-    this.reloading = false;
   }
 
   /** Enemy bots scale with the selected match difficulty; allied bots stay balanced at Normal. */
@@ -314,7 +273,7 @@ export class Bot implements Combatant {
       const mesh = obj as THREE.Mesh;
       if (mesh.geometry && !mesh.geometry.userData?.shared) mesh.geometry.dispose();
     });
-    this.rig = createBotRig(this.team, weaponId, !this.destinyEnemy, this.characterVariant);
+    this.rig = createBotRig(this.team, weaponId);
     this.bindRigEvents();
     this.rig.root.position.set(this.x, this.y, this.z);
     this.rig.root.rotation.y = this.yaw;
@@ -333,7 +292,6 @@ export class Bot implements Combatant {
     this.applyClass(classId);
     this.vitals.resetFull();
     this.alive = true;
-    if (!this.destinyEnemy && !this.rigHasExigentVisual()) this.refreshExigentVisual();
     this.respawnAt = 0;
     this.protectedUntil = this.game.time + SPAWN_PROTECTION_TIME;
     this.throwableCount = TDM_CLASSES[this.classId].throwableCount;
@@ -454,7 +412,7 @@ export class Bot implements Combatant {
   /** Called by the game once health reaches zero. */
   die(fromDirection?: { x: number; z: number }): void {
     this.alive = false;
-    this.respawnAt = this.game.time + (this.destinyEnemy ? 2.6 : RESPAWN_TIME);
+    this.respawnAt = this.game.time + RESPAWN_TIME;
     this.targetVisible = false;
     this.burstRemaining = 0;
     this.blindUntil = 0;
@@ -603,7 +561,7 @@ export class Bot implements Combatant {
   private randomReaction(): number {
     const diff = this.difficultyDef;
     const base = diff.reactionMin + Math.random() * (diff.reactionMax - diff.reactionMin);
-    return base * (this.destinyEnemy ? DESTINY_ENEMY_AGGRESSION.reactionMult : 1);
+    return base;
   }
 
   private nextAdvanceHold(now: number): number {
@@ -927,7 +885,7 @@ export class Bot implements Combatant {
         if (now < this.burstPauseUntil) return;
         const diff = this.difficultyDef;
         const len = this.def.botBurstMin + Math.random() * (this.def.botBurstMax - this.def.botBurstMin);
-        const lenMult = diff.burstLenMult * (this.destinyEnemy ? DESTINY_ENEMY_AGGRESSION.burstLengthMult : 1);
+        const lenMult = diff.burstLenMult;
         this.burstRemaining = Math.max(1, Math.round(len * lenMult));
       }
       if (now < this.nextShotAt) return;
@@ -937,7 +895,7 @@ export class Bot implements Combatant {
       this.nextShotAt = now + interval;
       if (this.burstRemaining <= 0) {
         const diff = this.difficultyDef;
-        const pauseMult = diff.burstPauseMult * (this.destinyEnemy ? DESTINY_ENEMY_AGGRESSION.burstPauseMult : 1);
+        const pauseMult = diff.burstPauseMult;
         this.burstPauseUntil =
           now + (this.def.botPauseMin + Math.random() * (this.def.botPauseMax - this.def.botPauseMin)) * pauseMult;
       }
@@ -945,7 +903,7 @@ export class Bot implements Combatant {
       if (now < this.nextShotAt) return;
       this.fireOne(now, target);
       const diff = this.difficultyDef;
-      const pauseMult = diff.burstPauseMult * (this.destinyEnemy ? DESTINY_ENEMY_AGGRESSION.burstPauseMult : 1);
+      const pauseMult = diff.burstPauseMult;
       const pause = (this.def.botPauseMin + Math.random() * (this.def.botPauseMax - this.def.botPauseMin)) * pauseMult;
       this.nextShotAt = now + Math.max(pause, this.def.fireInterval * this.def.botFireIntervalMult);
     }
@@ -993,7 +951,7 @@ export class Bot implements Combatant {
     }
     const prevYaw = this.yaw;
 
-    if (!this.destinyEnemy && this.classActionKind && now >= this.classActionAt) {
+    if (this.classActionKind && now >= this.classActionAt) {
       if (now < this.blindUntil) {
         this.classActionAt = Math.max(this.classActionAt, this.blindUntil + 0.5);
       } else {

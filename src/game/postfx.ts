@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { MapId } from './types';
 
 /**
- * Lightweight linear-space Destiny 2-inspired color grading:
+ * Lightweight linear-space stylized color grading:
  * - Soft-knee highlight roll-off to eliminate harsh white clipping
  * - Subtle cool-shadow / warm-highlight split toning
  * - Restrained saturation and ultra-light vignette
@@ -401,7 +401,7 @@ class SelectiveBloomPass extends Pass {
 
 /**
  * Post-processing pipeline supporting WebGL2 4x MSAA, half-resolution N8AO + UnrealBloom,
- * crisp post-bloom first-person viewmodel, optional Destiny-style color grading, OutputPass
+ * crisp post-bloom first-person viewmodel, optional stylized color grading, OutputPass
  * ACES tone mapping, sRGB fallback SMAA, and lightweight CAS sharpening.
  */
 export class PostFX {

@@ -1,25 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import pistolUrl from '../assets/models/weapons/pistol.glb?url';
-import smgUrl from '../assets/models/weapons/smg.glb?url';
-import sniperUrl from '../assets/models/weapons/sniper.glb?url';
-import shotgunUrl from '../assets/models/weapons/shotgun.glb?url';
-import lmgUrl from '../assets/models/weapons/lmg.glb?url';
 import smgCastleUrl from '../assets/models/weapons/smg_castle.glb?url';
 import pistolCastleUrl from '../assets/models/weapons/pistol_castle.glb?url';
 import sniperCastleUrl from '../assets/models/weapons/sniper_castle.glb?url';
 import shotgunCastleUrl from '../assets/models/weapons/shotgun_castle.glb?url';
 import lmgCastleUrl from '../assets/models/weapons/lmg_castle.glb?url';
-import type { MapId, WeaponId } from './types';
+import type { WeaponId } from './types';
 
 export const WEAPON_GLB_IDS: WeaponId[] = ['pistol', 'smg', 'sniper', 'shotgun', 'lmg'];
-const URLS: Partial<Record<WeaponId, string>> = {
-  pistol: pistolUrl,
-  smg: smgUrl,
-  sniper: sniperUrl,
-  shotgun: shotgunUrl,
-  lmg: lmgUrl,
-};
 
 export interface WeaponGlbAnchors {
   rightHand: [number, number, number];
@@ -35,15 +23,12 @@ export interface WeaponGlbMeta {
   anchors: WeaponGlbAnchors;
 }
 
-type WeaponGlbVariant = 'base' | 'castle';
-
 interface WeaponGlbTemplate {
   scene: THREE.Group;
   meta: WeaponGlbMeta;
-  variant: WeaponGlbVariant;
 }
 
-const CASTLE_URLS: Partial<Record<WeaponId, string>> = {
+const CASTLE_URLS: Record<WeaponId, string> = {
   pistol: pistolCastleUrl,
   smg: smgCastleUrl,
   sniper: sniperCastleUrl,
@@ -53,7 +38,7 @@ const CASTLE_URLS: Partial<Record<WeaponId, string>> = {
 
 // All castle GLBs are exported in real metres with origin at mid-length (muzzle -Z, up +Y).
 // Anchors mirror the first-person grip specs in fpGrips.ts (used for reload hand paths).
-const CASTLE_ANCHORS: Partial<Record<WeaponId, WeaponGlbAnchors>> = {
+const CASTLE_ANCHORS: Record<WeaponId, WeaponGlbAnchors> = {
   smg: {
     rightHand: [0.012, -0.15, 0.19],
     rightBack: [0.21, -0.34, 0.42],
@@ -87,9 +72,7 @@ const CASTLE_ANCHORS: Partial<Record<WeaponId, WeaponGlbAnchors>> = {
 };
 
 const templates = new Map<WeaponId, WeaponGlbTemplate>();
-const castleTemplates = new Map<WeaponId, WeaponGlbTemplate>();
-const castleLoadPromises = new Map<WeaponId, Promise<void>>();
-const loadPromises = new Map<string, Promise<void>>();
+const loadPromises = new Map<WeaponId, Promise<void>>();
 const readyCallbacks = new Set<() => void>();
 
 function notifyModelsReady(): void {
@@ -99,69 +82,11 @@ function notifyModelsReady(): void {
   for (const cb of callbacks) cb();
 }
 
-// FP arm targets (gun-local canonical space) calibrated against the normalized models.
-const ANCHORS: Record<WeaponId, WeaponGlbAnchors> = {
-  pistol: {
-    // New imported pistol (split slide + magazine): hands sit on opposite sides of the taller grip
-    // so the two hand meshes no longer stack inside the same point.
-    rightHand: [0.035, -0.11, 0.2],
-    rightBack: [0.22, -0.32, 0.38],
-    leftHand: [-0.04, -0.13, 0.14],
-    leftBack: [-0.19, -0.31, 0.28],
-  },
-  smg: {
-    // Imported smg3: pistol grip aligned to z=0.24, support hand on its forward vertical grip.
-    rightHand: [0.02, -0.03, 0.24],
-    rightBack: [0.21, -0.32, 0.44],
-    leftHand: [-0.015, -0.08, -0.37],
-    leftBack: [-0.18, -0.33, 0.12],
-  },
-  sniper: {
-    // New imported sniper: grip sits near center (z ~0.04), support hand under the forward mag well.
-    rightHand: [0.02, -0.15, 0.05],
-    rightBack: [0.22, -0.3, 0.34],
-    leftHand: [-0.025, -0.18, -0.42],
-    leftBack: [-0.2, -0.3, 0.12],
-  },
-  shotgun: {
-    rightHand: [0.01, -0.1, 0.253],
-    rightBack: [0.22, -0.32, 0.473],
-    leftHand: [-0.005, 0.03, -0.357],
-    leftBack: [-0.2, -0.28, 0.243],
-  },
-  lmg: {
-    // New imported HMG: pistol grip aligned to the old z ~0.377 hold, left hand under the receiver.
-    rightHand: [0.01, -0.125, 0.377],
-    rightBack: [0.23, -0.33, 0.567],
-    leftHand: [-0.005, -0.075, -0.155],
-    leftBack: [-0.2, -0.3, 0.257],
-  },
-  // Destiny fallback anchors (not used by GLB path).
-  theLastWord: { rightHand: [0.01, -0.08, 0.12], rightBack: [0.2, -0.29, 0.32], leftHand: [-0.04, -0.07, 0.09], leftBack: [-0.17, -0.3, 0.27] },
-  hawkmoon: { rightHand: [0.01, -0.08, 0.12], rightBack: [0.2, -0.29, 0.32], leftHand: [-0.04, -0.07, 0.09], leftBack: [-0.17, -0.3, 0.27] },
-  surosRegime: { rightHand: [0.01, -0.1, 0.11], rightBack: [0.21, -0.32, 0.34], leftHand: [-0.015, -0.105, -0.385], leftBack: [-0.18, -0.33, 0.16] },
-  necrochasm: { rightHand: [0.01, -0.1, 0.11], rightBack: [0.21, -0.32, 0.34], leftHand: [-0.015, -0.105, -0.385], leftBack: [-0.18, -0.33, 0.16] },
-  iceBreaker: { rightHand: [0.01, -0.1, 0.17], rightBack: [0.22, -0.3, 0.35], leftHand: [-0.015, 0.02, -0.34], leftBack: [-0.2, -0.3, 0.1] },
-  blackSpindle: { rightHand: [0.01, -0.1, 0.17], rightBack: [0.22, -0.3, 0.35], leftHand: [-0.015, 0.02, -0.34], leftBack: [-0.2, -0.3, 0.1] },
-  fourthHorseman: { rightHand: [0.01, -0.1, 0.13], rightBack: [0.22, -0.32, 0.35], leftHand: [-0.005, 0.03, -0.48], leftBack: [-0.2, -0.28, 0.12] },
-  universalRemote: { rightHand: [0.01, -0.1, 0.13], rightBack: [0.22, -0.32, 0.35], leftHand: [-0.005, 0.03, -0.48], leftBack: [-0.2, -0.28, 0.12] },
-  thunderlord: { rightHand: [0.02, -0.11, 0.2], rightBack: [0.23, -0.33, 0.39], leftHand: [-0.005, -0.02, -0.32], leftBack: [-0.2, -0.3, 0.08] },
-  zhaloSupercell: { rightHand: [0.01, -0.1, 0.11], rightBack: [0.21, -0.32, 0.34], leftHand: [-0.015, -0.105, -0.385], leftBack: [-0.18, -0.33, 0.16] },
-};
-
-function prepareTemplate(
-  weapon: WeaponId,
-  scene: THREE.Group,
-  opts: { variant?: WeaponGlbVariant; anchors?: WeaponGlbAnchors } = {},
-): WeaponGlbTemplate {
+function prepareTemplate(weapon: WeaponId, scene: THREE.Group): WeaponGlbTemplate {
   scene.updateMatrixWorld(true);
-  const variant = opts.variant ?? 'base';
-  const isCastle = variant === 'castle';
   // The four new castle weapons bake slightly brighter albedo than the SMG atlas; tint them
   // down to sit naturally beside it under the bright castle key light.
-  const darken = isCastle
-    ? (weapon === 'smg' ? 1.0 : 0.82)
-    : weapon === 'smg' ? 1.0 : weapon === 'pistol' ? 0.8 : weapon === 'shotgun' ? 1.0 : weapon === 'sniper' ? 1.05 : 0.8;
+  const darken = weapon === 'smg' ? 1.0 : 0.82;
   scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -170,20 +95,11 @@ function prepareTemplate(
     for (const raw of mats) {
       const mat = raw as THREE.MeshStandardMaterial;
       if (!mat || !mat.isMeshStandardMaterial) continue;
-      if (isCastle) {
-        // Baked PBR atlas already contains authored patina / roughness / normal detail.
-        mat.envMapIntensity = 1.0;
-        mat.metalness = Math.min(1.0, mat.metalness ?? 1.0);
-        mat.roughness = Math.min(1.0, Math.max(0.5, mat.roughness ?? 1.0));
-        if (mat.normalMap) mat.normalScale.set(1.0, 1.0);
-      } else {
-        mat.envMapIntensity = 1.1;
-        mat.metalness = Math.min(0.9, mat.metalness ?? 0.5);
-        mat.roughness = Math.min(0.86, Math.max(0.24, mat.roughness ?? 0.5));
-        if (mat.normalMap) {
-          mat.normalScale.set(1.4, 1.4);
-        }
-      }
+      // Baked PBR atlas already contains authored patina / roughness / normal detail.
+      mat.envMapIntensity = 1.0;
+      mat.metalness = Math.min(1.0, mat.metalness ?? 1.0);
+      mat.roughness = Math.min(1.0, Math.max(0.5, mat.roughness ?? 1.0));
+      if (mat.normalMap) mat.normalScale.set(1.0, 1.0);
       // Weapon GLBs load asynchronously after initial smoothSceneTextures(), so
       // enforce crisp anisotropic filtering directly on every texture slot.
       for (const tex of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap]) {
@@ -204,10 +120,13 @@ function prepareTemplate(
     bounds,
     size,
     muzzle: new THREE.Vector3(0, bounds.min.y + size.y * 0.55, bounds.min.z),
-    anchors: opts.anchors ?? ANCHORS[weapon],
+    anchors: CASTLE_ANCHORS[weapon],
   };
   // Muzzle = centroid of the frontmost vertices (barrel tip rather than bbox corner).
-  let sumX = 0, sumY = 0, sumZ = 0, count = 0;
+  let sumX = 0;
+  let sumY = 0;
+  let sumZ = 0;
+  let count = 0;
   const frontZ = bounds.min.z + Math.max(0.01, size.z * 0.06);
   const v = new THREE.Vector3();
   scene.updateMatrixWorld(true);
@@ -220,36 +139,44 @@ function prepareTemplate(
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
       if (v.z <= frontZ) {
-        sumX += v.x; sumY += v.y; sumZ += v.z; count++;
+        sumX += v.x;
+        sumY += v.y;
+        sumZ += v.z;
+        count++;
       }
     }
   });
   if (count > 0) meta.muzzle.set(sumX / count, sumY / count, sumZ / count);
-  return { scene, meta, variant };
+  return { scene, meta };
 }
 
+/** Load the five castle (steampunk) weapon GLBs shared by every mode and map. */
 export function preloadWeaponGlbModels(): Promise<void> {
   const pending: Promise<void>[] = [];
-  const start = (key: string, url: string, target: Map<WeaponId, WeaponGlbTemplate>, id: WeaponId) => {
-    let p = loadPromises.get(key);
+  for (const id of WEAPON_GLB_IDS) {
+    if (templates.has(id)) continue;
+    let p = loadPromises.get(id);
     if (!p) {
       p = new GLTFLoader()
-        .loadAsync(url)
+        .loadAsync(CASTLE_URLS[id])
         .then((gltf) => {
-          target.set(id, prepareTemplate(id, gltf.scene as THREE.Group, { variant: 'base' }));
+          templates.set(id, prepareTemplate(id, gltf.scene as THREE.Group));
           notifyModelsReady();
         })
         .catch((err) => {
-          console.warn(`Weapon GLB failed to load (${key}); keeping fallback.`, err);
+          console.warn(`Castle weapon GLB failed to load (${id}).`, err);
+          loadPromises.delete(id);
         });
-      loadPromises.set(key, p);
+      loadPromises.set(id, p);
     }
     pending.push(p);
-  };
-  for (const id of WEAPON_GLB_IDS) {
-    if (!templates.has(id)) start(`${id}:base`, URLS[id]!, templates, id);
   }
   return Promise.all(pending).then(() => undefined);
+}
+
+/** Backwards-compatible alias used by loading code. */
+export function preloadCastleWeaponModels(): Promise<void> {
+  return preloadWeaponGlbModels();
 }
 
 export function areWeaponGlbModelsReady(): boolean {
@@ -264,72 +191,32 @@ export function onWeaponGlbModelsReady(cb: () => void): void {
   readyCallbacks.add(cb);
 }
 
-/**
- * Lazy-load the de-castle steampunk weapon variants (SMG + pistol/sniper/shotgun/LMG).
- * Only loaded when the de-castle map is prepared so all other maps keep the original assets.
- */
-export function preloadCastleWeaponModels(): Promise<void> {
-  const pending: Promise<void>[] = [];
-  for (const id of WEAPON_GLB_IDS) {
-    if (castleTemplates.has(id)) continue;
-    const url = CASTLE_URLS[id];
-    if (!url) continue;
-    let p = castleLoadPromises.get(id);
-    if (!p) {
-      p = new GLTFLoader()
-        .loadAsync(url)
-        .then((gltf) => {
-          castleTemplates.set(id, prepareTemplate(id, gltf.scene as THREE.Group, {
-            variant: 'castle',
-            anchors: CASTLE_ANCHORS[id] ?? ANCHORS[id],
-          }));
-          notifyModelsReady();
-        })
-        .catch((err) => {
-          console.warn(`Castle ${id} GLB failed to load; keeping standard ${id}.`, err);
-          castleLoadPromises.delete(id);
-        });
-      castleLoadPromises.set(id, p);
-    }
-    pending.push(p);
-  }
-  return Promise.all(pending).then(() => undefined);
-}
-
-/** Backwards-compatible single-weapon preload (returns once the SMG variant is ready). */
-export function preloadCastleSmgModel(): Promise<void> {
-  return preloadCastleWeaponModels().then(() => undefined);
-}
-
 export function isCastleWeaponModelReady(weapon?: WeaponId): boolean {
-  if (weapon) return castleTemplates.has(weapon);
-  return WEAPON_GLB_IDS.every((id) => castleTemplates.has(id));
+  if (weapon) return templates.has(weapon);
+  return areWeaponGlbModelsReady();
 }
 
 export function isCastleSmgModelReady(): boolean {
-  return castleTemplates.has('smg');
+  return templates.has('smg');
 }
 
-/** Compile the shared weapon GLB materials during loading. */
+/** Compile the shared castle weapon materials during loading. */
 export async function warmupWeaponGlbModels(
   renderer: THREE.WebGLRenderer,
   camera: THREE.Camera,
 ): Promise<void> {
-  const scenes: THREE.Group[] = [];
-  for (const tpl of templates.values()) scenes.push(tpl.scene);
-  for (const tpl of castleTemplates.values()) scenes.push(tpl.scene);
-  for (const scene of scenes) {
+  for (const tpl of templates.values()) {
     try {
-      await renderer.compileAsync(scene, camera);
+      await renderer.compileAsync(tpl.scene, camera);
     } catch {
       try {
-        renderer.compile(scene, camera);
+        renderer.compile(tpl.scene, camera);
       } catch {
         // Best-effort; material compiles lazily on first render.
       }
     }
     const seen = new Set<THREE.Texture>();
-    scene.traverse((obj) => {
+    tpl.scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (!mesh.material) return;
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -349,13 +236,11 @@ export function getWeaponGlbMeta(weapon: WeaponId): WeaponGlbMeta | null {
   return templates.get(weapon)?.meta ?? null;
 }
 
-/** Clone one preloaded normalized weapon model (shares geometry/textures with the template). */
+/** Clone one preloaded castle weapon model (shares geometry/textures with the template). */
 export function createWeaponGlbModel(
   weapon: WeaponId,
-  mapId?: MapId,
-): { scene: THREE.Group; meta: WeaponGlbMeta; variant: WeaponGlbVariant } | null {
-  const castle = mapId === 'de-castle' ? castleTemplates.get(weapon) : undefined;
-  const tpl = castle ?? templates.get(weapon);
+): { scene: THREE.Group; meta: WeaponGlbMeta } | null {
+  const tpl = templates.get(weapon);
   if (!tpl) return null;
-  return { scene: tpl.scene.clone(true) as THREE.Group, meta: tpl.meta, variant: tpl.variant };
+  return { scene: tpl.scene.clone(true) as THREE.Group, meta: tpl.meta };
 }

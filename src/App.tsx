@@ -10,9 +10,9 @@ import {
 import { DEFAULT_PREFERENCES, GAME_TITLE, MAPS, sanitizeConfig, sanitizePreferences, sanitizeSettings } from './game/config';
 import { DEFAULT_TDM_CLASS } from './game/classes';
 import { Game } from './game/Game';
-import { preloadExigentCharacter } from './game/exigentCharacter';
-import { preloadHawkmoonModel } from './game/hawkmoonModel';
-import { preloadWeaponGlbModels } from './game/weaponGlbModels';
+import { preloadCastleCharacter } from './game/exigentCharacter';
+import { preloadCastleWeaponModels } from './game/weaponGlbModels';
+import { preloadCastleFpArms } from './game/fpArms';
 import { audioEngine } from './game/audio';
 import { GameStore } from './game/store';
 import type { AppPreferences, GameSettings, MatchConfig, TdmClassId, WeaponId, ZombieStage } from './game/types';
@@ -30,9 +30,6 @@ import {
 } from './game/touchLayout';
 import { ClassMenu } from './ui/ClassMenu';
 import { DeployIntro } from './ui/DeployIntro';
-import { DestinyResultsScreen } from './ui/DestinyResultsScreen';
-import { DestinyUpgradeCards } from './ui/DestinyUpgradeCards';
-import { DestinyWeaponSelect } from './ui/DestinyWeaponSelect';
 import { FlashOverlay } from './ui/FlashOverlay';
 import { Hud } from './ui/Hud';
 import { MainMenu } from './ui/MainMenu';
@@ -192,9 +189,9 @@ export default function App() {
   const ensureAssets = useCallback(() => {
     if (!assetsPromiseRef.current) {
       const waiters: Promise<unknown>[] = [
-        preloadWeaponGlbModels(),
-        new Promise<void>((resolve) => preloadExigentCharacter(() => resolve())),
-        new Promise<void>((resolve) => preloadHawkmoonModel(() => resolve())),
+        preloadCastleWeaponModels(),
+        preloadCastleFpArms(),
+        preloadCastleCharacter(false),
       ];
       // Never hang match launch indefinitely if an optional asset fails on the network.
       assetsPromiseRef.current = Promise.race([
@@ -216,20 +213,10 @@ export default function App() {
   // 1.5s wave curtain: complete fades to dark before the shop, start fades back in.
   const [waveCurtain, setWaveCurtain] = useState<WaveCurtainState | null>(null);
   const [shopReady, setShopReady] = useState(false);
-  const [pauseLoadoutOpen, setPauseLoadoutOpen] = useState(false);
   const prevZombieRef = useRef<{ stage?: ZombieStage; wave: number }>({ wave: 0 });
 
   const phase = snapshot.phase;
-  useEffect(() => {
-    if (phase !== 'paused') setPauseLoadoutOpen(false);
-  }, [phase]);
   const isZombie = snapshot.mapId === 'spooky-house' || !!snapshot.zombie || !!snapshot.zombieResult;
-  const isDestiny =
-    snapshot.mapId === 'destiny-arena' || !!snapshot.destiny || !!snapshot.destinyResult;
-  const pveMode = isZombie || isDestiny;
-  const destinyOverlayOpen =
-    !!snapshot.destiny &&
-    (snapshot.destiny.stage === 'weaponSelect' || snapshot.destiny.stage === 'levelClear');
   const zombieIntermission = isZombie && snapshot.zombie?.stage === 'intermission';
   const zombieShopOpen = phase === 'playing' && zombieIntermission && shopReady;
   const countdownIntro = phase === 'playing' && snapshot.countdown > 0;
@@ -292,9 +279,6 @@ export default function App() {
       if (button.disabled) return;
       const aria = (button.getAttribute('aria-label') ?? '').toLowerCase();
       if (button.classList.contains('ui-buy')) return; // explicit success/error sound in handlers
-      if (button.classList.contains('destiny-weapon-card') || button.classList.contains('destiny-card')) {
-        return; // explicit confirm sound in Destiny handlers
-      }
       if (button.classList.contains('toggle')) audioEngine.uiToggle();
       else if (button.classList.contains('settings-tab')) audioEngine.uiTab();
       else if (button.classList.contains('ui-class-card') || button.classList.contains('class-select-tab')) audioEngine.uiSelect();
@@ -456,7 +440,7 @@ export default function App() {
       const name = meta?.name ?? config.mapId;
       // Desktop TDM / Zombie starts need pointer lock inside a real click gesture,
       // so build the map behind the curtain and let the player click ENTER.
-      const needsGesture = !touchMode && config.mapId !== 'destiny-arena';
+      const needsGesture = !touchMode;
       setMapLoading({ name, ready: false, stage: 'building' });
       if (needsGesture) pendingMatchRef.current = { config, reason };
       requestAnimationFrame(() => {
@@ -525,7 +509,6 @@ export default function App() {
   }, [launchMatch, openPreClassMenu, preferences.config]);
 
   const handleResume = useCallback(() => {
-    setPauseLoadoutOpen(false);
     gameRef.current?.requestResume();
   }, []);
 
@@ -534,7 +517,6 @@ export default function App() {
   }, []);
 
   const handleRestart = useCallback(() => {
-    setPauseLoadoutOpen(false);
     if (isTdmMap(preferences.config.mapId)) {
       openPreClassMenu('restart');
       return;
@@ -543,7 +525,6 @@ export default function App() {
   }, [launchMatch, openPreClassMenu, preferences.config]);
 
   const handleQuit = useCallback(() => {
-    setPauseLoadoutOpen(false);
     setMenuLandingView('home');
     gameRef.current?.quitToMenu();
   }, []);
@@ -567,7 +548,7 @@ export default function App() {
   const openLiveClass = useCallback((): boolean => {
     if (classMenu) return false;
     if (phase !== 'playing' && phase !== 'paused') return false;
-    if (isZombie || isDestiny || zombieShopOpen || snapshot.countdown > 0) return false;
+    if (isZombie || zombieShopOpen || snapshot.countdown > 0) return false;
     setClassMenu({
       mode: 'live',
       source: phase === 'paused' ? 'pause' : 'play',
@@ -585,7 +566,7 @@ export default function App() {
       }
     }
     return true;
-  }, [classMenu, phase, isZombie, isDestiny, zombieShopOpen, snapshot.countdown, pendingClassId, currentClassId, touchMode]);
+  }, [classMenu, phase, isZombie, zombieShopOpen, snapshot.countdown, pendingClassId, currentClassId, touchMode]);
 
   const handleOpenClassFromHud = useCallback(() => {
     openLiveClass();
@@ -657,27 +638,6 @@ export default function App() {
     gameRef.current?.startNextZombieWave();
   }, []);
 
-  const handleDestinyLoadout = useCallback((ids: WeaponId[]) => {
-    if (gameRef.current?.chooseDestinyLoadout(ids)) audioEngine.uiConfirm();
-    else audioEngine.uiError();
-  }, []);
-
-  const handleDestinyLoadoutBack = useCallback(() => {
-    setPauseLoadoutOpen(false);
-    setMenuLandingView('deploy');
-    gameRef.current?.quitToMenu();
-  }, []);
-
-  const handleApplyDestinyLoadout = useCallback((ids: WeaponId[]) => {
-    if (gameRef.current?.updateDestinyLoadout(ids)) audioEngine.uiConfirm();
-    else audioEngine.uiError();
-    setPauseLoadoutOpen(false);
-  }, []);
-
-  const handleDestinyCard = useCallback((id: string) => {
-    if (!gameRef.current?.chooseDestinyCard(id)) audioEngine.uiError();
-  }, []);
-
   const handleVirtualMove = useCallback((x: number, y: number, force: number) => {
     gameRef.current?.input.setVirtualMove(x, y, force);
   }, []);
@@ -700,10 +660,10 @@ export default function App() {
   }, []);
 
   const showTdmTouchLayer =
-    gameVisible && phase === 'playing' && isTouchUi && !isZombie && !isDestiny && !countdownIntro && !zombieShopOpen && !classMenu;
+    gameVisible && phase === 'playing' && isTouchUi && !isZombie && !countdownIntro && !zombieShopOpen && !classMenu;
   const showMarathonBackdrop =
     gameVisible &&
-    (phase !== 'playing' || classMenu !== null || zombieShopOpen || destinyOverlayOpen || waveCurtain !== null);
+    (phase !== 'playing' || classMenu !== null || zombieShopOpen || waveCurtain !== null);
 
   return (
     <div
@@ -785,7 +745,7 @@ export default function App() {
 
       {gameVisible && countdownIntro && <DeployIntro snapshot={snapshot} />}
 
-      {gameVisible && phase !== 'menu' && !countdownIntro && !(pveMode && phase === 'ended') && (
+      {gameVisible && phase !== 'menu' && !countdownIntro && !(isZombie && phase === 'ended') && (
         <Hud
           store={store}
           snapshot={snapshot}
@@ -807,20 +767,7 @@ export default function App() {
         />
       )}
 
-      {gameVisible && phase === 'playing' && snapshot.destiny?.stage === 'weaponSelect' && (
-        <DestinyWeaponSelect
-          snapshot={snapshot}
-          mode="start"
-          onConfirm={handleDestinyLoadout}
-          onBack={handleDestinyLoadoutBack}
-        />
-      )}
-
-      {gameVisible && phase === 'playing' && snapshot.destiny?.stage === 'levelClear' && (
-        <DestinyUpgradeCards snapshot={snapshot} onChoose={handleDestinyCard} />
-      )}
-
-      {gameVisible && phase === 'playing' && isTouchUi && snapshot.player.alive && !zombieIntermission && !countdownIntro && !destinyOverlayOpen && (
+      {gameVisible && phase === 'playing' && isTouchUi && snapshot.player.alive && !zombieIntermission && !countdownIntro && (
         <TouchControls
           snapshot={snapshot}
           onMove={handleVirtualMove}
@@ -860,19 +807,9 @@ export default function App() {
           onRestart={handleRestart}
           onQuit={handleQuit}
           onOpenClass={openLiveClass}
-          onOpenLoadout={() => setPauseLoadoutOpen(true)}
           touchLayoutEnabled={touchLayout.enabled}
           onTouchLayoutChange={handleTouchLayoutChange}
           onEditTouchLayout={handleEditTouchLayout}
-        />
-      )}
-
-      {gameVisible && phase === 'paused' && pauseLoadoutOpen && snapshot.destiny && (
-        <DestinyWeaponSelect
-          snapshot={snapshot}
-          mode="pause"
-          onConfirm={handleApplyDestinyLoadout}
-          onBack={() => setPauseLoadoutOpen(false)}
         />
       )}
 
@@ -884,15 +821,7 @@ export default function App() {
         />
       )}
 
-      {gameVisible && phase === 'ended' && snapshot.destinyResult && (
-        <DestinyResultsScreen
-          result={snapshot.destinyResult}
-          onPlayAgain={handlePlayAgain}
-          onMenu={handleQuit}
-        />
-      )}
-
-      {gameVisible && phase === 'ended' && !snapshot.zombieResult && !snapshot.destinyResult && snapshot.result && (
+      {gameVisible && phase === 'ended' && !snapshot.zombieResult && snapshot.result && (
         <ResultsScreen
           result={snapshot.result}
           onPlayAgain={handlePlayAgain}
@@ -923,7 +852,7 @@ export default function App() {
         />
       )}
 
-      {!(phase === 'menu' || phase === 'paused' || phase === 'ended' || zombieShopOpen || countdownIntro || destinyOverlayOpen) && (
+      {!(phase === 'menu' || phase === 'paused' || phase === 'ended' || zombieShopOpen || countdownIntro) && (
         <div className="rotate-device" role="status">
           <SnowflakeIcon size={38} />
           <strong>ROTATE</strong>

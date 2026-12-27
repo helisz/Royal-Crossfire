@@ -4,45 +4,20 @@ import { Bot } from './bot';
 import {
   EXIGENT_HIGHLIGHT_LAYER,
   preloadCastleCharacter,
-  preloadExigentCharacter,
   setCastleHighRes,
   warmupExigentRenderer,
 } from './exigentCharacter';
 import { HoloOutlineRenderer } from './holoOutline';
 import { gateFrame } from './frameLimit';
 import { setGeometryDetail } from './geometryKit';
-import {
-  DestinyMode,
-  type DestinyBossRayHit,
-  type DestinyHost,
-  type DestinyMinionRayHit,
-} from './destiny/DestinyMode';
-import {
-  DESTINY_BASE_REGEN,
-  DESTINY_BASE_VITALS,
-  DESTINY_DIFFICULTY,
-  DESTINY_ENEMY_BULLET_SPEED,
-  DESTINY_LOADOUT_POOL,
-  DESTINY_LOADOUT_SIZE,
-  destinyEnemyDamage,
-  destinyModifiersFor,
-  emptyDestinyStacks,
-  type DestinyCardId,
-  type DestinyModifiers,
-} from './destiny/destinyData';
-import { readDestinyLoadout, writeDestinyLoadout } from './destinyLoadoutPrefs';
-import { createFallenRig } from './destiny/fallenModels';
-import type { FallenKind } from './destiny/fallenData';
 import { createZombieRig } from './zombieModels';
 import { preloadCastleWeaponModels, warmupWeaponGlbModels } from './weaponGlbModels';
 import {
   fpArmVariantFor,
   preloadCastleFpArms,
-  preloadDefaultFpArms,
   preloadFpArms,
   warmupFpArms,
 } from './fpArms';
-import { DESTINY_GATE, DESTINY_LEVEL_SPAWN } from './world/destinyArenaData';
 import {
   BOT_BODY_LOWER,
   BOT_BODY_RADIUS,
@@ -131,7 +106,6 @@ import {
   type BannerTone,
   type BotLane,
   type Combatant,
-  type DestinyRunResult,
   type DamageCause,
   type Difficulty,
   type DifficultyDef,
@@ -257,14 +231,13 @@ function pickLanes(count: number): BotLane[] {
 }
 
 const ZOMBIE_WARMUP_KINDS: ZombieKind[] = ['walker', 'runner', 'spitter', 'brute'];
-const FALLEN_WARMUP_KINDS: FallenKind[] = ['dreg', 'vandal', 'shank', 'captain', 'sepiks'];
 
 const _holoForward = new THREE.Vector3();
 const _holoOrigin = new THREE.Vector3();
 const _holoTo = new THREE.Vector3();
 const _holoDir = new THREE.Vector3();
 
-export class Game implements ZombieHost, DestinyHost {
+export class Game implements ZombieHost {
   readonly store: GameStore;
   readonly canvas: HTMLCanvasElement;
   readonly renderer: THREE.WebGLRenderer;
@@ -302,23 +275,6 @@ export class Game implements ZombieHost, DestinyHost {
   matchResult: MatchResult | null = null;
   zombie: ZombieMode | null = null;
   zombieResult: ZombieRunResult | null = null;
-  destiny: DestinyMode | null = null;
-  destinyResult: DestinyRunResult | null = null;
-  private destinyMods: DestinyModifiers = {
-    moveSpeedMult: 1,
-    damageMult: 1,
-    fireRateMult: 1,
-    spreadMult: 1,
-    recoilMult: 1,
-    reloadSpeedMult: 1,
-    magSizeMult: 1,
-    headshotBonus: 0,
-    bonusMaxHealth: 0,
-    bonusMaxShield: 0,
-    healthRegenMult: 1,
-    shieldRegenMult: 1,
-  };
-  private destinyStacks = emptyDestinyStacks();
 
   get difficulty(): Difficulty {
     return this.matchConfig.difficulty;
@@ -395,7 +351,7 @@ export class Game implements ZombieHost, DestinyHost {
 
   /** PvE modes keep the player on blue internally; TDM uses the selected faction. */
   private get activePlayerTeam(): Team {
-    return this.zombie || this.destiny ? 'blue' : this.tdmPlayerTeam;
+    return this.zombie ? 'blue' : this.tdmPlayerTeam;
   }
   private pointerLocked = false;
   private hadPointerLock = false;
@@ -595,16 +551,6 @@ export class Game implements ZombieHost, DestinyHost {
     this.viewModel.prewarm(this.renderer);
     this.syncEnvironment();
     this.enterMenu();
-    preloadDefaultFpArms();
-    preloadExigentCharacter(() => {
-      // Compile/upload character materials in the menu, never mid-firefight.
-      if (this.phase !== 'playing') {
-        warmupExigentRenderer(this.renderer, this.camera);
-        for (const bot of this.bots) {
-          if (bot.alive) bot.refreshExigentVisual();
-        }
-      }
-    });
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame(this.loop);
   }
@@ -630,8 +576,6 @@ export class Game implements ZombieHost, DestinyHost {
     this.clearBots();
     this.zombie?.dispose();
     this.zombie = null;
-    this.destiny?.dispose();
-    this.destiny = null;
     this.input.dispose();
     this.audio.detachGame();
     this.haptics.dispose();
@@ -686,9 +630,6 @@ export class Game implements ZombieHost, DestinyHost {
     this.zombie?.dispose();
     this.zombie = null;
     this.zombieResult = null;
-    this.destiny?.dispose();
-    this.destiny = null;
-    this.destinyResult = null;
     this.clearBots();
     this.effects.clear();
 
@@ -775,22 +716,14 @@ export class Game implements ZombieHost, DestinyHost {
     }
   }
 
-  private async warmModeRigsForLoading(mode: 'zombie' | 'destiny'): Promise<void> {
+  private async warmModeRigsForLoading(): Promise<void> {
     const scene = new THREE.Scene();
     const rigs: Array<{ dispose(): void }> = [];
     try {
-      if (mode === 'zombie') {
-        for (const kind of ZOMBIE_WARMUP_KINDS) {
-          const rig = createZombieRig(kind);
-          scene.add(rig.root);
-          rigs.push(rig);
-        }
-      } else {
-        for (const kind of FALLEN_WARMUP_KINDS) {
-          const rig = createFallenRig(kind);
-          scene.add(rig.root);
-          rigs.push(rig);
-        }
+      for (const kind of ZOMBIE_WARMUP_KINDS) {
+        const rig = createZombieRig(kind);
+        scene.add(rig.root);
+        rigs.push(rig);
       }
       await this.compileSceneForLoading(scene);
     } finally {
@@ -806,8 +739,8 @@ export class Game implements ZombieHost, DestinyHost {
 
   /**
    * Compile every shader/material needed by a match while the loading curtain is up:
-   * world map, first-person viewmodel, Exigent/FP arms, all weapon GLB templates,
-   * and mode-specific enemies (Zombie rigs / Destiny Fallen rigs).
+   * world map, first-person viewmodel, knight FP arms, all castle weapon GLB templates,
+   * and Zombie rigs.
    */
   async prewarmMatchForLoading(config: MatchConfig): Promise<void> {
     const cfg = sanitizeConfig(config);
@@ -816,22 +749,18 @@ export class Game implements ZombieHost, DestinyHost {
         await this.prepareMap(cfg.mapId);
       }
       await this.compileSceneForLoading(this.world.scene);
-      const armTeam = cfg.mapId === 'spooky-house' ? 'red' : cfg.mapId === 'destiny-arena' ? 'blue' : cfg.playerTeam;
-      const armVariant = fpArmVariantFor(armTeam, cfg.mapId === 'de-castle' ? 'castle' : 'exigent');
+      const armTeam = cfg.mapId === 'spooky-house' ? 'red' : cfg.playerTeam;
+      const armVariant = fpArmVariantFor(armTeam);
       await preloadFpArms(armVariant);
       await this.viewModel.prewarmAsync(this.renderer);
       await warmupWeaponGlbModels(this.renderer, this.camera);
       await warmupFpArms(this.renderer, this.camera, [armVariant]);
       this.holoOutline?.warmup(this.camera);
       if (cfg.mapId === 'spooky-house') {
-        await this.warmModeRigsForLoading('zombie');
-      } else if (cfg.mapId === 'destiny-arena') {
-        await this.warmModeRigsForLoading('destiny');
+        await this.warmModeRigsForLoading();
       } else {
         warmupExigentRenderer(this.renderer, this.camera);
-        if (cfg.mapId === 'de-castle') {
-          warmupExigentRenderer(this.renderer, this.camera, 'castle');
-        }
+        warmupExigentRenderer(this.renderer, this.camera, 'castle');
       }
       // Compile the active post-processing pass shaders (AA / bloom / N8AO / grading / output).
       if (this.usePostFX && this.postFX) {
@@ -849,20 +778,17 @@ export class Game implements ZombieHost, DestinyHost {
 
   /** Builds/caches the world behind the loading curtain without starting a match. */
   async prepareMap(mapId: MapId): Promise<void> {
-    if (mapId === 'de-castle') {
-      // GLB maps need an async fetch before the synchronous World constructor can clone the scene.
-      // The castle-only steampunk weapon set (SMG + pistol/sniper/shotgun/LMG) loads in parallel
-      // behind the loading curtain; other maps never fetch these variants.
-      const variant = this.castleVariant();
-      const highResArmor = variant === 'desktop';
-      setCastleHighRes(highResArmor);
-      await Promise.all([
-        preloadCastleGltf(variant),
-        preloadCastleWeaponModels(),
-        preloadCastleCharacter(highResArmor),
-        preloadCastleFpArms(),
-      ]);
-    }
+    // Every mode uses the castle steampunk weapons and knight armor, so preload them
+    // before the synchronous World/ViewModel construction.
+    const variant = this.castleVariant();
+    const highResArmor = variant === 'desktop';
+    setCastleHighRes(highResArmor);
+    await Promise.all([
+      mapId === 'de-castle' ? preloadCastleGltf(variant) : Promise.resolve(),
+      preloadCastleWeaponModels(),
+      preloadCastleCharacter(highResArmor),
+      preloadCastleFpArms(),
+    ]);
     this.setMap(mapId);
   }
 
@@ -937,13 +863,6 @@ export class Game implements ZombieHost, DestinyHost {
       this.startZombieMatch(cfg);
       return;
     }
-    if (cfg.mapId === 'destiny-arena') {
-      this.startDestinyMatch(cfg);
-      return;
-    }
-    this.destiny?.dispose();
-    this.destiny = null;
-    this.destinyResult = null;
     this.zombie?.dispose();
     this.zombie = null;
     this.zombieResult = null;
@@ -1056,9 +975,6 @@ export class Game implements ZombieHost, DestinyHost {
   // ---------------------------------------------------------------------------
 
   private startZombieMatch(cfg: MatchConfig): void {
-    this.destiny?.dispose();
-    this.destiny = null;
-    this.destinyResult = null;
     this.zombie?.dispose();
     this.zombie = null;
     this.zombieResult = null;
@@ -1125,7 +1041,7 @@ export class Game implements ZombieHost, DestinyHost {
     this.ownedWeapons = [ZOMBIE_START_WEAPON];
     for (const id of MODEL_WEAPON_ORDER) {
       this.mags[id] = WEAPONS[id].magSize;
-      this.reserveAmmo[id] = id === 'pistol' || id === 'smg' || id === 'sniper' || id === 'shotgun' || id === 'lmg' ? getZombieReserveAmmo(id) : reserveAmmoFor(id);
+      this.reserveAmmo[id] = getZombieReserveAmmo(id);
     }
     this.reloading = false;
     this.reloadStart = 0;
@@ -1142,416 +1058,11 @@ export class Game implements ZombieHost, DestinyHost {
   }
 
   private getWeaponOrder(): WeaponId[] {
-    return this.zombie || this.destiny ? this.ownedWeapons : getClassGuns(this.classId);
+    return this.zombie ? this.ownedWeapons : getClassGuns(this.classId);
   }
 
   private get activeWeaponType(): WeaponType {
     return WEAPONS[this.activeWeapon].weaponType;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Destiny endless mode
-  // ---------------------------------------------------------------------------
-
-  private startDestinyMatch(cfg: MatchConfig): void {
-    this.destiny?.dispose();
-    this.destiny = null;
-    this.destinyResult = null;
-    this.zombie?.dispose();
-    this.zombie = null;
-    this.zombieResult = null;
-    this.viewModel.setTeam('blue');
-    this.classId = DEFAULT_TDM_CLASS;
-    this.pendingClassId = DEFAULT_TDM_CLASS;
-    this.throwableCount = 0;
-    this.skillReadyAt = 0;
-    this.nextPlayerThrowAt = 0;
-    this.clearTdmTransients();
-    this.clearBots();
-    this.resetDynamicResolution();
-    this.setMap('destiny-arena');
-    this.world.resetPickups();
-    this.world.setDestinyGateLocked(false);
-    this.world.setDestinyConduitCleared(false);
-    this.matchConfig = cfg;
-    this.difficultyDef = DIFFICULTIES[cfg.difficulty];
-    this.score = { blue: 0, red: 0 };
-    this.time = 0;
-    this.countdownRemaining = 0;
-    this.botAggroAt = 0;
-    this.matchRunning = true;
-    this.matchResult = null;
-    this.feed = [];
-    this.feedId = 0;
-    this.playerKillStreak = 0;
-    this.playerLastKillAt = -10;
-    this.firstBlood = false;
-    this.warned30 = false;
-    this.warned10 = false;
-    this.lastPublish = -999;
-    this.effects.clear();
-    this.store.clearPendingEvents();
-    this.input.clear();
-    this.shotsFired = 0;
-    this.shotsHit = 0;
-    this.playerDamage = 0;
-    this.playerHeadshotKills = 0;
-    this.deathT = 0;
-    this.flashWhiteUntil = 0;
-    this.flashFadeEnd = 0;
-    this.flashFadeDuration = 0;
-    this.destinyStacks = emptyDestinyStacks();
-    this.destinyMods = destinyModifiersFor(this.destinyStacks);
-    this.player.alive = true;
-    this.player.team = 'blue';
-    this.player.isPlayer = true;
-    this.playerVitals.configure(
-      {
-        maxHealth: DESTINY_BASE_VITALS.maxHealth,
-        maxShield: DESTINY_BASE_VITALS.maxShield,
-      },
-      { ...DESTINY_BASE_REGEN },
-    );
-    this.stats = new Map();
-    this.stats.set(this.player.id, { kills: 0, deaths: 0 });
-    const savedLoadout = readDestinyLoadout();
-    this.resetDestinyWeaponState(savedLoadout);
-    this.resetDestinyPlayerAt(DESTINY_GATE.spawn);
-    this.audio.unlock();
-    this.audio.applySettings(this.settings);
-    this.destiny = new DestinyMode(this, cfg.difficulty, savedLoadout);
-    this.phase = 'playing';
-    this.pauseReason = '';
-    this.resumeRequested = false;
-    this.pointerLocked = false;
-    this.hadPointerLock = false;
-    this.releasePointerLock();
-    this.input.setEnabled(false);
-    this.viewModel.reset();
-    this.camera.fov = this.settings.fov;
-    this.camera.updateProjectionMatrix();
-    this.publishNow();
-  }
-
-  private resetDestinyWeaponState(savedLoadout: readonly WeaponId[] = []): void {
-    this.activeWeapon = savedLoadout[0] ?? DESTINY_LOADOUT_POOL[0];
-    this.ownedWeapons = savedLoadout.length === DESTINY_LOADOUT_SIZE ? [...savedLoadout] : [];
-    for (const id of MODEL_WEAPON_ORDER) {
-      this.mags[id] = WEAPONS[id].magSize;
-      this.reserveAmmo[id] = 999999;
-    }
-    this.reloading = false;
-    this.reloadStart = 0;
-    this.reloadEnd = 0;
-    this.weaponSwitch = null;
-    this.switchLower = 0;
-    this.nextPlayerFireAt = 0;
-    this.bloom = 0;
-    this.scoped = false;
-    this.adsProgress = 0;
-    this.wasScoped = false;
-    this.player.weaponId = this.activeWeapon;
-    this.viewModel.setActive(this.activeWeapon);
-  }
-
-  private resetDestinyPlayerAt(spawn: { x: number; z: number }, yaw = 0): void {
-    this.player.x = spawn.x;
-    this.player.z = spawn.z;
-    this.player.y = this.world.groundHeight(spawn.x, spawn.z);
-    this.player.alive = true;
-    this.yaw = yaw;
-    this.pitch = 0;
-    this.velX = 0;
-    this.velY = 0;
-    this.velZ = 0;
-    this.onGround = true;
-    this.stance = 'stand';
-    this.eyeHeight = PLAYER_EYE_HEIGHT;
-    this.bobPhase = 0;
-    this.moveBob = 0;
-    this.sprintAmount = 0;
-    this.landKick = 0;
-    this.footstepDistance = 0;
-    this.recoilPitch = 0;
-    this.recoilYaw = 0;
-    this.hitPunchPitch = 0;
-    this.hitPunchYaw = 0;
-    this.hitPunchRoll = 0;
-    this.deathT = 0;
-    this.respawnDropT = 1;
-    this.playerKillerName = '';
-    this.playerKillerWeapon = null;
-    this.playerKillerHeadshot = false;
-    this.playerKiller = null;
-    this.playerRespawnAt = 0;
-    this.playerProtectionUntil = 0;
-    this.aimAssist.reset();
-    this.touchAimAssist.reset();
-  }
-
-  private getDestinyMagCapacity(id: WeaponId): number {
-    const def = WEAPONS[id];
-    const mult = this.destiny ? this.destinyMods.magSizeMult : 1;
-    return Math.max(def.magSize, Math.round(def.magSize * mult));
-  }
-
-  private applyDestinyVitals(addedHealth = 0, addedShield = 0): void {
-    const maxHealth = DESTINY_BASE_VITALS.maxHealth + this.destinyMods.bonusMaxHealth;
-    const maxShield = DESTINY_BASE_VITALS.maxShield + this.destinyMods.bonusMaxShield;
-    this.playerVitals.reconfigure(
-      { maxHealth, maxShield },
-      {
-        ...DESTINY_BASE_REGEN,
-        healthRegenPerSecond: DESTINY_BASE_REGEN.healthRegenPerSecond * this.destinyMods.healthRegenMult,
-        shieldRegenPerSecond: DESTINY_BASE_REGEN.shieldRegenPerSecond * this.destinyMods.shieldRegenMult,
-      },
-      Math.max(0, addedHealth),
-      Math.max(0, addedShield),
-    );
-  }
-
-  private equipDestinyLoadout(ids: readonly WeaponId[]): void {
-    this.ownedWeapons = [...ids];
-    this.activeWeapon = ids[0];
-    for (const id of ids) {
-      this.mags[id] = this.getDestinyMagCapacity(id);
-      this.reserveAmmo[id] = 999999;
-    }
-    this.reloading = false;
-    this.reloadStart = 0;
-    this.reloadEnd = 0;
-    this.weaponSwitch = null;
-    this.switchLower = 0;
-    this.nextPlayerFireAt = 0;
-    this.bloom = 0;
-    this.scoped = false;
-    this.adsProgress = 0;
-    this.wasScoped = false;
-    this.viewModel.setActive(this.activeWeapon);
-    this.player.weaponId = this.activeWeapon;
-  }
-
-  public chooseDestinyLoadout(ids: readonly WeaponId[]): boolean {
-    const mode = this.destiny;
-    if (!mode || mode.stage !== 'weaponSelect' || this.phase !== 'playing') return false;
-    if (!mode.chooseLoadout(ids)) return false;
-    this.equipDestinyLoadout(ids);
-    writeDestinyLoadout(ids);
-    this.audio.weaponReady();
-    this.input.clear();
-    this.input.setEnabled(true);
-    this.pauseReason = '';
-    this.resumeRequested = false;
-    this.phase = 'playing';
-    this.viewModel.reset();
-    this.hadPointerLock = document.pointerLockElement === this.canvas;
-    this.pointerLocked = this.hadPointerLock;
-    if (!this.touchMode && !this.pointerLocked) this.requestPointerLock();
-    this.publishNow();
-    return true;
-  }
-
-  /** Pause-menu loadout reselect: swaps both guns immediately without touching perks or run state. */
-  public updateDestinyLoadout(ids: readonly WeaponId[]): boolean {
-    const mode = this.destiny;
-    if (!mode || this.phase !== 'paused') return false;
-    if (!mode.setLoadout(ids)) return false;
-    this.equipDestinyLoadout(ids);
-    writeDestinyLoadout(ids);
-    this.viewModel.reset();
-    this.publishNow();
-    return true;
-  }
-
-  public chooseDestinyCard(id: string): boolean {
-    const mode = this.destiny;
-    if (!mode || mode.stage !== 'levelClear' || this.phase !== 'playing') return false;
-    const beforeCaps = new Map<WeaponId, number>();
-    for (const weaponId of this.ownedWeapons) beforeCaps.set(weaponId, this.getDestinyMagCapacity(weaponId));
-    if (!mode.chooseCard(id as DestinyCardId)) return false;
-    this.destinyStacks = mode.cardStacks;
-    this.destinyMods = mode.modifiers;
-    const newMaxHealth = DESTINY_BASE_VITALS.maxHealth + this.destinyMods.bonusMaxHealth;
-    const newMaxShield = DESTINY_BASE_VITALS.maxShield + this.destinyMods.bonusMaxShield;
-    const addedHealth = newMaxHealth - this.playerVitals.maxHealth;
-    const addedShield = newMaxShield - this.playerVitals.maxShield;
-    this.applyDestinyVitals(addedHealth, addedShield);
-    for (const weaponId of this.ownedWeapons) {
-      const beforeCap = beforeCaps.get(weaponId) ?? this.getDestinyMagCapacity(weaponId);
-      const afterCap = this.getDestinyMagCapacity(weaponId);
-      if (afterCap > beforeCap) {
-        this.mags[weaponId] = Math.min(afterCap, this.mags[weaponId] + (afterCap - beforeCap));
-      }
-    }
-    this.input.clear();
-    this.input.setEnabled(true);
-    this.pauseReason = '';
-    this.resumeRequested = false;
-    this.phase = 'playing';
-    this.viewModel.reset();
-    this.hadPointerLock = document.pointerLockElement === this.canvas;
-    this.pointerLocked = this.hadPointerLock;
-    if (!this.touchMode && !this.pointerLocked) this.requestPointerLock();
-    this.publishNow();
-    return true;
-  }
-
-  public destinyRaycastPlayer(
-    origin: THREE.Vector3,
-    dir: THREE.Vector3,
-    maxDistance: number,
-  ): { distance: number; point: THREE.Vector3 } | null {
-    if (!this.destiny || !this.player.alive || this.phase !== 'playing') return null;
-    const hit = rayCharacter(origin, dir, this.buildCharacterBox(this.player), maxDistance);
-    return hit ? { distance: hit.distance, point: hit.point } : null;
-  }
-
-  public destinyKnockbackPlayer(strength: number, fromX: number, fromZ: number): void {
-    if (!this.destiny || !this.player.alive || this.phase !== 'playing') return;
-    let dx = this.player.x - fromX;
-    let dz = this.player.z - fromZ;
-    const len = Math.hypot(dx, dz);
-    if (len < 0.01) {
-      dx = 0;
-      dz = 1;
-    } else {
-      dx /= len;
-      dz /= len;
-    }
-    this.velX += dx * strength;
-    this.velZ += dz * strength;
-    this.recoilPitch += 0.03;
-  }
-
-  public destinyDamagePlayer(
-    amount: number,
-    source: string,
-    attacker?: { x: number; z: number; id?: string; cause?: DamageCause },
-  ): void {
-    if (!this.destiny || this.phase !== 'playing' || !this.player.alive) return;
-    if (this.settings.godMode) return;
-    const takenMult = DESTINY_DIFFICULTY[this.matchConfig.difficulty].damageTakenMult;
-    const damage = Math.max(0, Math.round(amount * takenMult));
-    if (damage <= 0) return;
-    const result = this.playerVitals.applyDamage(damage);
-    const lethal = result.lethal;
-    this.audio.playerHit(lethal);
-    this.haptics.damage(lethal);
-    this.store.emit({
-      type: 'player-hit',
-      damage,
-      health: this.playerVitals.health,
-      shield: this.playerVitals.shield,
-      lethal,
-      fromX: attacker?.x,
-      fromZ: attacker?.z,
-      cause: attacker?.cause ?? 'melee',
-      attackerId: attacker?.id,
-      attackerName: source,
-      shieldOnly: result.healthDamage === 0 && result.shieldDamage > 0,
-    });
-    const shieldOnly = result.healthDamage === 0 && result.shieldDamage > 0;
-    this.applyPlayerHitFlinch(damage, attacker?.x, attacker?.z, shieldOnly);
-    if (!lethal) return;
-    this.playerKillerName = source;
-    this.playerKillerWeapon = null;
-    this.playerKillerHeadshot = false;
-    this.playerKiller = null;
-    this.player.alive = false;
-    this.deathT = 0;
-    this.reloading = false;
-    this.weaponSwitch = null;
-    this.switchLower = 0;
-    this.setScoped(false);
-    this.velX = 0;
-    this.velZ = 0;
-    // The player is still human: keep blood feedback on a Destiny death.
-    if (this.effects.gore) {
-      const deathPoint = new THREE.Vector3(this.player.x, this.world.groundHeight(this.player.x, this.player.z) + 1.05, this.player.z);
-      const sprayDir =
-        attacker !== undefined
-          ? new THREE.Vector3(this.player.x - attacker.x, 0.35, this.player.z - attacker.z)
-          : new THREE.Vector3(0, 1, 0);
-      this.effects.spawnBloodBurst(deathPoint, sprayDir, true, false, true);
-      this.effects.spawnBloodPool(
-        this.player.x,
-        this.world.groundHeight(this.player.x, this.player.z),
-        this.player.z,
-        1.7,
-        true,
-      );
-    }
-    this.endDestinyRun();
-  }
-
-  public destinyReleaseControl(): void {
-    if (this.phase !== 'playing') return;
-    this.input.clear();
-    this.input.setEnabled(false);
-    this.setScoped(false);
-    this.input.clear();
-    this.hadPointerLock = false;
-    this.pointerLocked = false;
-    this.releasePointerLock();
-    this.publishNow();
-  }
-
-  public destinyOnLevelCleared(): void {
-    this.playerVitals.resetFull();
-    this.effects.clear();
-  }
-
-  public destinyEnterPortal(): void {
-    const mode = this.destiny;
-    if (!mode || mode.stage !== 'portal' || this.phase !== 'playing') return;
-    this.clearBots();
-    this.effects.clear();
-    this.store.clearPendingEvents();
-    this.reloading = false;
-    this.weaponSwitch = null;
-    this.switchLower = 0;
-    this.setScoped(false);
-    this.adsProgress = 0;
-    this.bloom = 0;
-    this.resetDestinyPlayerAt(
-      DESTINY_LEVEL_SPAWN,
-      Math.atan2(DESTINY_LEVEL_SPAWN.x, DESTINY_LEVEL_SPAWN.z),
-    );
-    this.playerVitals.resetFull();
-    this.audio.weaponReady();
-    this.phase = 'playing';
-    this.pauseReason = '';
-    this.resumeRequested = false;
-    this.input.clear();
-    this.input.setEnabled(true);
-    this.hadPointerLock = document.pointerLockElement === this.canvas;
-    this.pointerLocked = this.hadPointerLock;
-    this.viewModel.reset();
-    mode.advanceToNextLevel();
-    this.lastPublish = -999;
-    if (!this.touchMode && !this.pointerLocked) this.requestPointerLock();
-    this.publishNow();
-  }
-
-  private endDestinyRun(): void {
-    if (!this.destiny || this.phase !== 'playing') return;
-    this.destiny.clearProjectiles();
-    this.destinyResult = this.destiny.getRunResult(this.playerHeadshotKills);
-    this.phase = 'ended';
-    this.matchRunning = false;
-    this.pauseReason = '';
-    this.resumeRequested = false;
-    this.input.setEnabled(false);
-    this.hadPointerLock = false;
-    this.pointerLocked = false;
-    this.releasePointerLock();
-    this.reloading = false;
-    this.weaponSwitch = null;
-    this.switchLower = 0;
-    this.setScoped(false);
-    this.viewModel.reset();
-    this.audio.matchEnd(false);
-    this.publishNow();
   }
 
   /** Starts the next wave after the between-wave shop. */
@@ -1657,12 +1168,12 @@ export class Game implements ZombieHost, DestinyHost {
   }
 
   private zombieWeaponPrice(id: WeaponId): number | null {
-    if (id === 'smg' || id === 'shotgun' || id === 'lmg') return ZOMBIE_SHOP.weaponPrices[id];
+    if (id === 'smg' || id === 'shotgun' || id === 'sniper' || id === 'lmg') return ZOMBIE_SHOP.weaponPrices[id];
     return null;
   }
 
   private zombieAmmoPrice(id: WeaponId): number | null {
-    if (id === 'pistol' || id === 'smg' || id === 'shotgun' || id === 'lmg') return ZOMBIE_SHOP.ammoPrices[id];
+    if (id === 'pistol' || id === 'smg' || id === 'shotgun' || id === 'sniper' || id === 'lmg') return ZOMBIE_SHOP.ammoPrices[id];
     return null;
   }
 
@@ -1743,7 +1254,6 @@ export class Game implements ZombieHost, DestinyHost {
 
   pause(reason: string): void {
     if (this.phase !== 'playing') return;
-    if (this.isDestinyOverlayOpen()) return;
     this.phase = 'paused';
     this.pauseReason = reason;
     this.input.setEnabled(false);
@@ -1765,9 +1275,6 @@ export class Game implements ZombieHost, DestinyHost {
     this.zombie?.dispose();
     this.zombie = null;
     this.zombieResult = null;
-    this.destiny?.dispose();
-    this.destiny = null;
-    this.destinyResult = null;
     this.classId = this.matchConfig.playerClass;
     this.pendingClassId = this.classId;
     this.ownedWeapons = getClassGuns(this.classId);
@@ -1841,7 +1348,6 @@ export class Game implements ZombieHost, DestinyHost {
   /** Explicit Escape handling makes pausing work even when the browser does not release pointer lock itself. */
   private handlePauseKey(): void {
     if (this.phase !== 'playing') return;
-    if (this.isDestinyOverlayOpen()) return;
     this.hadPointerLock = false;
     this.pointerLocked = false;
     this.releasePointerLock();
@@ -1854,7 +1360,6 @@ export class Game implements ZombieHost, DestinyHost {
   };
 
   private handleVisibilityChange = (): void => {
-    if (this.isDestinyOverlayOpen()) return;
     if (document.hidden && this.phase === 'playing' && this.touchMode) {
       this.pause('Game paused — tab hidden.');
       return;
@@ -1888,7 +1393,7 @@ export class Game implements ZombieHost, DestinyHost {
 
     const wasHad = this.hadPointerLock;
     this.hadPointerLock = false;
-    if (this.phase === 'playing' && wasHad && !this.isDestinyOverlayOpen()) {
+    if (this.phase === 'playing' && wasHad) {
       this.pause('Mouse released. Click RESUME to jump back in.');
     } else if (this.phase === 'paused') {
       this.resumeRequested = false;
@@ -1901,7 +1406,6 @@ export class Game implements ZombieHost, DestinyHost {
   };
 
   private onPointerLockFailed(): void {
-    if (this.isDestinyOverlayOpen()) return;
     if (this.phase === 'playing' && !this.pointerLocked && !this.hadPointerLock) {
       this.pause('Click RESUME to capture your mouse and continue.');
     } else if (this.phase === 'paused') {
@@ -2398,7 +1902,6 @@ export class Game implements ZombieHost, DestinyHost {
   respawnNow(): boolean {
     if (
       this.zombie ||
-      this.destiny ||
       this.phase !== 'playing' ||
       !this.matchRunning ||
       this.player.alive
@@ -2630,10 +2133,6 @@ export class Game implements ZombieHost, DestinyHost {
     }
     // Advance simulation time only while the match is actually running.
     if (!this.matchRunning) return;
-    if (this.destiny) {
-      this.tickDestiny(dt);
-      return;
-    }
     if (this.countdownRemaining > 0) {
       this.updateCountdown(dt);
       return;
@@ -2716,48 +2215,6 @@ export class Game implements ZombieHost, DestinyHost {
     if (!this.player.alive) this.updateDeathCamera(dt);
   }
 
-  private isDestinyOverlayOpen(): boolean {
-    return (
-      !!this.destiny &&
-      (this.destiny.stage === 'weaponSelect' || this.destiny.stage === 'levelClear')
-    );
-  }
-
-  /** Destiny endless mode loop. Weapon/card overlays freeze combat until selected. */
-  private tickDestiny(dt: number): void {
-    const mode = this.destiny;
-    if (!mode) return;
-    this.time += dt;
-    if (this.phase !== 'playing') return;
-    if (this.isDestinyOverlayOpen()) {
-      mode.update(dt);
-      return;
-    }
-    if (!this.player.alive) {
-      this.updateDeathCamera(dt);
-      return;
-    }
-    this.playerVitals.update(dt);
-    this.updatePlayerMovement(dt);
-    if (this.phase !== 'playing') return;
-    this.updateActiveCamera(dt);
-    this.updatePlayerCombat();
-    if (mode.stage === 'combat') {
-      for (let i = this.bots.length - 1; i >= 0; i--) {
-        const bot = this.bots[i];
-        if (!bot.alive && this.time >= bot.respawnAt) {
-          bot.dispose();
-          this.bots.splice(i, 1);
-          continue;
-        }
-        bot.update(dt);
-      }
-      this.separateActors();
-    }
-    mode.update(dt);
-    if (!this.player.alive) this.updateDeathCamera(dt);
-  }
-
   /**
    * Three-second pre-match countdown: the camera can look around, but movement,
    * weapons, bots and the match clock stay frozen until it reaches zero.
@@ -2814,19 +2271,6 @@ export class Game implements ZombieHost, DestinyHost {
 
   private updateMenuCamera(dt: number): void {
     void dt;
-    if (this.world.mapId === 'destiny-arena') {
-      const ang = 0.72 + Math.sin(this.menuTime * 0.05) * 0.22;
-      const radius = 27.5;
-      this.camera.position.set(
-        Math.sin(ang) * radius,
-        11.5 + Math.sin(this.menuTime * 0.07) * 0.45,
-        Math.cos(ang) * radius + 2.0,
-      );
-      this.camera.lookAt(0, 1.6, -1.0);
-      this.camera.fov = 62;
-      this.camera.updateProjectionMatrix();
-      return;
-    }
     if (this.world.mapId === 'spooky-house') {
       const ang = 0.55 + Math.sin(this.menuTime * 0.05) * 0.2;
       const radius = 19.2;
@@ -2896,8 +2340,7 @@ export class Game implements ZombieHost, DestinyHost {
       this.player.alive &&
       this.phase === 'playing' &&
       !dropHideWeapon &&
-      !(this.zombie && this.zombie.stage === 'intermission') &&
-      !this.isDestinyOverlayOpen();
+      !(this.zombie && this.zombie.stage === 'intermission');
     state.weaponId = this.activeWeapon;
     state.scoped =
       this.scoped &&
@@ -2947,8 +2390,7 @@ export class Game implements ZombieHost, DestinyHost {
       this.player.alive &&
       this.respawnDropT >= 0.82 &&
       !sniperScoped &&
-      !inZombieShop &&
-      !this.isDestinyOverlayOpen();
+      !inZombieShop;
     if (this.postFX && (this.usePostFX || this.world.mapId === 'de-castle')) {
       this.postFX.render(showViewModel);
     } else {
@@ -3069,7 +2511,6 @@ export class Game implements ZombieHost, DestinyHost {
 
     let maxSpeed = wantsSprint ? PLAYER_SPRINT_SPEED : PLAYER_WALK_SPEED;
     maxSpeed *= def.moveSpeedMult ?? 1;
-    if (this.destiny) maxSpeed *= this.destinyMods.moveSpeedMult;
     maxSpeed *= STANCE_SPEED_MULT[this.stance];
     if (this.scoped) maxSpeed *= def.scopedMoveMult;
     if (this.reloading) maxSpeed *= 0.92;
@@ -3173,21 +2614,16 @@ export class Game implements ZombieHost, DestinyHost {
           position: new THREE.Vector3(bot.x, bot.y, bot.z),
           radius: BOT_BODY_RADIUS,
           height: BOT_HEAD_CENTER_HEIGHT + BOT_HEAD_RADIUS,
-          weight: this.destiny ? 0.85 : 1,
+          weight: 1,
           isAlive: true,
         };
         this.aimAssistTargetPool.set(bot.id, target);
       } else {
         target.position.set(bot.x, bot.y, bot.z);
-        target.weight = this.destiny ? 0.85 : 1;
+        target.weight = 1;
         target.isAlive = true;
       }
       targets.push(target);
-    }
-    if (this.destiny) {
-      for (const bossTarget of this.destiny.getAimAssistTargets()) {
-        targets.push(bossTarget);
-      }
     }
     return targets;
   }
@@ -3291,7 +2727,7 @@ export class Game implements ZombieHost, DestinyHost {
 
   /** Desktop G / mobile throw button: play pull-pin throw animation and release at 0.19s. */
   public throwThrowable(): boolean {
-    if (this.zombie || this.destiny || this.phase !== 'playing' || !this.player.alive || !this.matchRunning) return false;
+    if (this.zombie || this.phase !== 'playing' || !this.player.alive || !this.matchRunning) return false;
     if (this.pendingPlayerThrow || this.time < this.nextPlayerThrowAt || this.throwableCount <= 0) return false;
     const classDef = TDM_CLASSES[this.classId];
     this.throwableCount -= 1;
@@ -3310,7 +2746,7 @@ export class Game implements ZombieHost, DestinyHost {
 
   /** Player key 4 / mobile skill button. */
   public useSkill(): boolean {
-    if (this.zombie || this.destiny || this.phase !== 'playing' || !this.player.alive || !this.matchRunning) return false;
+    if (this.zombie || this.phase !== 'playing' || !this.player.alive || !this.matchRunning) return false;
     if (this.time < this.skillReadyAt) return false;
     const classDef = TDM_CLASSES[this.classId];
     this.applyClassSkill(this.player, this.classId);
@@ -3329,7 +2765,7 @@ export class Game implements ZombieHost, DestinyHost {
 
   /** Called by Bot after its random post-respawn action delay. */
   public botThrowThrowable(bot: Bot): boolean {
-    if (this.zombie || this.destiny || this.phase !== 'playing' || !bot.alive || bot.throwableCount <= 0) return false;
+    if (this.zombie || this.phase !== 'playing' || !bot.alive || bot.throwableCount <= 0) return false;
     let target: Combatant | null = null;
     let best = 90;
     for (const c of this.getCombatants()) {
@@ -3363,7 +2799,7 @@ export class Game implements ZombieHost, DestinyHost {
 
   /** Called by Bot when its random class action is skill 4. */
   public botUseSkill(bot: Bot): boolean {
-    if (this.zombie || this.destiny || this.phase !== 'playing' || !bot.alive) return false;
+    if (this.zombie || this.phase !== 'playing' || !bot.alive) return false;
     this.applyClassSkill(bot, bot.classId);
     bot.skillReadyAt = this.time + TDM_CLASSES[bot.classId].skillCooldown;
     return true;
@@ -3859,7 +3295,8 @@ export class Game implements ZombieHost, DestinyHost {
       if (this.zombie) {
         if (inp.wasPressed('Digit3')) requested = order[2] ?? null;
         else if (inp.wasPressed('Digit4')) requested = order[3] ?? null;
-      } else if (!this.destiny) {
+        else if (inp.wasPressed('Digit5')) requested = order[4] ?? null;
+      } else {
         if (inp.wasPressed('KeyG') || inp.wasGamepadPressed('throwable')) this.throwThrowable();
         if (inp.wasPressed('Digit4') || inp.wasGamepadPressed('skill')) this.useSkill();
       }
@@ -3893,14 +3330,12 @@ export class Game implements ZombieHost, DestinyHost {
     }
 
     if (this.reloading && now >= this.reloadEnd) {
-      const capacity = this.destiny
-        ? this.getDestinyMagCapacity(this.activeWeapon)
-        : WEAPONS[this.activeWeapon].magSize;
+      const capacity = WEAPONS[this.activeWeapon].magSize;
       const need = Math.max(0, capacity - this.mags[this.activeWeapon]);
-      const loaded = this.destiny ? need : Math.min(need, this.reserveAmmo[this.activeWeapon]);
+      const loaded = Math.min(need, this.reserveAmmo[this.activeWeapon]);
       if (loaded > 0) {
         this.mags[this.activeWeapon] += loaded;
-        if (!this.destiny) this.reserveAmmo[this.activeWeapon] -= loaded;
+        this.reserveAmmo[this.activeWeapon] -= loaded;
         this.audio.reloadDone();
       }
       this.reloading = false;
@@ -3927,13 +3362,11 @@ export class Game implements ZombieHost, DestinyHost {
   private startReload(): void {
     if (this.reloading || this.weaponSwitch || !this.player.alive) return;
     const def = WEAPONS[this.activeWeapon];
-    const capacity = this.destiny
-      ? this.getDestinyMagCapacity(this.activeWeapon)
-      : def.magSize;
+    const capacity = def.magSize;
     const need = Math.max(0, capacity - this.mags[this.activeWeapon]);
     if (need <= 0) return;
-    if (!this.destiny && this.reserveAmmo[this.activeWeapon] <= 0) return;
-    const shellsToLoad = this.destiny ? need : Math.min(need, this.reserveAmmo[this.activeWeapon]);
+    if (this.reserveAmmo[this.activeWeapon] <= 0) return;
+    const shellsToLoad = Math.min(need, this.reserveAmmo[this.activeWeapon]);
     this.reloadShells = Math.max(1, shellsToLoad);
     this.reloading = true;
     this.reloadStart = this.time;
@@ -3941,7 +3374,7 @@ export class Game implements ZombieHost, DestinyHost {
       this.activeWeaponType === 'shotgun'
         ? 0.48 + this.reloadShells * 0.25
         : def.reloadTime;
-    const duration = baseDuration / (this.destiny ? this.destinyMods.reloadSpeedMult : 1);
+    const duration = baseDuration;
     this.reloadEnd = this.time + duration;
     this.scoped = false;
     this.adsProgress = 0;
@@ -3977,12 +3410,6 @@ export class Game implements ZombieHost, DestinyHost {
       if (hit && hit.distance < nearestDist) {
         nearestDist = hit.distance;
       }
-    }
-    if (this.destiny) {
-      const bossHit = this.destiny.raycastBoss(origin, this.autoFireDir, maxDistance);
-      if (bossHit && bossHit.distance < nearestDist) nearestDist = bossHit.distance;
-      const minionHit = this.destiny.raycastMinion(origin, this.autoFireDir, maxDistance);
-      if (minionHit && minionHit.distance < nearestDist) nearestDist = minionHit.distance;
     }
     if (!Number.isFinite(nearestDist)) {
       this.autoFireCached = false;
@@ -4078,7 +3505,6 @@ export class Game implements ZombieHost, DestinyHost {
 
   private currentSpreadRadians(forceScoped = false): number {
     const def = WEAPONS[this.activeWeapon];
-    const spreadMult = this.destiny ? this.destinyMods.spreadMult : 1;
     const speed = Math.hypot(this.velX, this.velZ);
     let hip: number;
     if (!this.onGround) hip = def.spreadJumping;
@@ -4091,11 +3517,11 @@ export class Game implements ZombieHost, DestinyHost {
         : (speed > 0.35 ? def.scopedMovingSpread : def.scopedSpread) + this.bloom;
       // The HMG is wildly inaccurate until it has finished raising; other guns keep instant ADS accuracy.
       if (!forceScoped && ADS_RAISE_SPREAD_WEAPONS.includes(this.activeWeaponType)) {
-        return adsRaiseSpread(hip, ads, this.adsProgress) * spreadMult;
+        return adsRaiseSpread(hip, ads, this.adsProgress);
       }
-      return ads * spreadMult;
+      return ads;
     }
-    return hip * spreadMult * HIP_SPREAD_MULTIPLIER;
+    return hip * HIP_SPREAD_MULTIPLIER;
   }
 
   private spreadPx(): number {
@@ -4109,10 +3535,8 @@ export class Game implements ZombieHost, DestinyHost {
 
   private firePlayerWeapon(forceScoped = false): void {
     const def = WEAPONS[this.activeWeapon];
-    const baseDamage = def.damage * (this.destiny ? this.destinyMods.damageMult : 1);
-    const headMult = def.headMult + (this.destiny ? this.destinyMods.headshotBonus : 0);
-    const fireRateMult = this.destiny ? this.destinyMods.fireRateMult : 1;
-    const recoilMult = this.destiny ? this.destinyMods.recoilMult : 1;
+    const baseDamage = def.damage;
+    const headMult = def.headMult;
     const now = this.time;
     const origin = this.camera.position.clone();
     const baseDir = new THREE.Vector3();
@@ -4122,15 +3546,15 @@ export class Game implements ZombieHost, DestinyHost {
 
     this.mags[this.activeWeapon] -= 1;
     this.shotsFired++;
-    this.nextPlayerFireAt = now + def.fireInterval / fireRateMult;
+    this.nextPlayerFireAt = now + def.fireInterval;
     this.bloom = Math.min(def.maxBloom, this.bloom + def.bloomPerShot);
 
     const scopedRecoil = this.scoped || forceScoped ? 0.82 : 1;
-    this.recoilPitch += def.recoilPitch * scopedRecoil * recoilMult;
-    this.recoilYaw += (Math.random() * 2 - 1) * def.recoilYaw * recoilMult;
+    this.recoilPitch += def.recoilPitch * scopedRecoil;
+    this.recoilYaw += (Math.random() * 2 - 1) * def.recoilYaw;
     if (this.activeWeaponType === 'sniper') {
       // A bolt-action sniper gives a bigger visual shove.
-      this.recoilPitch += 0.016 * recoilMult;
+      this.recoilPitch += 0.016;
     }
 
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
@@ -4161,17 +3585,15 @@ export class Game implements ZombieHost, DestinyHost {
     } else {
       const pellets = Math.max(1, def.pellets ?? 1);
       if (pellets <= 1) {
-        result = this.destiny
-          ? this.resolveDestinyShot(origin, dir, def.range, baseDamage, headMult, this.activeWeapon)
-          : this.resolveBallistic(
-              this.player,
-              origin,
-              dir,
-              def.range,
-              baseDamage,
-              headMult,
-              this.activeWeapon,
-            );
+        result = this.resolveBallistic(
+          this.player,
+          origin,
+          dir,
+          def.range,
+          baseDamage,
+          headMult,
+          this.activeWeapon,
+        );
       } else {
         let hitCharacter = false;
         let damagedHit = false;
@@ -4182,18 +3604,16 @@ export class Game implements ZombieHost, DestinyHost {
         for (let i = 0; i < pellets; i++) {
           if (!this.matchRunning || this.phase !== 'playing') break;
           const shotDir = i === 0 ? dir : spreadDirection(baseDir, pelletSpread);
-          const shot = this.destiny
-            ? this.resolveDestinyShot(origin, shotDir, def.range, baseDamage, headMult, this.activeWeapon, false)
-            : this.resolveBallistic(
-                this.player,
-                origin,
-                shotDir,
-                def.range,
-                baseDamage,
-                headMult,
-                this.activeWeapon,
-                false,
-              );
+          const shot = this.resolveBallistic(
+            this.player,
+            origin,
+            shotDir,
+            def.range,
+            baseDamage,
+            headMult,
+            this.activeWeapon,
+            false,
+          );
           if (shot.hitCharacter) {
             hitCharacter = true;
             if (!shot.immune) damagedHit = true;
@@ -4373,50 +3793,6 @@ export class Game implements ZombieHost, DestinyHost {
       target.y + 1.1 + (Math.random() - 0.5) * 0.16,
       target.z,
     );
-    if (this.destiny) {
-      const difficulty = this.matchConfig.difficulty;
-      const mods = DESTINY_DIFFICULTY[difficulty];
-      const speed = DESTINY_ENEMY_BULLET_SPEED * mods.bulletSpeedMult;
-      const targetDistance = Math.hypot(target.x - bot.x, target.z - bot.z);
-      const travelTime = eye.distanceTo(targetPoint) / speed;
-      if (target.isPlayer) {
-        targetPoint.x += this.velX * travelTime * mods.leadFactor;
-        targetPoint.z += this.velZ * travelTime * mods.leadFactor;
-      }
-      const baseDir = targetPoint.sub(eye).normalize();
-      const distanceError =
-        bot.weaponId === 'sniper'
-          ? clamp(targetDistance / 40, 0.45, 0.95)
-          : clamp(targetDistance / bot.def.botRangeMax, 0.62, 1.9);
-      const spread =
-        bot.def.botAimErrorDeg *
-        DEG2RAD *
-        this.difficultyDef.aimErrorMult *
-        distanceError *
-        bot.getSuppressionPenalty();
-      const dir = spreadDirection(baseDir, Math.max(0.002, spread));
-      const muzzle = bot.getMuzzlePosition();
-      const aimPoint = eye.clone().addScaledVector(dir, Math.max(4, targetDistance));
-      const projDir = aimPoint.sub(muzzle).normalize();
-      const damage = destinyEnemyDamage(this.destiny.level, difficulty, bot.def.damage);
-      this.destiny.spawnEnemyProjectile(
-        muzzle,
-        projDir,
-        bot.weaponId,
-        damage,
-        bot.def.range,
-        bot.x,
-        bot.z,
-        bot.id,
-        bot.name,
-      );
-      this.effects.spawnMuzzleFlash(
-        muzzle,
-        bot.weaponId === 'sniper' ? 0.58 : bot.weaponId === 'smg' ? 0.33 : 0.28,
-      );
-      this.audio.shot(bot.weaponId, { x: bot.x, y: bot.y + 1.1, z: bot.z });
-      return;
-    }
     const baseDir = targetPoint.sub(eye).normalize();
     // Bots are most dangerous inside their weapon's intended range. Outside it, their cone opens up.
     const targetDistance = Math.hypot(target.x - bot.x, target.z - bot.z);
@@ -4505,7 +3881,6 @@ export class Game implements ZombieHost, DestinyHost {
   }
 
   private impactSurface(kind: string, x: number, z: number): SoundSurface {
-    if (this.destiny) return 'stone';
     if (kind === 'ice' || kind === 'pillar') return 'ice';
     if (kind === 'crate') return 'wood';
     if (kind === 'snow') return 'snow';
@@ -4519,164 +3894,6 @@ export class Game implements ZombieHost, DestinyHost {
   /** Applies damage through the actor's shield-first vitals pool. */
   private applyDamageTo(actor: Combatant, amount: number): VitalsDamageResult {
     return this.getVitals(actor).applyDamage(amount);
-  }
-
-  /** Destiny player shot: bosses/zombies use scaled hitboxes; red bots reuse TDM ballistics. */
-  private resolveDestinyShot(
-    origin: THREE.Vector3,
-    dir: THREE.Vector3,
-    maxDistance: number,
-    baseDamage: number,
-    headMult: number,
-    weaponId: WeaponId,
-    countHitStat = true,
-  ): ShotResult {
-    const mode = this.destiny;
-    const weaponDef = WEAPONS[weaponId];
-    if (mode) {
-      if (WEAPONS[weaponId].weaponType === 'sniper') {
-        type Target =
-          | { kind: 'boss'; distance: number; point: THREE.Vector3; bossHit: DestinyBossRayHit }
-          | { kind: 'minion'; distance: number; point: THREE.Vector3; minionHit: DestinyMinionRayHit };
-        const targets: Target[] = [];
-        for (const hit of mode.raycastBossHits(origin, dir, maxDistance)) {
-          targets.push({ kind: 'boss', distance: hit.distance, point: hit.point, bossHit: hit });
-        }
-        for (const hit of mode.raycastMinionHits(origin, dir, maxDistance)) {
-          targets.push({ kind: 'minion', distance: hit.distance, point: hit.point, minionHit: hit });
-        }
-        const worldHit = this.world.raycast(origin, dir, maxDistance);
-        const worldDist = worldHit ? worldHit.distance : Infinity;
-        const valid = targets
-          .filter((t) => t.distance < worldDist - 0.01)
-          .sort((a, b) => a.distance - b.distance)
-          .slice(0, MAX_PENETRATION_TARGETS);
-        if (valid.length > 0) {
-          let anyKill = false;
-          let anyHeadshot = false;
-          let anyDamaged = false;
-          let anyImmune = false;
-          let lastPoint = valid[valid.length - 1].point;
-          const gore = this.effects.gore;
-          for (let i = 0; i < valid.length; i++) {
-            const target = valid[i];
-            const penMult = penetrationDamageMult(i);
-            const falloff = damageFalloffAt(target.distance, weaponDef);
-            lastPoint = target.point;
-            if (target.kind === 'boss') {
-              const damageBase = baseDamage * penMult * falloff;
-              const applied = mode.applyBossHit(target.bossHit, damageBase, dir, weaponId, headMult);
-              if (applied) {
-                this.finishDestinySpecialHit(applied, damageBase, headMult, false);
-                anyKill = anyKill || applied.kill;
-                anyHeadshot = anyHeadshot || applied.headshot;
-                anyDamaged = true;
-              }
-            } else if (target.kind === 'minion') {
-              const damageBase = baseDamage * penMult * falloff;
-              const applied = mode.applyMinionHit(
-                target.minionHit,
-                damageBase,
-                dir,
-                weaponId,
-                headMult,
-              );
-              if (applied) {
-                this.finishDestinySpecialHit(applied, damageBase, headMult, false);
-                anyKill = anyKill || applied.kill;
-                anyHeadshot = anyHeadshot || applied.headshot;
-                anyDamaged = true;
-              }
-            }
-          }
-          if (countHitStat && anyDamaged) this.shotsHit++;
-          if (worldHit) {
-            this.effects.spawnWorldImpact(worldHit.kind, worldHit.point, worldHit.normal, gore);
-            this.audio.worldImpact(
-              this.impactSurface(worldHit.kind, worldHit.point.x, worldHit.point.z),
-              worldHit.point,
-            );
-          }
-          const endPoint = worldHit ? worldHit.point : lastPoint;
-          return {
-            hitCharacter: true,
-            kill: anyKill,
-            headshot: anyHeadshot,
-            endPoint,
-            immune: !anyDamaged && anyImmune,
-          };
-        }
-      } else {
-      const bossHit = mode.raycastBoss(origin, dir, maxDistance);
-      const minionHit = mode.raycastMinion(origin, dir, maxDistance);
-      const worldHit = this.world.raycast(origin, dir, maxDistance);
-      const worldDist = worldHit ? worldHit.distance : Infinity;
-      const bossDist = bossHit ? bossHit.distance : Infinity;
-      const minionDist = minionHit ? minionHit.distance : Infinity;
-
-      if (bossHit && bossDist <= Math.min(minionDist, worldDist) - 0.01) {
-        const damageBase = baseDamage * damageFalloffAt(bossDist, weaponDef);
-        const applied = mode.applyBossHit(bossHit, damageBase, dir, weaponId, headMult);
-        if (applied) {
-          this.finishDestinySpecialHit(applied, damageBase, headMult, countHitStat);
-          return { hitCharacter: true, kill: applied.kill, headshot: applied.headshot, endPoint: bossHit.point };
-        }
-      }
-      if (minionHit && minionDist <= Math.min(bossDist, worldDist) - 0.01) {
-        const damageBase = baseDamage * damageFalloffAt(minionDist, weaponDef);
-        const applied = mode.applyMinionHit(minionHit, damageBase, dir, weaponId, headMult);
-        if (applied) {
-          this.finishDestinySpecialHit(applied, damageBase, headMult, countHitStat);
-          return { hitCharacter: true, kill: applied.kill, headshot: applied.headshot, endPoint: minionHit.point };
-        }
-      }
-      }
-    }
-    return this.resolveBallistic(
-      this.player,
-      origin,
-      dir,
-      maxDistance,
-      baseDamage,
-      headMult,
-      weaponId,
-      countHitStat,
-    );
-  }
-
-  private finishDestinySpecialHit(
-    applied: { kill: boolean; headshot: boolean; shieldOnly?: boolean; shieldBroken?: boolean },
-    baseDamage: number,
-    headMult: number,
-    countHitStat: boolean,
-  ): void {
-    const headshot = applied.headshot;
-    if (countHitStat) this.shotsHit++;
-    this.playerDamage += baseDamage * (headshot ? headMult : 1);
-    if (applied.kill) {
-      this.bumpStat(this.player.id, 'kills');
-      if (headshot) this.playerHeadshotKills++;
-      this.audio.hitmarker('kill');
-      this.haptics.hit(headshot, true);
-      this.store.emit({ type: 'hitmarker', kill: true, headshot });
-      this.store.emit({
-        type: 'kill-popup',
-        text: `${headshot ? 'HEADSHOT' : 'KILL'} +${headshot ? 150 : 100}`,
-        headshot,
-        kill: true,
-        streak: 1,
-      });
-    } else {
-      if (applied.shieldOnly) this.audio.shieldHit();
-      this.audio.hitmarker(headshot ? 'headshot' : 'hit');
-      this.haptics.hit(headshot, false);
-      this.store.emit({
-        type: 'hitmarker',
-        kill: false,
-        headshot,
-        shield: applied.shieldOnly || applied.shieldBroken,
-      });
-    }
   }
 
   private resolveBallistic(
@@ -4784,24 +4001,16 @@ export class Game implements ZombieHost, DestinyHost {
       }
       return { kill: false, immune: true, damaged: false };
     }
-    let finalDamage = damage;
-    if (this.destiny && actor.isPlayer) {
-      finalDamage *= DESTINY_DIFFICULTY[this.matchConfig.difficulty].damageTakenMult;
-    }
+    const finalDamage = damage;
     const result = this.applyDamageTo(actor, finalDamage);
     const lethal = result.lethal;
     const gore = this.effects.gore;
     if (result.healthDamage > 0) {
-      if (this.destiny && !actor.isPlayer) {
-        // Destiny enemies never bleed: armored/alien bodies burst into hot metal sparks.
-        this.effects.spawnEnemySparkBurst(hit.point, dir, lethal, headshot, false);
-      } else {
-        this.effects.spawnBloodBurst(hit.point, dir, lethal, headshot, gore);
-        if (gore && !lethal && Math.random() < (headshot ? 0.45 : 0.18)) {
-          const sx = actor.x + (Math.random() - 0.5) * 0.9;
-          const sz = actor.z + (Math.random() - 0.5) * 0.9;
-          this.effects.spawnBloodPool(sx, this.world.groundHeight(sx, sz), sz, 0.45 + Math.random() * 0.45, true);
-        }
+      this.effects.spawnBloodBurst(hit.point, dir, lethal, headshot, gore);
+      if (gore && !lethal && Math.random() < (headshot ? 0.45 : 0.18)) {
+        const sx = actor.x + (Math.random() - 0.5) * 0.9;
+        const sz = actor.z + (Math.random() - 0.5) * 0.9;
+        this.effects.spawnBloodPool(sx, this.world.groundHeight(sx, sz), sz, 0.45 + Math.random() * 0.45, true);
       }
     }
     if (shooter.isPlayer) this.playerDamage += finalDamage;
@@ -4872,10 +4081,6 @@ export class Game implements ZombieHost, DestinyHost {
   ): void {
     if (!this.matchRunning) return;
     if (!killer) return;
-    if (this.destiny) {
-      this.handleDestinyKill(killer, victim, weaponId, headshot, dir, hitPoint);
-      return;
-    }
     const selfKill = killer.id === victim.id;
     if (!selfKill && killer.team === victim.team) return;
     void hitPoint;
@@ -4997,87 +4202,6 @@ export class Game implements ZombieHost, DestinyHost {
     }
   }
 
-  private handleDestinyKill(
-    killer: Combatant,
-    victim: Combatant,
-    weaponId: KillCause,
-    headshot: boolean,
-    dir: THREE.Vector3,
-    hitPoint: THREE.Vector3,
-  ): void {
-    if (!this.destiny || !this.matchRunning) return;
-    void hitPoint;
-    if (victim.isPlayer) {
-      this.playerKillerName = killer.name;
-      this.playerKillerWeapon = weaponId;
-      this.playerKillerHeadshot = headshot;
-      this.playerKiller = killer instanceof Bot ? killer : null;
-      this.player.alive = false;
-      this.playerKillStreak = 0;
-      this.playerLastKillAt = -10;
-      this.flashWhiteUntil = 0;
-      this.flashFadeEnd = 0;
-      this.flashFadeDuration = 0;
-      this.reloading = false;
-      this.weaponSwitch = null;
-      this.switchLower = 0;
-      this.scoped = false;
-      this.adsProgress = 0;
-      this.deathT = 0;
-      this.velX = 0;
-      this.velZ = 0;
-      this.landKick = 0;
-      this.setScoped(false);
-      if (this.effects.gore) {
-        this.effects.spawnBloodPool(
-          this.player.x,
-          this.world.groundHeight(this.player.x, this.player.z),
-          this.player.z,
-          headshot ? 2.1 : 1.7,
-          true,
-        );
-      }
-      this.endDestinyRun();
-      return;
-    }
-    const bot = victim as Bot;
-    if (bot.alive) bot.die({ x: dir.x, z: dir.z });
-    this.bumpStat(victim.id, 'deaths');
-    this.destiny.notifyEnemyKilled();
-    // No blood pools in Destiny: enemies burst into metal sparks.
-    this.effects.spawnEnemySparkBurst(
-      new THREE.Vector3(victim.x, victim.y + 0.9, victim.z),
-      dir,
-      true,
-      headshot,
-      false,
-    );
-    if (killer.isPlayer) {
-      this.bumpStat(killer.id, 'kills');
-      if (headshot) this.playerHeadshotKills++;
-      this.playerKillStreak =
-        this.time - this.playerLastKillAt <= 5.5 ? this.playerKillStreak + 1 : 1;
-      this.playerLastKillAt = this.time;
-      this.audio.hitmarker('kill');
-      this.haptics.hit(headshot, true);
-      this.store.emit({ type: 'hitmarker', kill: true, headshot });
-      const points = 100 + (headshot ? 50 : 0);
-      const label =
-        this.playerKillStreak >= 2
-          ? `${this.playerKillStreak}× KILL`
-          : headshot
-            ? 'HEADSHOT'
-            : 'KILL';
-      this.store.emit({
-        type: 'kill-popup',
-        text: `${label} +${points}`,
-        headshot,
-        kill: true,
-        streak: this.playerKillStreak,
-      });
-    }
-  }
-
   private setScoped(value: boolean): void {
     this.scoped = value;
     if (!value) this.adsProgress = 0;
@@ -5186,8 +4310,7 @@ export class Game implements ZombieHost, DestinyHost {
       });
     }
     const classDef = TDM_CLASSES[this.classId];
-    const destiny = this.destiny;
-    const pveMode = !!this.zombie || !!destiny;
+    const pveMode = !!this.zombie;
     const whiteRemaining = pveMode ? 0 : Math.max(0, this.flashWhiteUntil - this.time);
     const fadeRemaining = pveMode ? 0 : Math.max(0, this.flashFadeEnd - this.time);
     const flash =
@@ -5205,11 +4328,7 @@ export class Game implements ZombieHost, DestinyHost {
       timeLeft: pveMode ? 0 : this.timeLeft(),
       countdown: this.countdownRemaining,
       teamBlueSize: pveMode ? 1 : this.matchConfig.blueSize,
-      teamRedSize: this.zombie
-        ? this.zombie.aliveCount
-        : destiny
-          ? destiny.getStateHud().remaining
-          : this.matchConfig.redSize,
+      teamRedSize: this.zombie ? this.zombie.aliveCount : this.matchConfig.redSize,
       player: {
         health: Math.max(0, Math.ceil(this.playerVitals.health)),
         maxHealth: this.playerVitals.maxHealth,
@@ -5223,9 +4342,8 @@ export class Game implements ZombieHost, DestinyHost {
         killerHeadshot: this.playerKillerHeadshot,
         weaponId: this.activeWeapon,
         ammo: this.mags[this.activeWeapon],
-        magSize: destiny ? this.getDestinyMagCapacity(this.activeWeapon) : def.magSize,
+        magSize: def.magSize,
         reserveAmmo: this.reserveAmmo[this.activeWeapon],
-        reserveInfinite: !!destiny,
         reloading: this.reloading,
         reloadProgress,
         adsProgress: this.adsProgress,
@@ -5263,8 +4381,6 @@ export class Game implements ZombieHost, DestinyHost {
           }
         : undefined,
       zombieResult: this.zombieResult ?? undefined,
-      destiny: destiny ? destiny.getStateHud() : undefined,
-      destinyResult: this.destinyResult ?? undefined,
     };
     this.store.setSnapshot(snapshot);
   }

@@ -51,11 +51,6 @@ const RIGHT_GRIP = {
   forward: [-0.14, -0.16, -0.98] as [number, number, number],
   back: [0.98, 0.14, 0.08] as [number, number, number],
 };
-// Support hand wrapping a vertical foregrip from the left/front.
-const LEFT_FOREGRIP = {
-  forward: [0.12, -0.08, -0.99] as [number, number, number],
-  back: [-0.98, -0.18, 0.08] as [number, number, number],
-};
 // Support hand cradling a handguard / pump from below (palm up).
 const LEFT_UNDER = {
   forward: [0.18, 0.06, -0.98] as [number, number, number],
@@ -125,96 +120,9 @@ function makeWeapon(
   };
 }
 
-const SPECS: Record<string, WeaponGripSpec> = {
+const SPECS: Record<WeaponId, WeaponGripSpec> = {
+  // Steampunk castle weapon set (real-metre models, midpoint origin)
   pistol: makeWeapon(
-    { contact: [0.024, -0.085, 0.19], grip: 'pistol', forward: [-0.16, -0.22, -0.96], back: [0.97, 0.2, 0.08] },
-    { contact: [-0.024, -0.105, 0.18], grip: 'pistol', forward: LEFT_PISTOL_WRAP.forward, back: LEFT_PISTOL_WRAP.back, scale: 0.96 },
-    {
-      kind: 'mag',
-      magGrab: [0.0, 0.01, 0.0],
-      low: [-0.22, -0.32, 0.08],
-      rack: [0.0, 0.1, 0.21],
-      rackGrip: 'bolt',
-      rackForward: [0.2, 0.42, -0.88],
-      rackBack: [-0.1, -0.86, 0.5],
-    },
-    0.95,
-  ),
-  smg: makeWeapon(
-    { contact: [0.026, -0.105, 0.185], grip: 'pistol' },
-    { contact: [-0.026, -0.105, -0.35], grip: 'foregrip', forward: LEFT_FOREGRIP.forward, back: LEFT_FOREGRIP.back },
-    {
-      kind: 'mag',
-      magGrab: [-0.02, -0.16, -0.105],
-      low: [-0.22, -0.36, 0.16],
-      rack: [-0.06, 0.1, -0.08],
-      rackGrip: 'bolt',
-      rackForward: [0.25, 0.3, -0.92],
-      rackBack: [-0.25, -0.84, 0.48],
-    },
-    0.96,
-  ),
-  sniper: makeWeapon(
-    { contact: [0.022, -0.12, 0.14], grip: 'pistol' },
-    { contact: [0.0, -0.055, -0.24], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
-    {
-      kind: 'sniperBolt',
-      magGrab: [-0.02, -0.14, -0.2],
-      low: [-0.22, -0.36, 0.0],
-      rack: [0.065, 0.05, 0.14],
-      rackGrip: 'bolt',
-      rackForward: [0.32, 0.25, -0.9],
-      rackBack: [0.0, -0.9, 0.4],
-    },
-    1.02,
-  ),
-  shotgun: makeWeapon(
-    { contact: [0.023, -0.095, 0.23], grip: 'pistol' },
-    { contact: [0.0, -0.026, -0.53], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
-    {
-      kind: 'shotgun',
-      magGrab: [0, 0.015, -0.48],
-      low: [-0.22, -0.35, 0.06],
-      rack: [0.0, 0.03, -0.36],
-      rackGrip: 'pump',
-      rackForward: LEFT_UNDER.forward,
-      rackBack: LEFT_UNDER.back,
-      shellPort: [-0.01, -0.065, -0.11],
-      pumpRack: true,
-    },
-    0.98,
-  ),
-  lmg: makeWeapon(
-    { contact: [0.025, -0.12, 0.36], grip: 'pistol' },
-    { contact: [-0.05, -0.085, -0.33], grip: 'foregrip', forward: LEFT_FOREGRIP.forward, back: LEFT_FOREGRIP.back },
-    {
-      kind: 'mag',
-      magGrab: [-0.06, -0.02, 0.01],
-      low: [-0.24, -0.38, 0.18],
-      rack: [-0.055, 0.06, 0.07],
-      rackGrip: 'bolt',
-      rackForward: [0.25, 0.3, -0.92],
-      rackBack: [-0.25, -0.84, 0.48],
-    },
-    1.04,
-  ),
-  // de-castle steampunk SMG (real-metre model, drum magazine)
-  'smg_castle': makeWeapon(
-    { contact: [0.035, -0.15, 0.185], grip: 'pistol', forward: [-0.16, -0.2, -0.96], back: [0.97, 0.18, 0.08] },
-    { contact: [0.0, -0.08, -0.25], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
-    {
-      kind: 'mag',
-      magGrab: [-0.03, -0.085, -0.015],
-      low: [-0.24, -0.34, 0.16],
-      rack: [-0.05, 0.04, 0.05],
-      rackGrip: 'bolt',
-      rackForward: [0.25, 0.3, -0.92],
-      rackBack: [-0.25, -0.84, 0.48],
-    },
-    1.0,
-  ),
-  // de-castle bespoke steampunk weapons (real-metre models, midpoint origin)
-  'pistol_castle': makeWeapon(
     { contact: [0.026, -0.105, 0.148], grip: 'pistol', forward: [-0.16, -0.22, -0.96], back: [0.97, 0.2, 0.08] },
     { contact: [-0.026, -0.112, 0.146], grip: 'pistol', forward: LEFT_PISTOL_WRAP.forward, back: LEFT_PISTOL_WRAP.back, scale: 0.96 },
     {
@@ -228,7 +136,21 @@ const SPECS: Record<string, WeaponGripSpec> = {
     },
     0.98,
   ),
-  'sniper_castle': makeWeapon(
+  smg: makeWeapon(
+    { contact: [0.035, -0.15, 0.185], grip: 'pistol', forward: [-0.16, -0.2, -0.96], back: [0.97, 0.18, 0.08] },
+    { contact: [0.0, -0.08, -0.25], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
+    {
+      kind: 'mag',
+      magGrab: [-0.03, -0.085, -0.015],
+      low: [-0.24, -0.34, 0.16],
+      rack: [-0.05, 0.04, 0.05],
+      rackGrip: 'bolt',
+      rackForward: [0.25, 0.3, -0.92],
+      rackBack: [-0.25, -0.84, 0.48],
+    },
+    1.0,
+  ),
+  sniper: makeWeapon(
     { contact: [0.024, -0.06, 0.285], grip: 'pistol' },
     { contact: [-0.018, -0.055, -0.115], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
     {
@@ -242,7 +164,7 @@ const SPECS: Record<string, WeaponGripSpec> = {
     },
     1.0,
   ),
-  'shotgun_castle': makeWeapon(
+  shotgun: makeWeapon(
     { contact: [0.026, -0.06, 0.228], grip: 'pistol' },
     { contact: [-0.01, -0.05, -0.205], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
     {
@@ -260,7 +182,7 @@ const SPECS: Record<string, WeaponGripSpec> = {
     },
     0.98,
   ),
-  'lmg_castle': makeWeapon(
+  lmg: makeWeapon(
     { contact: [0.028, -0.11, 0.207], grip: 'pistol' },
     { contact: [-0.01, -0.09, -0.245], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
     {
@@ -274,91 +196,13 @@ const SPECS: Record<string, WeaponGripSpec> = {
     },
     1.02,
   ),
-  // Destiny procedural weapons
-  theLastWord: makeWeapon(
-    { contact: [0.01, -0.095, 0.13], grip: 'pistol' },
-    { contact: [-0.05, -0.085, 0.09], grip: 'pistol', forward: LEFT_PISTOL_WRAP.forward, back: LEFT_PISTOL_WRAP.back, scale: 0.96 },
-    { kind: 'mag', magGrab: [0.0, 0.01, 0.0] },
-    0.9,
-  ),
-  hawkmoon: makeWeapon(
-    { contact: [0.018, -0.032, 0.145], grip: 'pistol' },
-    { contact: [-0.048, -0.078, 0.112], grip: 'pistol', forward: LEFT_PISTOL_WRAP.forward, back: LEFT_PISTOL_WRAP.back, scale: 0.96 },
-    { kind: 'mag', magGrab: [0.0, 0.01, 0.0] },
-    0.9,
-  ),
-  surosRegime: makeWeapon(
-    { contact: [0.01, -0.1, 0.11], grip: 'pistol' },
-    { contact: [-0.015, -0.105, -0.385], grip: 'foregrip', forward: LEFT_FOREGRIP.forward, back: LEFT_FOREGRIP.back },
-    { kind: 'mag', magGrab: [0.0, -0.02, 0.0] },
-    0.98,
-  ),
-  necrochasm: makeWeapon(
-    { contact: [0.01, -0.1, 0.11], grip: 'pistol' },
-    { contact: [-0.015, -0.105, -0.385], grip: 'foregrip', forward: LEFT_FOREGRIP.forward, back: LEFT_FOREGRIP.back },
-    { kind: 'mag', magGrab: [0.0, -0.02, 0.0] },
-    0.98,
-  ),
-  zhaloSupercell: makeWeapon(
-    { contact: [0.01, -0.1, 0.11], grip: 'pistol' },
-    { contact: [-0.015, -0.105, -0.385], grip: 'foregrip', forward: LEFT_FOREGRIP.forward, back: LEFT_FOREGRIP.back },
-    { kind: 'mag', magGrab: [0.0, -0.02, 0.0] },
-    0.98,
-  ),
-  iceBreaker: makeWeapon(
-    { contact: [0.01, -0.1, 0.17], grip: 'pistol' },
-    { contact: [-0.015, 0.02, -0.34], grip: 'foregrip', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
-    { kind: 'sniperBolt', magGrab: [-0.02, -0.14, -0.2] },
-    1.02,
-  ),
-  blackSpindle: makeWeapon(
-    { contact: [0.01, -0.1, 0.17], grip: 'pistol' },
-    { contact: [-0.015, 0.02, -0.34], grip: 'foregrip', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
-    { kind: 'sniperBolt', magGrab: [-0.02, -0.14, -0.2] },
-    1.02,
-  ),
-  fourthHorseman: makeWeapon(
-    { contact: [0.01, -0.1, 0.13], grip: 'pistol' },
-    { contact: [-0.005, 0.03, -0.48], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
-    { kind: 'shotgun', magGrab: [0, 0.015, -0.48], rack: [0.0, 0.03, -0.48], shellPort: [-0.01, -0.065, -0.15], pumpRack: true },
-    0.98,
-  ),
-  universalRemote: makeWeapon(
-    { contact: [0.01, -0.1, 0.13], grip: 'pistol' },
-    { contact: [-0.005, 0.03, -0.48], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
-    { kind: 'shotgun', magGrab: [0, 0.015, -0.48], rack: [0.0, 0.03, -0.48], shellPort: [-0.01, -0.065, -0.15], pumpRack: true },
-    0.98,
-  ),
-  thunderlord: makeWeapon(
-    { contact: [0.02, -0.11, 0.2], grip: 'pistol' },
-    { contact: [-0.005, -0.02, -0.32], grip: 'foregrip', forward: LEFT_FOREGRIP.forward, back: LEFT_FOREGRIP.back },
-    { kind: 'mag', magGrab: [0.0, -0.02, 0.0] },
-    1.02,
-  ),
 };
 
-// De-castle uses the dedicated castle SMG variant whenever it is active.
-const FALLBACK_BY_TYPE: Record<WeaponType, WeaponGripSpec> = {
-  pistol: SPECS.pistol,
-  smg: SPECS.smg,
-  autoRifle: SPECS.surosRegime,
-  sniper: SPECS.sniper,
-  shotgun: SPECS.shotgun,
-  lmg: SPECS.lmg,
-};
-
-export function getWeaponGripSpec(weaponId: WeaponId, castleVariant: boolean, type?: WeaponType): WeaponGripSpec {
-  if (castleVariant) {
-    const castleSpec = SPECS[`${weaponId}_castle`];
-    if (castleSpec) return castleSpec;
-  }
-  return SPECS[weaponId] ?? (type ? FALLBACK_BY_TYPE[type] : SPECS.pistol);
+export function getWeaponGripSpec(weaponId: WeaponId): WeaponGripSpec {
+  return SPECS[weaponId] ?? SPECS.pistol;
 }
 
-export function getReloadMotionHandGrab(weaponType: WeaponType, castleVariant: boolean, weaponId?: WeaponId): [number, number, number] {
-  if (castleVariant && weaponId) {
-    const castleSpec = SPECS[`${weaponId}_castle`];
-    if (castleSpec) return castleSpec.reload.magGrab;
-  }
-  return (SPECS[weaponId ?? weaponType] ?? SPECS[weaponType] ?? SPECS.pistol).reload.magGrab;
+export function getReloadMotionHandGrab(weaponType: WeaponType, weaponId?: WeaponId): [number, number, number] {
+  const spec = (weaponId ? SPECS[weaponId] : undefined) ?? SPECS[weaponType as WeaponId] ?? SPECS.pistol;
+  return spec.reload.magGrab;
 }

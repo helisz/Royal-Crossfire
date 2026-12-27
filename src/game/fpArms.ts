@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import specopsUrl from '../assets/models/fp_arms_specops.glb?url';
-import rangerUrl from '../assets/models/fp_arms_ranger.glb?url';
 import knightBlueUrl from '../assets/models/fp_arms_knight_blue.glb?url';
 import knightRedUrl from '../assets/models/fp_arms_knight_red.glb?url';
 import type { Team } from './types';
@@ -24,19 +22,15 @@ import {
   type GripPresetName,
 } from './fpArmRig';
 
-export type FpArmVariant = 'specops' | 'ranger' | 'knight_blue' | 'knight_red';
-export type FpArmCharacterVariant = 'exigent' | 'castle';
+export type FpArmVariant = 'knight_blue' | 'knight_red';
 
 const FP_ARM_URLS: Record<FpArmVariant, string> = {
-  specops: specopsUrl,
-  ranger: rangerUrl,
   knight_blue: knightBlueUrl,
   knight_red: knightRedUrl,
 };
 
-export function fpArmVariantFor(team: Team, characterVariant: FpArmCharacterVariant): FpArmVariant {
-  if (characterVariant === 'castle') return team === 'red' ? 'knight_red' : 'knight_blue';
-  return team === 'red' ? 'ranger' : 'specops';
+export function fpArmVariantFor(team: Team): FpArmVariant {
+  return team === 'red' ? 'knight_red' : 'knight_blue';
 }
 
 interface FingerChainRest {
@@ -215,12 +209,6 @@ export function preloadFpArms(variant: FpArmVariant, onReady?: () => void): Prom
 
 export function areFpArmsReady(variant: FpArmVariant): boolean {
   return templates.has(variant);
-}
-
-/** Kick off loading of both Exigent arm variants used by all non-castle modes. */
-export function preloadDefaultFpArms(onReady?: () => void): void {
-  void preloadFpArms('specops', onReady);
-  void preloadFpArms('ranger', onReady);
 }
 
 export function preloadCastleFpArms(): Promise<void> {

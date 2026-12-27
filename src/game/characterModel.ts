@@ -1,28 +1,14 @@
 import * as THREE from 'three';
 import { makeFlareTexture } from './artKit';
-import {
-  applyTierToObject,
-  createBlobShadow,
-  instantiateTemplates,
-  mergeGroupByMaterial,
-  type MergedMeshTemplate,
-} from './meshBatch';
+import { applyTierToObject, createBlobShadow } from './meshBatch';
 import type { SkillId, TdmClassId, Team, WeaponId } from './types';
 import {
   createExigentCharacter,
-  preloadExigentCharacter,
-  type CharacterVariant,
   type ExigentCharacterInstance,
   type CapeMotion,
 } from './exigentCharacter';
 import { buildGunModel, type GunParts } from './weaponModels';
 import { stylizeObject } from './stylized';
-import {
-  buildRealisticBotArm,
-  buildRealisticBotHead,
-  buildRealisticBotTorso,
-  makeRealisticBotLeg,
-} from './realisticBotModels';
 import {
   BOT_SHIN_FOOT_LEN,
   BOT_THIGH_LEN,
@@ -161,9 +147,9 @@ function weaponHold(weaponId: WeaponId): WeaponHoldSpec {
       aimPos: [0.18, 0.04, -0.34],
       readyPos: [0.2, -0.12, -0.26],
       readyRot: [-0.34, 0.1, 0.14],
-      scale: 0.78,
-      rightGripLocal: [0.01, -0.085, 0.12],
-      leftGripLocal: [-0.045, -0.095, 0.09],
+      scale: 1.05,
+      rightGripLocal: [0.026, -0.105, 0.148],
+      leftGripLocal: [-0.026, -0.112, 0.146],
     };
   }
   if (weaponId === 'smg') {
@@ -171,9 +157,9 @@ function weaponHold(weaponId: WeaponId): WeaponHoldSpec {
       aimPos: [0.19, 0.02, -0.27],
       readyPos: [0.17, -0.13, -0.2],
       readyRot: [-0.46, 0.2, 0.16],
-      scale: 0.64,
-      rightGripLocal: [0.01, -0.09, 0.1],
-      leftGripLocal: [-0.015, -0.09, -0.36],
+      scale: 0.95,
+      rightGripLocal: [0.012, -0.15, 0.19],
+      leftGripLocal: [-0.012, -0.082, -0.175],
     };
   }
   if (weaponId === 'shotgun') {
@@ -181,9 +167,9 @@ function weaponHold(weaponId: WeaponId): WeaponHoldSpec {
       aimPos: [0.19, 0.01, -0.27],
       readyPos: [0.17, -0.14, -0.19],
       readyRot: [-0.46, 0.2, 0.16],
-      scale: 0.66,
-      rightGripLocal: [0.01, -0.09, 0.12],
-      leftGripLocal: [-0.005, 0.01, -0.44],
+      scale: 0.98,
+      rightGripLocal: [0.026, -0.06, 0.228],
+      leftGripLocal: [-0.01, -0.05, -0.205],
     };
   }
   if (weaponId === 'lmg') {
@@ -191,9 +177,9 @@ function weaponHold(weaponId: WeaponId): WeaponHoldSpec {
       aimPos: [0.2, -0.02, -0.25],
       readyPos: [0.16, -0.15, -0.18],
       readyRot: [-0.4, 0.17, 0.14],
-      scale: 0.62,
-      rightGripLocal: [0.02, -0.1, 0.18],
-      leftGripLocal: [-0.005, -0.02, -0.3],
+      scale: 0.95,
+      rightGripLocal: [0.028, -0.11, 0.207],
+      leftGripLocal: [-0.01, -0.09, -0.245],
     };
   }
   // Sniper
@@ -201,9 +187,9 @@ function weaponHold(weaponId: WeaponId): WeaponHoldSpec {
     aimPos: [0.19, 0.02, -0.25],
     readyPos: [0.17, -0.13, -0.17],
     readyRot: [-0.46, 0.22, 0.16],
-    scale: 0.68,
-    rightGripLocal: [0.01, -0.09, 0.15],
-    leftGripLocal: [-0.015, 0.01, -0.32],
+    scale: 0.95,
+    rightGripLocal: [0.024, -0.06, 0.285],
+    leftGripLocal: [-0.018, -0.055, -0.115],
   };
 }
 
@@ -320,31 +306,6 @@ function createSimpleMagazine(): THREE.Group {
   return group;
 }
 
-interface BotBoneTemplates {
-  body: MergedMeshTemplate[];
-  legL: MergedMeshTemplate[];
-  shinL: MergedMeshTemplate[];
-  footL: MergedMeshTemplate[];
-  legR: MergedMeshTemplate[];
-  shinR: MergedMeshTemplate[];
-  footR: MergedMeshTemplate[];
-  torso: MergedMeshTemplate[];
-  head: MergedMeshTemplate[];
-  tail: MergedMeshTemplate[] | null;
-  armRUpper: MergedMeshTemplate[];
-  armRFore: MergedMeshTemplate[];
-  armLUpper: MergedMeshTemplate[];
-  armLFore: MergedMeshTemplate[];
-  legLPos: THREE.Vector3;
-  shinLPos: THREE.Vector3;
-  footLPos: THREE.Vector3;
-  legRPos: THREE.Vector3;
-  shinRPos: THREE.Vector3;
-  footRPos: THREE.Vector3;
-  tailPos: THREE.Vector3 | null;
-  tailRot: THREE.Euler | null;
-}
-
 let sharedStarGeo: THREE.BufferGeometry | null = null;
 let sharedStarMat: THREE.MeshBasicMaterial | null = null;
 let sharedStarOutlineMat: THREE.MeshBasicMaterial | null = null;
@@ -391,209 +352,51 @@ function createStunStars(): { group: THREE.Group; stars: THREE.Mesh[] } {
   return { group, stars };
 }
 
-preloadExigentCharacter();
-
-const botBoneTemplateCache = new Map<Team, BotBoneTemplates>();
-
-export function createBotRig(
-  team: Team,
-  weaponId: WeaponId,
-  useExigentVisual = false,
-  characterVariant: CharacterVariant = 'exigent',
-): BotRig {
+export function createBotRig(team: Team, weaponId: WeaponId): BotRig {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
   root.add(createBlobShadow(1.05));
 
-  let legL: THREE.Group;
-  let shinL: THREE.Group;
-  let footL: THREE.Group;
-  let legR: THREE.Group;
-  let shinR: THREE.Group;
-  let footR: THREE.Group;
+  // Lightweight pose proxy hierarchy: gameplay gun/IK logic drives these groups,
+  // while the castle knight's skinned model is retargeted from their transforms.
+  const legL = new THREE.Group();
+  legL.position.set(-0.145, HIP_Y, 0);
+  const shinL = new THREE.Group();
+  shinL.position.set(0, -BOT_THIGH_LEN, 0);
+  legL.add(shinL);
+  const footL = new THREE.Group();
+  footL.position.set(0, -0.34, 0);
+  shinL.add(footL);
+
+  const legR = new THREE.Group();
+  legR.position.set(0.145, HIP_Y, 0);
+  const shinR = new THREE.Group();
+  shinR.position.set(0, -BOT_THIGH_LEN, 0);
+  legR.add(shinR);
+  const footR = new THREE.Group();
+  footR.position.set(0, -0.34, 0);
+  shinR.add(footR);
+
+  body.add(legL, legR);
   const torso = new THREE.Group();
   torso.position.set(0, WAIST_Y, 0);
   body.add(torso);
-
   const head = new THREE.Group();
   head.position.set(0, HEAD_LOCAL_Y, 0);
   torso.add(head);
 
-  let tail: THREE.Group | null = null;
-  let armRight: ArticulatedArm;
-  let armLeft: ArticulatedArm;
-  const exigentVisual: ExigentCharacterInstance | null = useExigentVisual
-    ? createExigentCharacter(team, characterVariant) ??
-      (characterVariant !== 'exigent' ? createExigentCharacter(team, 'exigent') : null)
-    : null;
+  const rUpper = new THREE.Group();
+  const rFore = new THREE.Group();
+  torso.add(rUpper, rFore);
+  const armRight: ArticulatedArm = { upper: rUpper, fore: rFore, meshes: [] };
+  const lUpper = new THREE.Group();
+  const lFore = new THREE.Group();
+  torso.add(lUpper, lFore);
+  const armLeft: ArticulatedArm = { upper: lUpper, fore: lFore, meshes: [] };
 
-  const cached = botBoneTemplateCache.get(team);
-  if (exigentVisual) {
-    // Lightweight pose proxy hierarchy: all gameplay gun/IK logic still drives these groups,
-    // while the Exigent skinned model is retargeted from their transforms.
-    legL = new THREE.Group();
-    legL.position.set(-0.145, HIP_Y, 0);
-    shinL = new THREE.Group();
-    shinL.position.set(0, -BOT_THIGH_LEN, 0);
-    legL.add(shinL);
-    footL = new THREE.Group();
-    footL.position.set(0, -0.34, 0);
-    shinL.add(footL);
-
-    legR = new THREE.Group();
-    legR.position.set(0.145, HIP_Y, 0);
-    shinR = new THREE.Group();
-    shinR.position.set(0, -BOT_THIGH_LEN, 0);
-    legR.add(shinR);
-    footR = new THREE.Group();
-    footR.position.set(0, -0.34, 0);
-    shinR.add(footR);
-
-    body.add(legL, legR);
-    const rUpper = new THREE.Group();
-    const rFore = new THREE.Group();
-    torso.add(rUpper, rFore);
-    armRight = { upper: rUpper, fore: rFore, meshes: [] };
-    const lUpper = new THREE.Group();
-    const lFore = new THREE.Group();
-    torso.add(lUpper, lFore);
-    armLeft = { upper: lUpper, fore: lFore, meshes: [] };
-    root.add(exigentVisual.root);
-  } else if (cached) {
-    legL = new THREE.Group();
-    legL.position.copy(cached.legLPos);
-    shinL = new THREE.Group();
-    shinL.position.copy(cached.shinLPos);
-    legL.add(shinL);
-    footL = new THREE.Group();
-    footL.position.copy(cached.footLPos);
-    shinL.add(footL);
-
-    legR = new THREE.Group();
-    legR.position.copy(cached.legRPos);
-    shinR = new THREE.Group();
-    shinR.position.copy(cached.shinRPos);
-    legR.add(shinR);
-    footR = new THREE.Group();
-    footR.position.copy(cached.footRPos);
-    shinR.add(footR);
-
-    body.add(legL, legR);
-    instantiateTemplates(body, cached.body);
-    instantiateTemplates(legL, cached.legL);
-    instantiateTemplates(shinL, cached.shinL);
-    instantiateTemplates(footL, cached.footL);
-    instantiateTemplates(legR, cached.legR);
-    instantiateTemplates(shinR, cached.shinR);
-    instantiateTemplates(footR, cached.footR);
-    instantiateTemplates(torso, cached.torso);
-    instantiateTemplates(head, cached.head);
-
-    if (cached.tail && cached.tailPos && cached.tailRot) {
-      tail = new THREE.Group();
-      tail.position.copy(cached.tailPos);
-      tail.rotation.copy(cached.tailRot);
-      head.add(tail);
-      instantiateTemplates(tail, cached.tail);
-    }
-
-    const rUpper = new THREE.Group();
-    const rFore = new THREE.Group();
-    torso.add(rUpper, rFore);
-    const rMeshes = [
-      ...instantiateTemplates(rUpper, cached.armRUpper),
-      ...instantiateTemplates(rFore, cached.armRFore),
-    ];
-    armRight = { upper: rUpper, fore: rFore, meshes: rMeshes };
-
-    const lUpper = new THREE.Group();
-    const lFore = new THREE.Group();
-    torso.add(lUpper, lFore);
-    const lMeshes = [
-      ...instantiateTemplates(lUpper, cached.armLUpper),
-      ...instantiateTemplates(lFore, cached.armLFore),
-    ];
-    armLeft = { upper: lUpper, fore: lFore, meshes: lMeshes };
-  } else {
-    // ---- Articulated Legs (thigh + knee/shin) ----
-    const leftLeg = makeRealisticBotLeg(team, -1);
-    const rightLeg = makeRealisticBotLeg(team, 1);
-    legL = leftLeg.leg;
-    shinL = leftLeg.shin;
-    footL = leftLeg.foot;
-    legR = rightLeg.leg;
-    shinR = rightLeg.shin;
-    footR = rightLeg.foot;
-    body.add(legL, legR);
-
-    // ---- Pelvis + Articulated Upper Torso ----
-    buildRealisticBotTorso(team, body, torso);
-
-    // ---- Head ----
-    tail = buildRealisticBotHead(team, head);
-
-    // ---- Articulated IK Arms ----
-    armRight = buildRealisticBotArm(team, torso, 1);
-    armLeft = buildRealisticBotArm(team, torso, -1);
-
-    // Bake each rigid bone's static meshes by material and cache across all bots of this team.
-    const bodyT = mergeGroupByMaterial(body, {
-      exclude: new Set([legL, legR, torso]),
-      markShared: true,
-    });
-    const legLT = mergeGroupByMaterial(legL, { exclude: new Set([shinL]), markShared: true });
-    const shinLT = mergeGroupByMaterial(shinL, { exclude: new Set([footL]), markShared: true });
-    const footLT = mergeGroupByMaterial(footL, { markShared: true });
-    const legRT = mergeGroupByMaterial(legR, { exclude: new Set([shinR]), markShared: true });
-    const shinRT = mergeGroupByMaterial(shinR, { exclude: new Set([footR]), markShared: true });
-    const footRT = mergeGroupByMaterial(footR, { markShared: true });
-    const torsoT = mergeGroupByMaterial(torso, {
-      exclude: new Set([head, armRight.upper, armRight.fore, armLeft.upper, armLeft.fore]),
-      markShared: true,
-    });
-    const headEx = tail ? new Set<THREE.Object3D>([tail]) : undefined;
-    const headT = mergeGroupByMaterial(head, { exclude: headEx, markShared: true });
-    const tailT = tail ? mergeGroupByMaterial(tail, { disableCastShadow: true, markShared: true }) : null;
-    const armRUpperT = mergeGroupByMaterial(armRight.upper, { markShared: true });
-    const armRForeT = mergeGroupByMaterial(armRight.fore, { markShared: true });
-    const armLUpperT = mergeGroupByMaterial(armLeft.upper, { markShared: true });
-    const armLForeT = mergeGroupByMaterial(armLeft.fore, { markShared: true });
-
-    armRight.meshes = [
-      ...(armRight.upper.children.filter((ch): ch is THREE.Mesh => (ch as THREE.Mesh).isMesh)),
-      ...(armRight.fore.children.filter((ch): ch is THREE.Mesh => (ch as THREE.Mesh).isMesh)),
-    ];
-    armLeft.meshes = [
-      ...(armLeft.upper.children.filter((ch): ch is THREE.Mesh => (ch as THREE.Mesh).isMesh)),
-      ...(armLeft.fore.children.filter((ch): ch is THREE.Mesh => (ch as THREE.Mesh).isMesh)),
-    ];
-
-    botBoneTemplateCache.set(team, {
-      body: bodyT,
-      legL: legLT,
-      shinL: shinLT,
-      footL: footLT,
-      legR: legRT,
-      shinR: shinRT,
-      footR: footRT,
-      torso: torsoT,
-      head: headT,
-      tail: tailT,
-      armRUpper: armRUpperT,
-      armRFore: armRForeT,
-      armLUpper: armLUpperT,
-      armLFore: armLForeT,
-      legLPos: legL.position.clone(),
-      shinLPos: shinL.position.clone(),
-      footLPos: footL.position.clone(),
-      legRPos: legR.position.clone(),
-      shinRPos: shinR.position.clone(),
-      footRPos: footR.position.clone(),
-      tailPos: tail ? tail.position.clone() : null,
-      tailRot: tail ? tail.rotation.clone() : null,
-    });
-  }
+  const exigentVisual: ExigentCharacterInstance | null = createExigentCharacter(team);
+  if (exigentVisual) root.add(exigentVisual.root);
 
   // ---- Weapon Mount + Muzzle Flash ----
   const hold = weaponHold(weaponId);
@@ -601,7 +404,7 @@ export function createBotRig(
   weaponPivot.position.set(0, 0.36, -0.05);
   torso.add(weaponPivot);
 
-  const gun = buildGunModel(weaponId, { firstPerson: false, team });
+  const gun = buildGunModel(weaponId, { firstPerson: false });
   stylizeObject(gun, { rim: { color: '#ffd9a8', strength: 0.2, key: 'botgun', saturation: 1.22, contrast: 1.08 } });
   gun.position.set(...hold.aimPos);
   gun.scale.setScalar(hold.scale);
@@ -1457,16 +1260,6 @@ export function createBotRig(
         -strafeRoll * 0.45 + flinchRoll * 0.68 + blindSway * 0.08 - shieldShockSide * 0.18 * shieldShock,
       );
 
-      if (tail) {
-        const flutter = 0.2 + 0.8 * Math.min(1, strideBlend) + 0.6 * airBlend;
-        tail.rotation.x =
-          -0.08 -
-          0.22 * Math.min(1, strideBlend) +
-          Math.sin(elapsed * 7.5 + idleSeed) * 0.14 * flutter;
-        tail.rotation.z =
-          Math.sin(elapsed * 5.2 + idleSeed + 0.7) * 0.1 * flutter - moveStrafe * 0.18;
-      }
-
       // ---- 4. Weapon pivot: layered aim yaw/pitch + recoil springs ----
       const rx = hold.readyRot[0] * (1 - aimBlend);
       const ry = hold.readyRot[1] * (1 - aimBlend);
@@ -1533,29 +1326,29 @@ export function createBotRig(
         weaponId !== 'shotgun' &&
         ((rp >= 0.14 && rp < 0.44) || (rp >= 0.6 && rp < 0.88));
       const reloadRack = reloading
-        ? Math.sin(Math.max(0, Math.min(1, (rp - 0.78) / 0.2)) * Math.PI) * 0.15
+        ? Math.sin(Math.max(0, Math.min(1, (rp - 0.78) / 0.2)) * Math.PI) * 0.055
         : 0;
       const pumpPhase = pumpT > 0 ? 1 - pumpT / 0.5 : -1;
       const pumpOffset =
         pumpPhase >= 0
-          ? Math.sin(Math.max(0, Math.min(1, (pumpPhase - 0.06) / 0.78)) * Math.PI) * 0.17
+          ? Math.sin(Math.max(0, Math.min(1, (pumpPhase - 0.06) / 0.78)) * Math.PI) * 0.07
           : 0;
       const boltPhase = boltCycleT > 0 ? 1 - boltCycleT / 0.55 : -1;
       const boltOffset =
         boltPhase >= 0
-          ? Math.sin(Math.max(0, Math.min(1, (boltPhase - 0.06) / 0.78)) * Math.PI) * 0.18
+          ? Math.sin(Math.max(0, Math.min(1, (boltPhase - 0.06) / 0.78)) * Math.PI) * 0.06
           : 0;
       const mechBack = Math.max(0, recoilPos);
-      if (gunParts.slide) gunParts.slide.position.z += mechBack * 0.16 + reloadRack * 0.9;
+      if (gunParts.slide) gunParts.slide.position.z += mechBack * 0.035 + reloadRack;
       if (gunParts.bolt) {
         if (weaponId === 'shotgun') {
-          gunParts.bolt.position.z += pumpOffset + reloadRack * 0.8;
+          gunParts.bolt.position.z += pumpOffset + reloadRack * 0.5;
         } else if (weaponId === 'sniper') {
           const back = Math.max(boltOffset, reloadRack);
-          gunParts.bolt.position.z += back + mechBack * 0.025;
-          gunParts.bolt.rotateZ(back * 2.8);
+          gunParts.bolt.position.z += back + mechBack * 0.01;
+          gunParts.bolt.rotateZ(back * 6);
         } else {
-          gunParts.bolt.position.z += mechBack * 0.085 + reloadRack;
+          gunParts.bolt.position.z += mechBack * 0.02 + reloadRack;
         }
       }
       if (gunParts.magazine && weaponId !== 'shotgun') {
@@ -1566,14 +1359,14 @@ export function createBotRig(
           let visible = true;
           if (rp >= 0.16 && rp < 0.42) {
             const u = (rp - 0.16) / 0.26;
-            magShift = -0.38 * u;
+            magShift = -0.14 * u;
             magTilt = -0.55 * u;
             if (u > 0.94) visible = false;
           } else if (rp >= 0.42 && rp < 0.62) {
             visible = false;
           } else if (rp >= 0.62 && rp < 0.86) {
             const u = (rp - 0.62) / 0.24;
-            magShift = -0.34 * (1 - u);
+            magShift = -0.12 * (1 - u);
             magTilt = -0.4 * (1 - u);
           }
           gunParts.magazine.visible = visible;
@@ -1586,7 +1379,7 @@ export function createBotRig(
       }
       if (gunParts.loadingShell && reloading && rp > 0.2 && rp < 0.7) {
         const u = Math.max(0, Math.min(1, (rp - 0.2) / 0.5));
-        gunParts.loadingShell.position.z -= 0.04 * Math.sin(u * Math.PI * 2);
+        gunParts.loadingShell.position.z -= 0.02 * Math.sin(u * Math.PI * 2);
       }
       if (skillT > 0) {
         const kind = skillKind;
@@ -1909,7 +1702,6 @@ export function createBotRig(
       gun.rotation.set(0, 0, 0);
       gun.scale.setScalar(hold.scale);
       gun.visible = true;
-      if (tail) tail.rotation.set(0, 0, 0);
       updateHandsIK(false, 0);
       applyExigentPose();
     },

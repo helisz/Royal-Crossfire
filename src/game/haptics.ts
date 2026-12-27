@@ -12,7 +12,6 @@ import type { WeaponId, WeaponType } from './types';
 const WEAPON_PULSE_MS: Record<WeaponType, number> = {
   pistol: 16,
   smg: 11,
-  autoRifle: 14,
   shotgun: 40,
   lmg: 22,
   sniper: 46,
@@ -27,7 +26,6 @@ interface RumbleSpec {
 const WEAPON_RUMBLE: Record<WeaponType, RumbleSpec> = {
   pistol: { duration: 55, strong: 0.35, weak: 0.6 },
   smg: { duration: 38, strong: 0.25, weak: 0.5 },
-  autoRifle: { duration: 46, strong: 0.34, weak: 0.55 },
   shotgun: { duration: 130, strong: 0.85, weak: 0.65 },
   lmg: { duration: 70, strong: 0.5, weak: 0.55 },
   sniper: { duration: 160, strong: 0.95, weak: 0.55 },
@@ -284,7 +282,7 @@ export class HapticsManager {
     const type = WEAPONS[weaponId]?.weaponType ?? (weaponId as WeaponType);
     const ms = WEAPON_PULSE_MS[type] ?? 16;
     const heavy = type === 'shotgun' || type === 'sniper';
-    const gap = type === 'smg' || type === 'autoRifle' ? 45 : 30;
+    const gap = type === 'smg' ? 45 : 30;
     this.pulse(ms, gap, heavy ? 2 : 1, WEAPON_RUMBLE[type] ?? WEAPON_RUMBLE.pistol);
   }
 

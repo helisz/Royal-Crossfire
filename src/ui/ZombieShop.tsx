@@ -15,12 +15,12 @@ interface ZombieShopProps {
 const SHOP_WEAPONS: WeaponId[] = ZOMBIE_WEAPON_ORDER.filter((id) => id !== 'pistol');
 
 function weaponPrice(id: WeaponId): number | null {
-  if (id === 'smg' || id === 'shotgun' || id === 'lmg') return ZOMBIE_SHOP.weaponPrices[id];
+  if (id === 'smg' || id === 'shotgun' || id === 'sniper' || id === 'lmg') return ZOMBIE_SHOP.weaponPrices[id];
   return null;
 }
 
 function ammoPrice(id: WeaponId): number | null {
-  if (id === 'pistol' || id === 'smg' || id === 'shotgun' || id === 'lmg') return ZOMBIE_SHOP.ammoPrices[id];
+  if (id === 'pistol' || id === 'smg' || id === 'shotgun' || id === 'sniper' || id === 'lmg') return ZOMBIE_SHOP.ammoPrices[id];
   return null;
 }
 

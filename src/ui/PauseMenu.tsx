@@ -1,8 +1,7 @@
 import { TDM_CLASSES } from '../game/classes';
-import { WEAPONS } from '../game/config';
 import type { GameSettings, GameSnapshot } from '../game/types';
 import { SettingsFields } from './SettingsFields';
-import { SkullIcon, WeaponIcon } from './icons';
+import { SkullIcon } from './icons';
 import { CoinIcon } from './uiIcons';
 
 interface PauseMenuProps {
@@ -14,7 +13,6 @@ interface PauseMenuProps {
   onRestart: () => void;
   onQuit: () => void;
   onOpenClass: () => void;
-  onOpenLoadout?: () => void;
   touchLayoutEnabled?: boolean;
   onTouchLayoutChange?: (enabled: boolean) => void;
   onEditTouchLayout?: () => void;
@@ -29,14 +27,12 @@ export function PauseMenu({
   onRestart,
   onQuit,
   onOpenClass,
-  onOpenLoadout,
   touchLayoutEnabled = false,
   onTouchLayoutChange,
   onEditTouchLayout,
 }: PauseMenuProps) {
   const zombie = snapshot.zombie;
-  const destiny = snapshot.destiny;
-  const pve = !!zombie || !!destiny;
+  const pve = !!zombie;
   const player = snapshot.player;
   const tdmClass = pve ? null : TDM_CLASSES[player.classId];
   const tdmPending =
@@ -60,17 +56,6 @@ export function PauseMenu({
                   {zombie.points}
                 </span>
               </>
-            ) : destiny ? (
-              <>
-                <span className="ui-stat-pill">{'L' + destiny.level}</span>
-                <span className="ui-stat-pill">
-                  {'W' + destiny.wave + '/' + destiny.totalWaves}
-                </span>
-                <span className="ui-stat-pill">
-                  <SkullIcon size={14} />
-                  {destiny.kills}
-                </span>
-              </>
             ) : (
               <>
                 <span className="ui-score-blue">{snapshot.blueScore}</span>
@@ -91,44 +76,6 @@ export function PauseMenu({
               <button type="button" className="ui-btn ui-pause-class-btn" onClick={onOpenClass}>
                 CHANGE CLASS
               </button>
-            </div>
-          )}
-          {destiny && (
-            <div className="ui-pause-loadout">
-              <div className="ui-pause-loadout-head">
-                <span className="ui-pause-class-label">WEAPONS</span>
-                {onOpenLoadout ? (
-                  <button
-                    type="button"
-                    className="ui-btn ui-pause-loadout-btn"
-                    onClick={onOpenLoadout}
-                  >
-                    CHANGE WEAPONS
-                  </button>
-                ) : null}
-              </div>
-              <div className="ui-pause-loadout-slots">
-                {(destiny.loadout.length > 0 ? destiny.loadout : snapshot.weapons.map((w) => w.id)).map(
-                  (id, index) => {
-                    const def = WEAPONS[id];
-                    if (!def) return null;
-                    const active = snapshot.player.weaponId === id;
-                    return (
-                      <div
-                        key={id}
-                        className={`ui-pause-loadout-slot${active ? ' is-active' : ''}`}
-                      >
-                        <span className="ui-pause-loadout-slot-key">{index + 1}</span>
-                        <WeaponIcon weapon={id} size={66} />
-                        <span className="ui-pause-loadout-slot-info">
-                          <strong>{def.name}</strong>
-                          <em>{def.weaponType === 'autoRifle' ? 'AUTO RIFLE' : def.weaponType.toUpperCase()}</em>
-                        </span>
-                      </div>
-                    );
-                  },
-                )}
-              </div>
             </div>
           )}
           <div className="ui-pause-actions">

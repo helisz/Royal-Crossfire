@@ -12,7 +12,7 @@ interface StorageLike {
 }
 
 export function autoFireModeForMap(mapId: MapId): AutoFireMode {
-  return mapId === 'spooky-house' || mapId === 'destiny-arena' ? 'zombie' : 'tdm';
+  return mapId === 'spooky-house' ? 'zombie' : 'tdm';
 }
 
 export function defaultAutoFireByMode(fallback: boolean): AutoFireByMode {
