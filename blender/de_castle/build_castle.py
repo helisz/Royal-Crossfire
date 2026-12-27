@@ -102,9 +102,23 @@ bank(-BANK, BANK, OUT, MAP, "grass")
 # interior castle ground (cobblestone)
 box_b(-OUT - 0.02, OUT + 0.02, -OUT - 0.02, OUT + 0.02, -0.4, 0.0, "ground_cobble")
 
-# cobbled paths / terraces on outer banks (slightly proud of dirt to avoid z-fight)
-def paving(x0, x1, y0, y1, h=0.05, mat="ground_cobble"):
-    box_b(x0, x1, y0, y1, -0.02, h, mat)
+# Cobbled paths / terraces on outer banks. Each terrace has a proper stone base,
+# a raised border curb frame and an inset cobble field (no raw floating slab edge).
+def paving(x0, x1, y0, y1, h=0.06, mat="ground_cobble", border=0.16):
+    xa, xb = min(x0, x1), max(x0, x1)
+    ya, yb = min(y0, y1), max(y0, y1)
+    # Stone foundation / visible kerb side so the terrace reads as built, not pasted.
+    box_b(xa, xb, ya, yb, -0.14, h - 0.018, "stone_dark")
+    # Border frame: N/S full width, E/W fitted between them (no coplanar overlap).
+    box_b(xa, xb, ya, ya + border, h - 0.018, h, "stone_trim")
+    box_b(xa, xb, yb - border, yb, h - 0.018, h, "stone_trim")
+    box_b(xa, xa + border, ya + border, yb - border, h - 0.018, h, "stone_trim")
+    box_b(xb - border, xb, ya + border, yb - border, h - 0.018, h, "stone_trim")
+    # Inset cobbles sit a few mm below the curb for a recessed shadow line.
+    if xb - xa > border * 2.2 and yb - ya > border * 2.2:
+        box_b(xa + border, xb - border, ya + border, yb - border, -0.02, h - 0.007, mat)
+    else:
+        box_b(xa + border * 0.5, xb - border * 0.5, ya + border * 0.5, yb - border * 0.5, -0.02, h - 0.007, mat)
 
 
 paving(-24.8, -BANK, 13.4, 24.8)          # CT spawn terrace
@@ -113,6 +127,56 @@ paving(20.6, 24.8, -24.8, -18.6)          # T spawn terrace
 paving(20.7, 22.2, -18.6, 0.8)            # T spawn -> east bridge corridor
 paving(2.4, 20.8, -23.0, -20.7)           # south bank path T -> gatehouse bridge
 paving(0.2, 3.8, -24.0, -21.0)            # south bridge approach
+
+# Wall base plinths: a slightly projecting dark stone course + light cap breaks the
+# hard floor/wall seam all around the courtyard (gate openings are skipped).
+def plinth(x0, x1, y0, y1, h=0.48):
+    xa, xb = min(x0, x1), max(x0, x1)
+    ya, yb = min(y0, y1), max(y0, y1)
+    box_b(xa, xb, ya, yb, 0.0, h - 0.07, "stone_dark")
+    cx0, cx1 = xa - 0.025, xb + 0.025
+    cy0, cy1 = ya - 0.025, yb + 0.025
+    box_b(cx0, cx1, cy0, cy1, h - 0.075, h, "stone_trim")
+
+# north courtyard wall (inner face y=INN, projecting south)
+plinth(-INN, INN, INN - 0.16, INN + 0.02)
+# east inner wall, skipping crypt / east gate opening y[-3.2, 0.8]
+plinth(INN - 0.15, INN + 0.02, -INN, -3.2)
+plinth(INN - 0.15, INN + 0.02, 0.8, INN)
+# west inner wall, skipping B hall range and the west gates
+plinth(-INN - 0.02, -INN + 0.15, -0.2, 4.5)
+plinth(-INN - 0.02, -INN + 0.15, 6.7, 11.5)
+plinth(-INN - 0.02, -INN + 0.15, 13.7, INN)
+# south inner wall, skipping B hall and the gatehouse passage
+plinth(-8.9, -0.1, -INN - 0.02, -INN + 0.16)
+plinth(4.1, INN, -INN - 0.02, -INN + 0.16)
+
+# Interior dividing walls get the same projecting base course on both faces so the
+# main playable rooms no longer read as a flat texture meet at the floor.
+def wall_skirt_x(face_x, inward, y0, y1):
+    xa, xb = sorted((face_x, face_x + inward * 0.15))
+    plinth(xa, xb, y0, y1)
+
+def wall_skirt_y(face_y, inward, x0, x1):
+    ya, yb = sorted((face_y, face_y + inward * 0.15))
+    plinth(x0, x1, ya, yb)
+
+# divider x=-8.5 (bounds x[-8.9,-8.1]); doors y[3.6,6.4] and y[11.6,14.4]
+for (y0, y1) in ((0.0, 3.55), (6.45, 11.55), (14.45, 17.0)):
+    wall_skirt_x(-8.9, -1, y0, y1)
+    wall_skirt_x(-8.1, 1, y0, y1)
+# divider x=9.5 (bounds x[9.1,9.9]); doors centered cy -11/-4/12.4
+for (y0, y1) in ((-17.0, -12.45), (-9.55, -5.45), (-2.55, 10.65), (14.15, 17.0)):
+    wall_skirt_x(9.1, -1, y0, y1)
+    wall_skirt_x(9.9, 1, y0, y1)
+# well arch wall y=8.2 (bounds y[7.85,8.55]); arch opening x[-2.0,3.0]
+for (x0, x1) in ((-8.5, -2.15), (3.15, 9.5)):
+    wall_skirt_y(7.85, -1, x0, x1)
+    wall_skirt_y(8.55, 1, x0, x1)
+# gatehouse inner wall y=-13.6 (bounds y[-14.05,-13.15]); arch x[0.2,3.8]
+for (x0, x1) in ((-8.5, 0.05), (3.95, 9.5)):
+    wall_skirt_y(-13.15, 1, x0, x1)
+    wall_skirt_y(-14.05, -1, x0, x1)
 
 # rubble ramps out of the dry moat (so nobody gets stuck down there)
 slab([(-12.8, -OUT, MOAT_FLOOR), (-10.8, -OUT, MOAT_FLOOR), (-10.8, -BANK, 0.0), (-12.8, -BANK, 0.0)],
@@ -601,6 +665,9 @@ log("A courtyard")
 # raised stone platform NE corner (x 13.8..17.0, y 12.8..17.0) top at 0.95
 box_b(13.8, INN, 12.8, INN, 0.0, 0.83, "stone_dark")
 box_b(13.82, INN, 12.82, INN, 0.83, 0.95, "stone_trim")
+# Nosing/cap trim with a small overhang so the platform edge reads as dressed stone.
+box_b(13.72, 13.86, 12.74, INN, 0.80, 0.965, "stone_trim")
+box_b(13.72, INN, 12.72, 12.86, 0.80, 0.965, "stone_trim")
 # steps on south side
 box_b(14.4, 16.4, 12.2, 12.5, 0.0, 0.30, "stone_dark")
 box_b(14.4, 16.4, 12.5, 12.8, 0.0, 0.62, "stone_dark")

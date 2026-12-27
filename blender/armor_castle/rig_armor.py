@@ -6,8 +6,8 @@ from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'armor_source.glb')
-GAME = os.path.join(HERE, 'game')
-OUT = os.path.abspath(os.path.join(HERE, '..', '..', 'src', 'assets', 'models', 'armor_castle.glb'))
+GAME = os.environ.get('ARMOR_TEXDIR') or os.path.join(HERE, 'game')
+OUT = os.environ.get('ARMOR_OUT') or os.path.abspath(os.path.join(HERE, '..', '..', 'src', 'assets', 'models', 'armor_castle.glb'))
 LOG = open('/tmp/armor_rig.log', 'w')
 
 
@@ -41,6 +41,13 @@ FOOT_R = 'ValveBiped.Bip01_R_Foot_46_61'
 THIGH_L = 'ValveBiped.Bip01_L_Thigh_54_65'
 CALF_L = 'ValveBiped.Bip01_L_Calf_53_66'
 FOOT_L = 'ValveBiped.Bip01_L_Foot_52_67'
+# Secondary-motion cape chains (3 x 2 segments) parented to the upper spine.
+CAPE_L_U = 'ValveBiped.Bip01_Cape_L_Upper'
+CAPE_L_L = 'ValveBiped.Bip01_Cape_L_Lower'
+CAPE_C_U = 'ValveBiped.Bip01_Cape_C_Upper'
+CAPE_C_L = 'ValveBiped.Bip01_Cape_C_Lower'
+CAPE_R_U = 'ValveBiped.Bip01_Cape_R_Upper'
+CAPE_R_L = 'ValveBiped.Bip01_Cape_R_Lower'
 
 # Rest-pose joints fitted to armor_source geometry (Blender Z-up, faces -Y).
 # Left side = +X (character left), right side = -X.
@@ -59,6 +66,13 @@ J = {
     'thighL': ((0.090, 0.030, 0.500), (0.090, 0.022, 0.288)),
     'calfL': ((0.090, 0.022, 0.288), (0.092, 0.035, 0.088)),
     'footL': ((0.092, 0.035, 0.088), (0.096, -0.070, 0.020)),
+    # Cape chains (Blender space: +X = character left, +Y = back, Z up).
+    'capeLU': ((0.155, 0.130, 0.860), (0.168, 0.168, 0.500)),
+    'capeLL': ((0.168, 0.168, 0.500), (0.188, 0.202, 0.140)),
+    'capeCU': ((0.000, 0.138, 0.875), (0.000, 0.176, 0.505)),
+    'capeCL': ((0.000, 0.176, 0.505), (0.000, 0.210, 0.130)),
+    'capeRU': ((-0.155, 0.130, 0.860), (-0.168, 0.168, 0.500)),
+    'capeRL': ((-0.168, 0.168, 0.500), (-0.188, 0.202, 0.140)),
 }
 # mirror x for right side
 for k in ['clav', 'upper', 'fore', 'hand', 'thigh', 'calf', 'foot']:
@@ -88,6 +102,12 @@ BONES = [
     (THIGH_R, 'thighR', 'pelvis'),
     (CALF_R, 'calfR', 'thighR'),
     (FOOT_R, 'footR', 'calfR'),
+    (CAPE_L_U, 'capeLU', 'spine4'),
+    (CAPE_L_L, 'capeLL', 'capeLU'),
+    (CAPE_C_U, 'capeCU', 'spine4'),
+    (CAPE_C_L, 'capeCL', 'capeCU'),
+    (CAPE_R_U, 'capeRU', 'spine4'),
+    (CAPE_R_L, 'capeRL', 'capeRU'),
 ]
 KEY_TO_NAME = {key: name for (name, key, parent) in BONES}
 ARM_KEYS = ('upperL', 'foreL', 'handL', 'upperR', 'foreR', 'handR')
@@ -216,14 +236,22 @@ def cloth_lower_weights(p):
 
 
 def cape_weights(p):
-    """Cape: follows spine chain, lower edge gets slight thigh follow."""
-    sideL = side_from_x(p.x, 0.09)
-    t_thigh = smoothstep(0.54, 0.14, p.z) * 0.30
-    base = torso_weights_z(p.z, allow_head=False)
-    out = {k: v * (1 - t_thigh) for k, v in base.items()}
-    if t_thigh > 1e-4:
-        out['thighL'] = out.get('thighL', 0.0) + t_thigh * sideL
-        out['thighR'] = out.get('thighR', 0.0) + t_thigh * (1 - sideL)
+    """Cape: top anchored to the shoulders (Spine4), body split across 3 chain x 2 segments
+    so the procedural secondary-motion solver can make it trail, sway and flutter."""
+    attach = smoothstep(0.73, 0.90, p.z) * 0.92
+    lower = smoothstep(0.54, 0.44, p.z)
+    out = {}
+    if attach > 1e-4:
+        out['spine4'] = attach
+    rem = 1.0 - attach
+    wL = smoothstep(0.025, 0.175, p.x)
+    wR = smoothstep(0.025, 0.175, -p.x)
+    wC = max(0.0, 1.0 - wL - wR)
+    for w, up, lo in ((wC, 'capeCU', 'capeCL'), (wL, 'capeLU', 'capeLL'), (wR, 'capeRU', 'capeRL')):
+        if w <= 1e-4:
+            continue
+        out[up] = out.get(up, 0.0) + w * rem * (1.0 - lower)
+        out[lo] = out.get(lo, 0.0) + w * rem * lower
     return out
 
 

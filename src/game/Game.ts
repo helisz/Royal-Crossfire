@@ -5,6 +5,7 @@ import {
   EXIGENT_HIGHLIGHT_LAYER,
   preloadCastleCharacter,
   preloadExigentCharacter,
+  setCastleHighRes,
   warmupExigentRenderer,
 } from './exigentCharacter';
 import { HoloOutlineRenderer } from './holoOutline';
@@ -825,17 +826,37 @@ export class Game implements ZombieHost, DestinyHost {
     if (mapId === 'de-castle') {
       // GLB maps need an async fetch before the synchronous World constructor can clone the scene.
       // The castle-only steampunk SMG variant loads in parallel (other maps never fetch it).
+      const variant = this.castleVariant();
+      const highResArmor = variant === 'desktop';
+      setCastleHighRes(highResArmor);
       await Promise.all([
-        preloadCastleGltf(this.castleVariant()),
+        preloadCastleGltf(variant),
         preloadCastleSmgModel(),
-        preloadCastleCharacter(),
+        preloadCastleCharacter(highResArmor),
       ]);
     }
     this.setMap(mapId);
   }
 
   private castleVariant(): CastleVariant {
-    return castleVariantFor(this.gfx.tier, this.touchMode);
+    return castleVariantFor(this.gfx.tier, this.touchMode, this.highEndTouchDevice());
+  }
+
+  /** Rough capability probe for touch devices so big/high-end screens don't get 512px assets. */
+  private highEndTouchDevice(): boolean {
+    if (!this.touchMode) return false;
+    if (typeof navigator === 'undefined') return false;
+    const cores = navigator.hardwareConcurrency ?? 4;
+    const memory =
+      (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
+    // Native-ish resolution (CSS screen size * DPR) catches 1080p+ / 2K phone screens
+    // while leaving 720p budget phones on the mobile GLB.
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    const screenPx =
+      typeof window !== 'undefined'
+        ? Math.max(window.screen?.width ?? 0, window.screen?.height ?? 0) * dpr
+        : 0;
+    return cores >= 6 && memory >= 4 && screenPx >= 1800;
   }
 
   /** True when starting a match for `mapId` requires a synchronous full map build. */

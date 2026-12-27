@@ -5,7 +5,10 @@ import json
 
 ROOT = "/Users/chrishe/GitRepository/dsh-fps-test1/blender/de_castle"
 out = os.environ.get("DE_GLB_OUT") or os.path.join(ROOT, "de_castle.glb")
-fmt = os.environ.get("DE_GLB_FMT", "PNG")
+fmt = os.environ.get("DE_GLB_FMT", "AUTO")
+if fmt == "PNG":
+    # Blender 5.3 dropped the explicit PNG enum; AUTO keeps PNG/WebP sources.
+    fmt = "AUTO"
 quality = int(os.environ.get("DE_GLB_QUALITY", "85"))
 
 # select only DE_ mesh objects (skip lights/camera)

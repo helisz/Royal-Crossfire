@@ -169,6 +169,12 @@ export interface BotStanceSpec {
   sway: number;
   /** Additional outward foot spacing in metres. */
   stanceWidth: number;
+  /** Forward/back foot stagger in metres for a relaxed idle stance. */
+  stagger: number;
+  /** Extra knee bend while standing idle (metres). */
+  idleCrouch: number;
+  /** Idle toe-out angle in radians. */
+  toeOut: number;
   /** How quickly torso/head lead the aim target. */
   headLead: number;
 }
@@ -186,45 +192,67 @@ export function computeBotStance(
     crouch: 0,
     lean: 0,
     sway: 1,
-    stanceWidth: 0.012,
+    stanceWidth: 0.06,
+    stagger: 0.075,
+    idleCrouch: 0.03,
+    toeOut: 0.15,
     headLead: 1,
   };
   if (weaponId === 'lmg') {
     spec.strideScale *= 0.9;
     spec.crouch += 0.025;
     spec.lean += 0.015;
-    spec.stanceWidth = Math.max(spec.stanceWidth, 0.05);
+    spec.stanceWidth = Math.max(spec.stanceWidth, 0.095);
+    spec.stagger = Math.max(spec.stagger, 0.085);
+    spec.idleCrouch += 0.014;
+    spec.toeOut = 0.17;
     spec.sway *= 0.8;
     spec.headLead *= 0.9;
   } else if (weaponId === 'sniper') {
     spec.strideScale *= 0.86;
     spec.crouch += 0.02;
-    spec.stanceWidth = Math.max(spec.stanceWidth, 0.04);
+    spec.stanceWidth = Math.max(spec.stanceWidth, 0.09);
+    spec.stagger = Math.max(spec.stagger, 0.105);
+    spec.idleCrouch += 0.01;
+    spec.toeOut = 0.17;
     spec.sway *= 0.65;
     spec.headLead *= 1.05;
   } else if (weaponId === 'shotgun') {
     spec.strideScale *= 0.96;
     spec.crouch += 0.03;
     spec.lean += 0.025;
-    spec.stanceWidth = Math.max(spec.stanceWidth, 0.035);
+    spec.stanceWidth = Math.max(spec.stanceWidth, 0.085);
+    spec.stagger = Math.max(spec.stagger, 0.08);
+    spec.idleCrouch += 0.01;
     spec.sway *= 0.9;
   } else if (weaponId === 'smg' || weaponId === 'pistol') {
     spec.strideScale *= 1.06;
     spec.crouch -= 0.01;
     spec.sway *= 0.95;
-    spec.stanceWidth = 0.012;
+    spec.stanceWidth = 0.055;
+    spec.stagger = 0.06;
+    spec.idleCrouch = 0.024;
+    spec.toeOut = 0.13;
   }
   if (classId === 'assault') {
     spec.lean += 0.02;
     spec.sway *= 1.05;
+    spec.toeOut += 0.02;
   } else if (classId === 'support') {
     spec.crouch += 0.015;
-    spec.stanceWidth += 0.02;
+    spec.stanceWidth += 0.015;
+    spec.stanceWidth = Math.max(spec.stanceWidth, 0.1);
+    spec.stagger += 0.015;
+    spec.idleCrouch += 0.01;
     spec.sway *= 0.85;
     spec.strideScale *= 0.95;
   } else if (classId === 'recon') {
     spec.crouch += 0.015;
     spec.strideScale *= 1.03;
+    spec.stanceWidth = Math.max(spec.stanceWidth, 0.075);
+    spec.stagger += 0.02;
+    spec.idleCrouch = Math.max(0.02, spec.idleCrouch - 0.004);
+    spec.toeOut += 0.03;
     spec.sway *= 0.8;
     spec.headLead *= 1.15;
   }

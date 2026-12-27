@@ -13,6 +13,7 @@ import {
   preloadExigentCharacter,
   type CharacterVariant,
   type ExigentCharacterInstance,
+  type CapeMotion,
 } from './exigentCharacter';
 import { buildGunModel, type GunParts } from './weaponModels';
 import {
@@ -155,8 +156,8 @@ function weaponHold(weaponId: WeaponId): WeaponHoldSpec {
   if (weaponId === 'pistol') {
     return {
       aimPos: [0.18, 0.04, -0.34],
-      readyPos: [0.21, -0.06, -0.25],
-      readyRot: [-0.26, 0.14, 0.08],
+      readyPos: [0.2, -0.12, -0.26],
+      readyRot: [-0.34, 0.1, 0.14],
       scale: 0.78,
       rightGripLocal: [0.01, -0.085, 0.12],
       leftGripLocal: [-0.045, -0.095, 0.09],
@@ -165,8 +166,8 @@ function weaponHold(weaponId: WeaponId): WeaponHoldSpec {
   if (weaponId === 'smg') {
     return {
       aimPos: [0.19, 0.02, -0.27],
-      readyPos: [0.22, -0.07, -0.23],
-      readyRot: [-0.22, 0.24, 0.1],
+      readyPos: [0.17, -0.13, -0.2],
+      readyRot: [-0.46, 0.2, 0.16],
       scale: 0.64,
       rightGripLocal: [0.01, -0.09, 0.1],
       leftGripLocal: [-0.015, -0.09, -0.36],
@@ -175,8 +176,8 @@ function weaponHold(weaponId: WeaponId): WeaponHoldSpec {
   if (weaponId === 'shotgun') {
     return {
       aimPos: [0.19, 0.01, -0.27],
-      readyPos: [0.22, -0.08, -0.22],
-      readyRot: [-0.22, 0.24, 0.1],
+      readyPos: [0.17, -0.14, -0.19],
+      readyRot: [-0.46, 0.2, 0.16],
       scale: 0.66,
       rightGripLocal: [0.01, -0.09, 0.12],
       leftGripLocal: [-0.005, 0.01, -0.44],
@@ -185,8 +186,8 @@ function weaponHold(weaponId: WeaponId): WeaponHoldSpec {
   if (weaponId === 'lmg') {
     return {
       aimPos: [0.2, -0.02, -0.25],
-      readyPos: [0.22, -0.1, -0.21],
-      readyRot: [-0.18, 0.2, 0.08],
+      readyPos: [0.16, -0.15, -0.18],
+      readyRot: [-0.4, 0.17, 0.14],
       scale: 0.62,
       rightGripLocal: [0.02, -0.1, 0.18],
       leftGripLocal: [-0.005, -0.02, -0.3],
@@ -195,8 +196,8 @@ function weaponHold(weaponId: WeaponId): WeaponHoldSpec {
   // Sniper
   return {
     aimPos: [0.19, 0.02, -0.25],
-    readyPos: [0.22, -0.07, -0.21],
-    readyRot: [-0.2, 0.26, 0.1],
+    readyPos: [0.17, -0.13, -0.17],
+    readyRot: [-0.46, 0.22, 0.16],
     scale: 0.68,
     rightGripLocal: [0.01, -0.09, 0.15],
     leftGripLocal: [-0.015, 0.01, -0.32],
@@ -721,6 +722,32 @@ export function createBotRig(
   let deathSide = 0;
   let deathFront = 0;
   const smooth01 = smoothStep01;
+  // Secondary cloth/cape springs (driven on rigs with cape bones).
+  const capePose: CapeMotion = { swing: 0, side: 0, flare: 0, twist: 0, flutter: 0, phase: 0, time: 0 };
+  const capeSwingSpring = { pos: 0, vel: 0 };
+  const capeSideSpring = { pos: 0, vel: 0 };
+  const capeFlareSpring = { pos: 0, vel: 0 };
+  const capeTwistSpring = { pos: 0, vel: 0 };
+  const springTo = (
+    st: { pos: number; vel: number },
+    target: number,
+    stiffness: number,
+    damping: number,
+    dt: number,
+    min: number,
+    max: number,
+  ): number => {
+    st.vel += ((target - st.pos) * stiffness - st.vel * damping) * dt;
+    st.pos += st.vel * dt;
+    if (st.pos < min) {
+      st.pos = min;
+      if (st.vel < 0) st.vel = 0;
+    } else if (st.pos > max) {
+      st.pos = max;
+      if (st.vel > 0) st.vel = 0;
+    }
+    return st.pos;
+  };
 
   const updateHandsIK = (reloading: boolean, reloadProgress: number) => {
     // Transform right & left grip points from gun-local into torso-local
@@ -828,6 +855,7 @@ export function createBotRig(
     armRFore: armRight.fore,
     armLUpper: armLeft.upper,
     armLFore: armLeft.fore,
+    cape: capePose,
   };
   const applyExigentPose = () => {
     if (exigentVisual) exigentVisual.applyPose(poseSource);
@@ -914,6 +942,8 @@ export function createBotRig(
       flinchSide = Math.max(-1, Math.min(1, side));
       flinchFront = Math.max(-1, Math.min(1, front));
       flinchStrength = Math.max(0.55, Math.min(2.2, strength * 1.35));
+      capeSwingSpring.vel += -flinchFront * 1.6 * flinchStrength;
+      capeSideSpring.vel += flinchSide * 1.4 * flinchStrength;
     },
 
     triggerSkill(skillId: SkillId) {
@@ -938,6 +968,8 @@ export function createBotRig(
       flinchSide = shieldShockSide;
       flinchFront = shieldShockFront;
       flinchStrength = 1.15;
+      capeSwingSpring.vel += -shieldShockFront * 1.2;
+      capeSideSpring.vel += shieldShockSide * 1.6;
     },
 
     triggerLand(strength = 0.5) {
@@ -1149,19 +1181,25 @@ export function createBotRig(
       const turnLiftL = Math.max(0, Math.sin(turnStepPhase)) * turnBlend;
       const turnLiftR = Math.max(0, -Math.sin(turnStepPhase)) * turnBlend;
 
-      // Idle weight shift and support-foot transfer keep the stance alive.
+      // Idle weight shift (two slow harmonics so the stance never looks frozen) +
+      // support-foot transfer while walking. The idle hip shift is compensated in the
+      // leg IK targets below so the boots stay planted while the pelvis sways.
+      const idleFactor = (1 - Math.min(1, strideBlend)) * (1 - airBlend);
+      const idleWave =
+        Math.sin(elapsed * 0.62 + idleSeed) * 0.78 +
+        Math.sin(elapsed * 0.27 + idleSeed * 1.73) * 0.22;
       const idleWeight =
-        (1 - Math.min(1, strideBlend)) *
-        (1 - airBlend) *
-        Math.sin(elapsed * 0.7 + idleSeed) *
+        idleFactor *
+        idleWave *
         personality.sway *
         stance.sway *
         (1 + 0.45 * lowHealthBlend);
+      const idleHipShift = idleWeight * 0.048;
       const supportShift =
         -Math.sin(phase) * 0.018 * strideBlend * forwardWeight * (backward ? -1 : 1);
       body.position.x =
         supportShift +
-        idleWeight * 0.014 +
+        idleHipShift +
         moveStrafe * 0.012 * strideBlend +
         Math.sin(blindStaggerPhase) * 0.026 * blindBlend;
       body.position.z = 0;
@@ -1176,14 +1214,19 @@ export function createBotRig(
       const skillCrouch =
         skillKind === 'ammoCache' ? 0.05 * skillArc : skillKind === 'adrenaline' ? 0.025 * skillArc : 0;
       // A slight crouch while moving gives the legs room to stride while feet stay locked.
+      // Standing also settles into a soft-kneed ready stance rather than locked straight legs.
+      const idleBreathWave = Math.sin(elapsed * 2.05 + idleSeed * 0.7) * idleFactor;
       const strideCrouch =
-        (0.098 + 0.014 * Math.cos(phase * 2)) * Math.min(1, strideBlend) +
+        (0.098 + 0.016 * Math.cos(phase * 2)) * Math.min(1, strideBlend) +
         stance.crouch * Math.min(1, strideBlend) +
+        (0.03 + stance.idleCrouch) * idleFactor +
+        aimBlend * 0.022 +
+        idleBreathWave * 0.0035 +
         lowHealthBlend * 0.028 +
         windupAmt * 0.115;
       body.position.y =
         -strideCrouch +
-        idleWeight * 0.004 -
+        idleWeight * 0.003 -
         landSquash * 0.12 +
         takeoffAmt * 0.02 -
         throwArc * 0.022 -
@@ -1192,8 +1235,12 @@ export function createBotRig(
       // 3D foot targets: lateral foot placement + slope/ground offsets from per-foot sampling.
       const slopePitch = Math.max(-0.45, Math.min(0.45, Math.atan2(groundF - groundB, 0.6)));
       const slopeRoll = Math.max(-0.35, Math.min(0.35, Math.atan2(groundR - groundL, 0.36)));
-      const zFootL = poseL.z * forwardWeight * strideAmount;
-      const zFootR = poseR.z * forwardWeight * strideAmount;
+      // Relaxed staggered stance: left foot leads, right foot braces behind; it blends out
+      // into the speed-matched foot gait while moving.
+      const idleStagger =
+        (stance.stagger + aimBlend * 0.02) * (1 - Math.min(1, strideBlend));
+      const zFootL = poseL.z * forwardWeight * strideAmount - idleStagger - aimBlend * 0.025;
+      const zFootR = poseR.z * forwardWeight * strideAmount + idleStagger * 0.72 + aimBlend * 0.025;
       const blindLiftL = Math.max(0, Math.sin(blindStaggerPhase)) * 0.065 * blindBlend;
       const blindLiftR = Math.max(0, -Math.sin(blindStaggerPhase)) * 0.065 * blindBlend;
       const liftL = poseL.lift * strideAmount + turnLiftL * 0.11 + blindLiftL;
@@ -1201,11 +1248,15 @@ export function createBotRig(
       const groundTargetL = groundL - body.position.y + liftL;
       const groundTargetR = groundR - body.position.y + liftR;
       const outward =
-        stance.stanceWidth * (0.35 + 0.65 * Math.min(1, strideBlend)) * (1 + 0.5 * lowHealthBlend);
+        (stance.stanceWidth + aimBlend * 0.018) *
+          (0.82 + 0.18 * Math.min(1, strideBlend)) *
+          (1 + 0.5 * lowHealthBlend) +
+        idleFactor * 0.012;
       const lateralFootL = -poseL.z * lateralWeight * strideAmount;
       const lateralFootR = -poseR.z * lateralWeight * strideAmount;
-      const dxL = -outward + lateralFootL;
-      const dxR = outward + lateralFootR;
+      // Counter the idle pelvis sway so the planted feet stay put (real weight shift).
+      const dxL = -outward - idleHipShift + lateralFootL;
+      const dxR = outward - idleHipShift + lateralFootR;
       const dropL = Math.max(0.22, HIP_Y - groundTargetL);
       const dropR = Math.max(0.22, HIP_Y - groundTargetR);
       const legZL = Math.max(
@@ -1262,6 +1313,11 @@ export function createBotRig(
         0.15 * airBlend;
       footL.rotation.z = -legL.rotation.z * groundedBlend + slopeRoll * groundedBlend;
       footR.rotation.z = -legR.rotation.z * groundedBlend + slopeRoll * groundedBlend;
+      // Toes angle slightly outward at rest/aim for a grounded, non-mannequin stance.
+      const toeOut =
+        (stance.toeOut * (1 - 0.35 * Math.min(1, strideBlend)) + 0.055 * aimBlend) * groundedBlend;
+      footL.rotation.y = toeOut;
+      footR.rotation.y = -toeOut;
       // Footstep audio/cue events fire on actual stance contacts rather than distance.
       if (!airborne && groundedBlend > 0.6 && strideAmount > 0.12) {
         if (poseL.stance && !prevStanceL) rig.onEvent?.('footstep');
@@ -1284,8 +1340,8 @@ export function createBotRig(
       // ---- 2. Upper body: layered aim, lean, strafe roll, flinch, blind sway ----
       const throwTwist = throwArc * 0.36;
       const idleBreath =
-        Math.sin(elapsed * 2.2 + idleSeed) *
-        0.014 *
+        Math.sin(elapsed * 2.05 + idleSeed * 0.7) *
+        0.026 *
         personality.sway *
         stance.sway *
         (1 - Math.min(1, strideBlend));
@@ -1308,8 +1364,9 @@ export function createBotRig(
       const aimYawApplied = aimYawSmooth * aimBlend;
       const backwardLean = backward ? 0.055 * Math.min(1, absForward) : 0;
       const forwardLean =
-        -0.07 * Math.min(1, strideBlend) -
-        0.04 * aimBlend -
+        -0.095 * Math.min(1, strideBlend) -
+        0.028 * idleFactor -
+        0.045 * aimBlend -
         landSquash * 0.14 +
         flinchPitch +
         recoilPos * 0.055 +
@@ -1330,7 +1387,8 @@ export function createBotRig(
         Math.sin(phase) * 0.022 * strideBlend * forwardWeight * (1 - airBlend) -
         accelStrafe * 0.008 +
         flinchRoll +
-        idleWeight * 0.055 +
+        idleWeight * 0.1 +
+        idleBreath * 0.35 +
         blindSway * 0.07 +
         landSquash * 0.04 +
         skillRoll +
@@ -1341,7 +1399,10 @@ export function createBotRig(
       const torsoYaw =
         -0.11 * aimBlend +
         aimYawApplied * 0.38 +
-        Math.sin(phase) * 0.05 * strideBlend * forwardWeight * (1 - aimBlend * 0.6) +
+        Math.sin(phase) * 0.085 * strideBlend * forwardWeight * (1 - aimBlend * 0.6) +
+        Math.sin(elapsed * 0.62 + idleSeed) * 0.03 * idleFactor +
+        moveStrafe * 0.035 * Math.min(1, strideBlend) * (1 - airBlend) +
+        turnDir * turnBlend * 0.06 * (1 - aimBlend * 0.5) +
         throwTwist +
         flinchYaw +
         recoilYawPos * 0.04 -
@@ -1355,17 +1416,25 @@ export function createBotRig(
       // ---- 3. Head: aim lead, idle scan, flinch and blind wobble ----
       const scanYaw =
         (1 - aimBlend) *
-        Math.sin(elapsed * 0.85 + idleSeed) *
-        0.18 *
+        (Math.sin(elapsed * 0.7 + idleSeed) * 0.28 +
+          Math.sin(elapsed * 1.55 + idleSeed * 2.3 + 0.6) * 0.085) *
         stance.headLead *
         (1 + 0.35 * lowHealthBlend);
+      const scanPitch =
+        (1 - aimBlend) *
+        Math.sin(elapsed * 0.47 + idleSeed * 1.4 + 0.4) *
+        0.065 *
+        stance.headLead;
+      const headWalkBob = Math.sin(phase * 2 + 0.4) * 0.022 * Math.min(1, strideBlend);
       head.rotation.set(
         aimPitchSmooth * 0.62 * aimBlend +
+          scanPitch +
           flinchPitch * 0.78 -
           forwardLean * 0.45 +
           landSquash * 0.12 -
           blindPitch * 0.5 +
           lowBreath * 0.03 +
+          headWalkBob +
           shieldShockFront * 0.11 * shieldShock,
         -torsoYaw * 0.65 +
           scanYaw +
@@ -1420,14 +1489,15 @@ export function createBotRig(
       gun.position.set(
         hold.readyPos[0] +
           (hold.aimPos[0] - hold.readyPos[0]) * aimBlend +
-          Math.sin(elapsed * 1.7 + idleSeed) * 0.0035 +
+          Math.sin(elapsed * 1.7 + idleSeed) * 0.0045 +
+          idleWeight * 0.012 +
           Math.sin(elapsed * 23 + idleSeed) * 0.003 * lowHealthBlend,
         hold.readyPos[1] +
           (hold.aimPos[1] - hold.readyPos[1]) * aimBlend +
-          Math.sin(phase * 2) * 0.01 * strideBlend +
+          Math.sin(phase * 2) * 0.016 * strideBlend +
           recoilPos * 0.015 -
           landSquash * 0.02 +
-          idleBreath * 0.45 -
+          idleBreath * 0.55 -
           windupAmt * 0.025 +
           Math.cos(elapsed * 27 + idleSeed) * 0.0025 * lowHealthBlend,
         hold.readyPos[2] +
@@ -1516,6 +1586,66 @@ export function createBotRig(
 
       // ---- 5. Analytical 2-Bone Arm IK ----
       updateHandsIK(reloading, reloadProgress);
+
+      // ---- 5b. Secondary cape motion (spring-damper chains) ----
+      const capeGait = Math.min(1.15, strideBlend);
+      const capeWalkAmount =
+        capeGait * (0.55 + 0.45 * Math.max(0, moveForward >= 0 ? moveForward : 0.35));
+      const capeSwingTarget = Math.max(
+        -0.85,
+        Math.min(
+          0.28,
+          -0.055 -
+            0.42 * capeWalkAmount -
+            0.18 * airBlend +
+            0.2 * landSquash -
+            0.06 * aimBlend +
+            0.12 * lowHealthBlend,
+        ),
+      );
+      const capeSideTarget = Math.max(
+        -0.7,
+        Math.min(
+          0.7,
+          moveStrafe * 0.17 * Math.min(1, strideBlend) -
+            turnDir * turnBlend * 0.44 -
+            accelStrafe * 0.026 +
+            idleWeight * 0.12,
+        ),
+      );
+      const capeFlareTarget = Math.max(
+        0,
+        Math.min(
+          0.55,
+          0.055 +
+            0.12 * Math.min(1.2, strideBlend) +
+            0.3 * airBlend +
+            0.32 * landSquash +
+            0.1 * lowHealthBlend +
+            0.06 * Math.min(2, flinchAmt),
+        ),
+      );
+      const capeTwistTarget = Math.max(
+        -0.45,
+        Math.min(
+          0.45,
+          -moveStrafe * 0.16 * Math.min(1, strideBlend) +
+            turnDir * turnBlend * 0.2 +
+            accelForward * 0.014,
+        ),
+      );
+      capePose.swing = springTo(capeSwingSpring, capeSwingTarget, 46, 9, dt, -0.9, 0.35);
+      capePose.side = springTo(capeSideSpring, capeSideTarget, 36, 7.5, dt, -0.75, 0.75);
+      capePose.flare = springTo(capeFlareSpring, capeFlareTarget, 52, 8.5, dt, 0, 0.6);
+      capePose.twist = springTo(capeTwistSpring, capeTwistTarget, 32, 7, dt, -0.5, 0.5);
+      capePose.flutter =
+        0.03 +
+        0.095 * Math.min(1, strideBlend) +
+        0.12 * airBlend +
+        0.055 * lowHealthBlend +
+        0.04 * Math.min(2, flinchAmt);
+      capePose.phase = phase;
+      capePose.time = elapsed;
 
       // ---- 6. Flashbang Dizzy Stars ----
       stun.group.visible = blinded;

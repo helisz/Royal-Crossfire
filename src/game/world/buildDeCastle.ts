@@ -12,12 +12,20 @@ const CASTLE_URLS: Record<CastleVariant, string> = {
 const gltfCache = new Map<CastleVariant, Promise<GLTF>>();
 const loadedGltf = new Map<CastleVariant, GLTF>();
 
-/** Mobile browsers / low & balanced tiers use the 5MB / 86k-triangle mobile GLB. */
+/**
+ * Asset variant selection. Old logic forced every touch device (even a flagship tablet
+ * running at 63 FPS) onto the 5MB / 512px mobile GLB, which looked blurry on big screens.
+ * Now: high tier always gets desktop; high-end touch devices get desktop even on auto/low;
+ * low-end phones keep the mobile GLB.
+ */
 export function castleVariantFor(
   tier: 'high' | 'balanced' | 'low',
   touchMode: boolean,
+  highEndTouch = false,
 ): CastleVariant {
-  return touchMode || tier === 'low' ? 'mobile' : 'desktop';
+  if (tier === 'high') return 'desktop';
+  if (tier === 'low') return highEndTouch ? 'desktop' : 'mobile';
+  return !touchMode || highEndTouch ? 'desktop' : 'mobile';
 }
 
 /**

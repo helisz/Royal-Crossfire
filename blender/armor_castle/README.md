@@ -49,6 +49,14 @@
 - `src/game/viewmodel.ts`：地图切换时同步重建第一人称手臂（de-castle 用骑士护手，其它地图用 Exigent 手臂）。
 - `src/game/Game.ts`：`prepareMap('de-castle')` 并行预载地图、城堡 SMG 与 `preloadCastleCharacter()`；加载遮罩期间 warmup 城堡角色材质。
 
+## P1 动画与贴图升级（2026-12）
+
+- **披风骨链**：骨架从 21 根扩展到 **27 根**，新增 3 条披风链（左/中/右 × Upper/Lower，共 6 根，父级 Spine4）；主披风与侧摆按高度/横向分配权重。`applyPose` 驱动完身体骨后，按 `CapeMotion`（swing / side / flare / twist / flutter）在父空间旋转披风骨；`characterModel.ts` 用弹簧阻尼驱动待机微风、行走后摆、转身/横移离心、落地/受击冲击。
+- **贴图**：新增 `prep_textures.py`，从 `armor_source.glb` 提取 2048² 源贴图，输出 `game/`（base 1024 / normal+orm 512）与 `game_hd/`（base 2048 / normal+orm 1024）。原版法线几乎全平，脚本从 base 亮度高频细节合成细节法线，补足甲片接缝/布料褶皱。
+- **双版本 GLB**：`rig_armor.py` 支持 `ARMOR_TEXDIR` / `ARMOR_OUT` 环境变量；基础版 `armor_castle.glb`（944KB，移动端）与高清版 `armor_castle_hi.glb`（1.4MB，桌面/高端触屏）。游戏内自适应选择。
+- **动作**：待机改为错步宽站姿 + 微屈膝 + 重心横移（双脚 IK 反向补偿保持踩地）+ 分层呼吸/头部扫视；持枪从横抱改为低戒备斜持，瞄准时抬枪贴肩；行走加强骨盆起伏、躯干反向扭转、落脚缓冲与披风滞后。
+- 动作实拍：`renders/anim_idle_low_ready.png`、`renders/anim_walk_cape.png`。
+
 ## 文件
 
 | 文件 | 说明 |

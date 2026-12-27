@@ -20,13 +20,13 @@ TARGETS = {
     # base colour
     "stone_wall_base": 1024, "stone_dark_base": 1024, "stone_trim_base": 1024,
     "cobble_base": 1024, "wood_planks_base": 1024, "roof_shingles_base": 1024,
-    "wood_crate_base": 512, "dirt_base": 512, "grass_base": 512, "iron_base": 512,
+    "wood_crate_base": 1024, "dirt_base": 1024, "grass_base": 1024, "iron_base": 512, "straw_base": 512,
     "foliage_base": 256, "foliage_light_base": 256, "foliage_dark_base": 256,
     "stained_glass_base": None, "rose_window_base": None,
     # normal maps
     "stone_wall_normal": 512, "stone_dark_normal": 512, "stone_trim_normal": 512,
     "cobble_normal": 512, "wood_planks_normal": 512, "roof_shingles_normal": 512,
-    "wood_crate_normal": 256, "dirt_normal": 256, "grass_normal": 256, "iron_normal": 256,
+    "wood_crate_normal": 512, "dirt_normal": 256, "grass_normal": 256, "iron_normal": 256, "straw_normal": 256,
     "foliage_normal": 256, "foliage_light_normal": 256, "foliage_dark_normal": 256,
 }
 

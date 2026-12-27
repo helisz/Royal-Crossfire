@@ -50,7 +50,8 @@ MAT_TILES = {
     "stone_dark": 2.7,
     "stone_trim": 2.2,
     "wood_planks": 1.5,
-    "wood_crate": 1.15,
+    "wood_crate": 1.05,
+    "straw": 1.1,
     "roof_shingles": 1.8,
     "iron": 1.0,
     "bark": 1.2,
@@ -81,7 +82,7 @@ MAT_SPECS = {
     "cloth_cream": dict(color=(0.72, 0.67, 0.54, 1.0), rough=0.9),
     "cloth_dark": dict(color=(0.07, 0.065, 0.055, 1.0), rough=0.95),
     "gold": dict(color=(0.62, 0.47, 0.17, 1.0), rough=0.36, metallic=0.75),
-    "straw": dict(color=(0.52, 0.42, 0.20, 1.0), rough=0.95),
+    "straw": dict(tex="straw", normal="straw", rough=0.95),
     "stained_glass": dict(tex="stained_glass", rough=0.30, metallic=0.0,
                           emission_from_tex=True, emission_strength=2.8),
     "rose_window": dict(tex="rose_window", rough=0.30, metallic=0.0,
@@ -622,15 +623,17 @@ def crate(cx, cy, z0=0.0, s=0.95, rotz=0.0):
     def W(lx, ly):
         return (cx + lx * c - ly * sn, cy + lx * sn + ly * c)
 
-    box((cx, cy, z0 + s * 0.5), (s, s, s), "wood_crate", rotz=rotz)
+    box((cx, cy, z0 + s * 0.5), (s - 0.03, s - 0.03, s - 0.03), "wood_crate", rotz=rotz)
     f = 0.085
     for dx in (-1, 1):
         for dy in (-1, 1):
             wx, wy = W(dx * (s * 0.5 - f * 0.5 + 0.012), dy * (s * 0.5 - f * 0.5 + 0.012))
             box((wx, wy, z0 + s * 0.5), (f, f, s + 0.03), "wood_planks", rotz=rotz)
+            # Forged iron corner straps top + bottom on every post.
+            for zc in (z0 + 0.105, z0 + s - 0.105):
+                box((wx, wy, zc), (f + 0.022, f + 0.022, 0.058), "iron", rotz=rotz)
     for zz in (z0 + 0.07, z0 + s - 0.07):
         for side in range(4):
-            ang = rotz + side * math.pi * 0.5
             # strip along local X on the ±Y faces and along local Y on the ±X faces
             if side < 2:
                 ox, oy = 0, (1 if side == 0 else -1) * (s * 0.5 + 0.008)
@@ -640,6 +643,18 @@ def crate(cx, cy, z0=0.0, s=0.95, rotz=0.0):
                 ox, oy = (1 if side == 2 else -1) * (s * 0.5 + 0.008), 0
                 wx, wy = W(ox, oy)
                 box((wx, wy, zz), (0.045, s + 0.05, 0.13), "wood_planks", rotz=rotz)
+    # Diagonal braces on all four sides (breaks up the flat box silhouette).
+    for face in (-1, 1):
+        p0 = W(-s * 0.37, face * (s * 0.5 + 0.022))
+        p1 = W(s * 0.37, face * (s * 0.5 + 0.022))
+        beam((p0[0], p0[1], z0 + 0.16), (p1[0], p1[1], z0 + s - 0.16), 0.052, 0.022, "wood_planks")
+        p0 = W(face * (s * 0.5 + 0.022), -s * 0.37)
+        p1 = W(face * (s * 0.5 + 0.022), s * 0.37)
+        beam((p0[0], p0[1], z0 + s - 0.16), (p1[0], p1[1], z0 + 0.16), 0.052, 0.022, "wood_planks")
+    # Top lid cross battens.
+    for ly in (-s * 0.26, s * 0.26):
+        wx, wy = W(0, ly)
+        box((wx, wy, z0 + s + 0.022), (s * 0.98, 0.075, 0.045), "wood_planks", rotz=rotz)
     hw = s * 0.5 + 0.03
     xs = [W(-hw, -hw)[0], W(hw, -hw)[0], W(hw, hw)[0], W(-hw, hw)[0]]
     ys = [W(-hw, -hw)[1], W(hw, -hw)[1], W(hw, hw)[1], W(-hw, hw)[1]]
@@ -647,11 +662,13 @@ def crate(cx, cy, z0=0.0, s=0.95, rotz=0.0):
 
 
 def barrel(cx, cy, z0=0.0, r=0.32, h=0.86):
-    cyl(cx, cy, z0, r * 0.88, r, h * 0.5, "wood_crate", segs=14, smooth=True, top=False, bottom=True)
-    cyl(cx, cy, z0 + h * 0.5, r, r * 0.88, h * 0.5, "wood_crate", segs=14, smooth=True, top=True)
+    cyl(cx, cy, z0, r * 0.86, r, h * 0.5, "wood_crate", segs=16, smooth=True, top=False, bottom=True)
+    cyl(cx, cy, z0 + h * 0.5, r, r * 0.86, h * 0.5, "wood_crate", segs=16, smooth=True, top=True)
+    # Recessed lid planks + chime ring.
+    cyl(cx, cy, z0 + h - 0.03, r * 0.78, r * 0.78, 0.025, "wood_planks", segs=16, smooth=False, top=True)
     for f in (0.16, 0.5, 0.84):
-        rr = r * (0.88 + 0.12 * (1 - abs(f - 0.5) * 2))
-        cyl(cx, cy, z0 + h * f - 0.035, rr + 0.012, rr + 0.012, 0.07, "iron", segs=14, smooth=True, top=False)
+        rr = r * (0.86 + 0.14 * (1 - abs(f - 0.5) * 2))
+        cyl(cx, cy, z0 + h * f - 0.04, rr + 0.016, rr + 0.016, 0.08, "iron", segs=16, smooth=True, top=False)
     col_bl(cx - r, cx + r, cy - r, cy + r, z0, z0 + h, "crate", "solid", "barrel")
 
 

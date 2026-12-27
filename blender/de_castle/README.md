@@ -64,6 +64,14 @@
 - `public/maps/de_castle.glb`、`public/maps/de_castle_mobile.glb`：游戏运行时资源
 - `src/game/__tests__/castleMap.test.ts`：碰撞/高度/出生点/寻路/射线/小地图测试
 
+## P0 场景美术升级记录（2026-12）
+
+- **贴图重做**：`gen_textures.py` 重写 `cobble`（大块石板 → 约 25cm 的不规则小方石 / 9×7 行，柔和灰缝、磨损高光、苔藓/泥污变化）、`stone_*`（5×5 砌块、更窄更浅的灰缝、崩角/污渍/苔藓）、`wood_*`（更丰富木纹/板缝/钉子），并新增 `straw` 草料贴图。三套贴图分别重新生成：`textures/`（1K）、`textures_mobile/`（主材质 1K / 次要 512-1024，6.2MB GLB）、`textures_hd/`（2K hero，10.4MB GLB）。
+- **地板不再突兀**：`paving()` 改为“石质基座 + 压边石框（stone_trim）+ 内嵌低 7mm 石铺面”；A 点高台加压顶挑檐；室内外墙脚增加外挑石质墙裙（`stone_dark` + `stone_trim` 压顶），自动避开门洞/拱门，地面与墙体之间有收边、阴影线和过渡。
+- **道具细节**：木箱加对角斜撑、四角铁箍、顶盖压条；木桶 16 边 + 内嵌桶盖；墙体/地面贴图对比度降低、重复感减弱。桌面版 138.5k 三角（8.7MB），移动版 97.0k 三角（6.2MB）；碰撞/布局/出生点数据不变（`colliders.json` 未变）。
+- **自适应画质**：`castleVariantFor()` 不再强制所有触屏用移动版；高档平板/高分屏手机（`hardwareConcurrency>=6`、`deviceMemory>=4`、原生分辨率≥1800px）即使 graphics=auto/low 也使用桌面 GLB + 2K 骑士盔甲；低端手机保留移动版。`high` 档始终桌面版。
+- 新增实拍：`renders/after_courtyard.png`、`after_asite.png`、`after_north_wall.png`。
+
 ## 游戏内接入说明（TDM 第 4 张图 `de-castle`）
 
 - **模式与定位**：现有 TDM 团队死斗的第 4 张图；地图名 `Castle Defense`，尺寸 `50×50m`，标签 `Asymmetric · Castle`；蓝方 CT（西北露台）vs 红方 T（东南露台），各 10 个出生点（默认 5v5 / 可调至 10v10）。A/B 目前为区域地标（小地图标注），不启用埋包。

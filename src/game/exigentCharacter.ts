@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import exigentUrl from '../assets/models/exigentdestiny_2.glb?url';
 import armorCastleUrl from '../assets/models/armor_castle.glb?url';
+import armorCastleHiUrl from '../assets/models/armor_castle_hi.glb?url';
 import type { Team } from './types';
 
 /**
@@ -26,6 +27,25 @@ export interface ExigentPoseSource {
   armRFore: THREE.Object3D;
   armLUpper: THREE.Object3D;
   armLFore: THREE.Object3D;
+  /** Optional secondary cape motion (driven when the character has cape bones). */
+  cape?: CapeMotion;
+}
+
+export interface CapeMotion {
+  /** Forward/back swing in radians (negative trails behind the character). */
+  swing: number;
+  /** Lateral sway in radians. */
+  side: number;
+  /** Outward spread of the side chains in radians. */
+  flare: number;
+  /** Twisting ripple across the chains. */
+  twist: number;
+  /** Gait/wind flutter amplitude. */
+  flutter: number;
+  /** Gait phase in radians. */
+  phase: number;
+  /** Elapsed time in seconds for idle wind waves. */
+  time: number;
 }
 
 export interface ExigentCharacterInstance {
@@ -82,10 +102,30 @@ const BONE_KEYS = Object.keys(BONE_TOKENS) as BoneKey[];
 const SPINE_KEYS: readonly BoneKey[] = ['spine', 'spine1', 'spine2', 'spine4'];
 
 export type CharacterVariant = 'exigent' | 'castle';
-const CHARACTER_URLS: Record<CharacterVariant, string> = {
+type CharacterSource = 'exigent' | 'castle' | 'castleHi';
+const CHARACTER_URLS: Record<CharacterSource, string> = {
   exigent: exigentUrl,
   castle: armorCastleUrl,
+  castleHi: armorCastleHiUrl,
 };
+let castleHighRes = false;
+let activeCastleSource: CharacterSource = 'castle';
+
+/** Select whether the castle knight uses the 2K desktop texture set. Call before preloading. */
+export function setCastleHighRes(enabled: boolean): void {
+  castleHighRes = enabled;
+}
+
+function resolveSource(variant: CharacterVariant): CharacterSource | null {
+  if (variant === 'exigent') return 'exigent';
+  if (castleHighRes) {
+    if (templates.castleHi) return 'castleHi';
+    if (templates.castle) return 'castle';
+  }
+  if (templates.castle) return 'castle';
+  if (templates.castleHi) return 'castleHi';
+  return activeCastleSource;
+}
 
 const TEAM_HIGHLIGHT: Record<Team, string> = { blue: '#3aa8ff', red: '#ff3549' };
 export const EXIGENT_HIGHLIGHT_LAYER = 4;
@@ -115,12 +155,13 @@ interface TemplateData {
   armLengths: { r: [number, number]; l: [number, number] };
 }
 
-const templates: Partial<Record<CharacterVariant, TemplateData>> = {};
-const loadStarted: Record<CharacterVariant, boolean> = { exigent: false, castle: false };
-const loadFailed: Record<CharacterVariant, boolean> = { exigent: false, castle: false };
-const readyCallbacks: Record<CharacterVariant, Set<() => void>> = {
+const templates: Partial<Record<CharacterSource, TemplateData>> = {};
+const loadStarted: Record<CharacterSource, boolean> = { exigent: false, castle: false, castleHi: false };
+const loadFailed: Record<CharacterSource, boolean> = { exigent: false, castle: false, castleHi: false };
+const readyCallbacks: Record<CharacterSource, Set<() => void>> = {
   exigent: new Set(),
   castle: new Set(),
+  castleHi: new Set(),
 };
 
 function findBone(scene: THREE.Object3D, token: string): THREE.Bone | null {
@@ -416,7 +457,7 @@ function convertArmorMaterials(root: THREE.Object3D): Record<Team, Map<string, T
   return teamMaterials;
 }
 
-function buildTemplate(gltfScene: THREE.Group, variant: CharacterVariant = 'exigent'): TemplateData {
+function buildTemplate(gltfScene: THREE.Group, variant: CharacterSource = 'exigent'): TemplateData {
   gltfScene.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(gltfScene);
   const minY = Number.isFinite(bounds.min.y) ? bounds.min.y : 0;
@@ -498,7 +539,7 @@ function buildTemplate(gltfScene: THREE.Group, variant: CharacterVariant = 'exig
     l: [dist('lUpper', 'lFore'), dist('lFore', 'lHand')] as [number, number],
   };
 
-  const teamMaterials = variant === 'castle' ? convertArmorMaterials(gltfScene) : convertMaterials(gltfScene);
+  const teamMaterials = variant !== 'exigent' ? convertArmorMaterials(gltfScene) : convertMaterials(gltfScene);
 
   return {
     scene: gltfScene,
@@ -512,7 +553,7 @@ function buildTemplate(gltfScene: THREE.Group, variant: CharacterVariant = 'exig
   };
 }
 
-function preloadCharacterVariant(variant: CharacterVariant, onReady?: () => void): void {
+function preloadCharacterVariant(variant: CharacterSource, onReady?: () => void): void {
   if (onReady) {
     if (templates[variant]) {
       onReady();
@@ -554,8 +595,23 @@ export function preloadExigentCharacter(onReady?: () => void): void {
 }
 
 /** Lazy-load the de-castle knight armor character (never fetched by other maps). */
-export function preloadCastleCharacter(): Promise<void> {
-  return new Promise((resolve) => preloadCharacterVariant('castle', () => resolve()));
+export function preloadCastleCharacter(highRes = false): Promise<void> {
+  activeCastleSource = highRes ? 'castleHi' : 'castle';
+  return new Promise((resolve) => {
+    preloadCharacterVariant(activeCastleSource, () => {
+      if (templates[activeCastleSource]) {
+        resolve();
+        return;
+      }
+      // Hi-res asset failed: fall back to the standard 1K armor so matches still start.
+      if (activeCastleSource === 'castleHi') {
+        activeCastleSource = 'castle';
+        preloadCharacterVariant('castle', () => resolve());
+      } else {
+        resolve();
+      }
+    });
+  });
 }
 
 export function isExigentCharacterReady(): boolean {
@@ -563,14 +619,15 @@ export function isExigentCharacterReady(): boolean {
 }
 
 export function isCastleCharacterReady(): boolean {
-  return !!templates.castle;
+  return !!templates.castle || !!templates.castleHi;
 }
 
 export function createExigentCharacter(
   team: Team,
   variant: CharacterVariant = 'exigent',
 ): ExigentCharacterInstance | null {
-  const tpl = templates[variant];
+  const source = resolveSource(variant);
+  const tpl = source ? templates[source] : undefined;
   if (!tpl) return null;
   const root = cloneSkeleton(tpl.scene) as THREE.Group;
   root.position.set(0, 0, 0);
@@ -611,6 +668,33 @@ export function createExigentCharacter(
   const restWorldFallback = bones.map(
     (bone) => tpl.restWorldByName.get(bone.name) ?? new THREE.Matrix4(),
   );
+  const tmpDecompose = new THREE.Vector3();
+  const tmpDecomposeScale = new THREE.Vector3();
+  interface CapeBoneRef {
+    bone: THREE.Bone;
+    restQuat: THREE.Quaternion;
+    chainSign: number;
+    lower: boolean;
+  }
+  const capeBones: CapeBoneRef[] = [];
+  if (variant === 'castle') {
+    for (let i = 0; i < bones.length; i++) {
+      const m = /Cape_([LCR])_(Upper|Lower)/.exec(bones[i].name);
+      if (!m) continue;
+      const restQuat = new THREE.Quaternion();
+      restLocal[i].decompose(tmpDecompose, restQuat, tmpDecomposeScale);
+      const world = restWorldFallback[i];
+      let chainSign = 0;
+      if (m[1] === 'L') chainSign = 1;
+      else if (m[1] === 'R') chainSign = -1;
+      // Use the actual rest-pose lateral side so flare always pushes outward.
+      const restX = world.elements[12];
+      if (chainSign !== 0 && Math.abs(restX) > 1e-4) chainSign = Math.sign(restX);
+      capeBones.push({ bone: bones[i], restQuat, chainSign, lower: m[2] === 'Lower' });
+    }
+  }
+  const capeEuler = new THREE.Euler();
+  const capeQuat = new THREE.Quaternion();
   const scaleVec = new THREE.Vector3(tpl.scale, tpl.scale, tpl.scale);
   const tmpMat = new THREE.Matrix4();
   const tmpPos = new THREE.Vector3();
@@ -830,6 +914,32 @@ export function createExigentCharacter(
         desiredWorld[i].copy(restWorldFallback[i]);
       }
     }
+
+    // Secondary cape motion: rotate each chain in its parent space around X (swing),
+    // Y (twist) and Z (lateral sway / outward flare). Multiplied onto the rest local quat.
+    const cape = src.cape;
+    if (cape && capeBones.length) {
+      for (const cb of capeBones) {
+        const seg = cb.lower ? 1 : 0;
+        const ripple =
+          Math.sin(cape.phase * 2 + seg * 1.3 + cb.chainSign * 0.55 + cape.time * 1.9) *
+          cape.flutter *
+          (seg ? 1.0 : 0.38);
+        const wind =
+          Math.sin(cape.time * 1.1 + cb.chainSign * 0.85 + seg * 0.65) *
+          0.032 *
+          (seg ? 1.65 : 0.7);
+        const swing = cape.swing * (seg ? 1.42 : 0.68) + ripple + wind;
+        const side =
+          cape.side * (seg ? 1.35 : 0.62) +
+          cb.chainSign * cape.flare * (seg ? 1.3 : 0.55) +
+          ripple * 0.32 * (cb.chainSign || 0.35);
+        const twist = cape.twist * (seg ? 1.1 : 0.5) * cb.chainSign + ripple * 0.18;
+        capeEuler.set(swing, twist, side, 'XYZ');
+        capeQuat.setFromEuler(capeEuler);
+        cb.bone.quaternion.copy(cb.restQuat).premultiply(capeQuat);
+      }
+    }
   };
 
   return {
@@ -875,7 +985,8 @@ export function createExigentFirstPersonArms(
   team: Team,
   variant: CharacterVariant = 'exigent',
 ): ExigentFirstPersonArms | null {
-  const tpl = templates[variant];
+  const source = resolveSource(variant);
+  const tpl = source ? templates[source] : undefined;
   if (!tpl) return null;
   const isCastle = variant === 'castle';
   const root = cloneSkeleton(tpl.scene) as THREE.Group;
@@ -1213,7 +1324,8 @@ export function warmupExigentRenderer(
   camera: THREE.Camera,
   variant: CharacterVariant = 'exigent',
 ): void {
-  if (!templates[variant]) return;
+  const source = resolveSource(variant);
+  if (!source || !templates[source]) return;
   const scene = new THREE.Scene();
   const blue = createExigentCharacter('blue', variant);
   const red = createExigentCharacter('red', variant);
