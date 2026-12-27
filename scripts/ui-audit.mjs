@@ -194,7 +194,8 @@ const LAYOUT = `JSON.stringify((() => {
     const r = b.getBoundingClientRect();
     return { cls: typeof b.className === 'string' ? b.className.slice(0, 36) : '', w: Math.round(r.width), h: Math.round(r.height) };
   });
-  out.smallButtons = btns.filter((b) => b.w < 44 || b.h < 44);
+  // Mobile combat UI defaults to 0.8× scale; physical targets must still stay >=34px.
+  out.smallButtons = btns.filter((b) => b.w < 34 || b.h < 34);
   out.overlaps = [];
   const pairs = [['reload','jump'],['reload','fire'],['jump','aim'],['fire','aim'],['ammo','dock'],['ammo','swap'],['dock','swap'],['health','ammo'],['score','classBtn'],['score','pause'],['classBtn','pause'],['fullscreen','score'],['fps','fullscreen'],['fps','classBtn'],['ammo','fire'],['swap','aim'],['dock','health'],['minimap','score'],['minimap','classBtn'],['minimap','pause'],['minimap','fullscreen'],['minimap','health']];
   const inter = (a, b) => !!(a && b && a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y);
@@ -316,14 +317,14 @@ async function main() {
     else pass(`${tag}: no HUD overlaps`);
     if (layout.crosshairOverlap.length) fail(`${tag} controls occlude reticle: ${layout.crosshairOverlap.join(', ')}`);
     else pass(`${tag}: reticle clear`);
-    if (layout.smallButtons.length) fail(`${tag} sub-44px buttons: ${JSON.stringify(layout.smallButtons.slice(0, 4))}`);
-    else pass(`${tag}: all touch targets >= 44px`);
+    if (layout.smallButtons.length) fail(`${tag} sub-34px buttons: ${JSON.stringify(layout.smallButtons.slice(0, 4))}`);
+    else pass(`${tag}: all touch targets >= 34px (0.8× mobile combat UI)`);
     if (layout.hudWeapon) fail(`${tag} duplicated desktop weapon HUD visible`);
     if (!layout.minimap) fail(`${tag} missing top-left minimap`);
     else if (layout.minimap.x > 40 || layout.minimap.y > 40) fail(`${tag} minimap not top-left: ${JSON.stringify(layout.minimap)}`);
     if (layout.minimap && layout.feed && layout.feed.h > 0 && layout.feed.y < layout.minimap.bottom) fail(`${tag} kill feed overlaps minimap`);
     if (layout.aim && layout.aim.right > w - 8) fail(`${tag} AIM right margin too tight: ${JSON.stringify(layout.aim)}`);
-    if (layout.aim && layout.aim.w < 88) fail(`${tag} AIM too small: ${layout.aim.w}`);
+    if (layout.aim && layout.aim.w < 70) fail(`${tag} AIM too small: ${layout.aim.w}`);
     if (layout.aim && layout.fire && layout.reload && layout.jump) {
       const cx = (r) => r.x + r.w / 2;
       const cy = (r) => r.y + r.h / 2;

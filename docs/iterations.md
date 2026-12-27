@@ -402,3 +402,11 @@ User feedback after v1.0 drove one combined iteration:
   - Root cause: foliage base textures had mean sRGB luminance 17/24/7 for foliage/light/dark; repaint ramps kept output at mean lum 18–64 on material color white/AO 0.84, so all edge trees/bushes rendered near-black in shade.
   - Raised `gen_foliage` source colors and repaint `FOLIAGE` ramps/presets; regenerated source PNGs + mobile set, rebuilt desktop/mobile GLBs (141,258 / 99,762 tris, 9.62MB / 7.03MB) via repaint + finalize. Final foliage texture mean luminance: foliage 74.9, dark 62.6, light 88.0 (was 21.8 / 18.2 / 64.3). Edge tree screenshots now show textured mid-green canopies.
 - Tests: added castle pillar/pilaster/basin/ruin assertions + bot/foliage static checks (169 tests pass), build + UI audit pass.
+
+
+## Phase 35 — Compact/tall health bar, corrected Recon art & 20% smaller mobile combat UI
+
+- **Health bar (`ui-spec.css`):** desktop `.vitals-bars` width 172→136px (`hud-health` min-width 186→152px, padding 8/10/9), shield height 10→12px, health height 14→19px. Touch stack width min(300px,38vw)→min(280px,36vw), shield 7→13px, health 11→20px, bottom offset clamp(84px,12.5vh,100px); under the 0.8× live mobile scale this renders ~224px wide ×16px health (vs 300×11 before).
+- **Recon class-select art:** `src/assets/characters/class_recon.webp` replaced with the provided 1344×756 PNG converted to WebP (q86, 196KB, same dimensions as assault/support); verified in class-select preview.
+- **Mobile combat UI 0.8× default:** `App.tsx` computes `touchBattleUiActive` (touch UI, phase playing, not countdown/classMenu/shop/wave curtain) and folds `0.8` into `effectiveUiScale`, shrinking the entire live combat HUD + touch controls 20% while menus, pause, class select and results keep 1× scale. Audit touch min target updated 44→34px and AIM min 88→70px to match the compact default (1024×438: AIM 77px, satellites 38px, minimap 67px, scoreboard 323×35; 844×390: health 224×30, ammo 108×45, dock 92×44).
+- Verification: tsc clean, 169 tests pass, production build, UI audit all PASS across 1024×438 / 667×375 / 844×390 plus desktop/menus/class/pause/results; screenshots confirmed desktop/touch health proportions, Recon art and smaller mobile HUD.

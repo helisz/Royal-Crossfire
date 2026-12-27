@@ -169,7 +169,6 @@ export default function App() {
       window.visualViewport?.removeEventListener('resize', update);
     };
   }, []);
-  const effectiveUiScale = Math.min(4, Math.max(0.4, preferences.settings.uiScale * iosViewportComp));
   // Enabling Gamepad support is the single source of truth for the gamepad UI:
   // touch devices switch to the desktop HUD layout + Xbox prompts immediately,
   // without waiting for the browser to expose a connected pad.
@@ -692,6 +691,18 @@ export default function App() {
   const showMarathonBackdrop =
     gameVisible &&
     (phase !== 'playing' || classMenu !== null || zombieShopOpen || waveCurtain !== null);
+  // Mobile combat HUD/controls default to 20% smaller (0.8×) during live play; menus keep normal scale.
+  const touchBattleUiActive =
+    isTouchUi &&
+    phase === 'playing' &&
+    !countdownIntro &&
+    !classMenu &&
+    !zombieShopOpen &&
+    !waveCurtain;
+  const effectiveUiScale = Math.min(
+    4,
+    Math.max(0.4, preferences.settings.uiScale * iosViewportComp * (touchBattleUiActive ? 0.8 : 1)),
+  );
 
   return (
     <div

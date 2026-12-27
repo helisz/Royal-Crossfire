@@ -337,6 +337,8 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(bgModule).toContain('recon: reconBg,');
     expect(read('src/main.tsx')).toContain('preloadClassBackgrounds()');
     expect(read('src/App.tsx')).toContain('preloadClassBackgrounds(),');
+    // provided Recon class-select artwork (1344x756 same as assault/support)
+    expect(bgModule).toContain("import reconBg from '../assets/characters/class_recon.webp?url';");
     expect(uiCss).toContain('filter: none !important;\n  mix-blend-mode: normal !important;');
     expect(uiCss).toContain('transition: opacity 0.16s linear !important;');
     // muffled weapons, crisper casings + distinct countdown/end bugle calls
@@ -352,6 +354,17 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     // UI scale: unzoomed title backdrop, scale-aware effective viewport units, scrollable title/modal
     expect(read('src/App.tsx')).toContain('<div className="title-backdrop" aria-hidden="true" />');
     expect(uiCss).toContain('--ui-vh: calc(100dvh / var(--ui-scale, 1));');
+    // mobile combat UI defaults to 20% smaller while menus stay at normal scale
+    expect(read('src/App.tsx')).toContain('touchBattleUiActive ? 0.8 : 1');
+    expect(read('src/App.tsx')).toContain('const touchBattleUiActive =');
+    // shorter + taller health bar (desktop and touch)
+    expect(uiCss).toContain('width: 136px !important;');
+    expect(uiCss).toContain('height: 19px !important;');
+    expect(uiCss).toContain('height: 12px !important;');
+    expect(uiCss).toContain('min-width: 152px !important;');
+    expect(uiCss).toContain('width: min(280px, 36vw) !important;');
+    expect(uiCss).toContain('height: 20px !important;');
+    expect(uiCss).toContain('height: 13px !important;');
     expect(uiCss).toContain('.app:has(.ui-menu--title) .title-backdrop');
     expect(uiCss).toContain('overflow-y: auto !important;\n  overflow-x: hidden !important;');
     expect(uiCss).toContain('max-height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px) !important;');

@@ -2049,8 +2049,8 @@
   flex-direction: row !important;
   align-items: center !important;
   width: auto !important;
-  min-width: 186px !important;
-  padding: 8px 12px 9px !important;
+  min-width: 152px !important;
+  padding: 8px 10px 9px !important;
   border: 2px solid var(--ink-line) !important;
   border-radius: 4px !important;
   background: var(--parchment-bg) !important;
@@ -2063,7 +2063,7 @@
 }
 
 .ui-layer .hud-root .hud-health .vitals-bars {
-  width: 172px !important;
+  width: 136px !important;
   gap: 5px !important;
 }
 
@@ -2078,11 +2078,11 @@
 }
 
 .ui-layer .hud-root .hud-health .vitals-frame--shield {
-  height: 10px !important;
+  height: 12px !important;
 }
 
 .ui-layer .hud-root .hud-health .vitals-frame--health {
-  height: 14px !important;
+  height: 19px !important;
 }
 
 .ui-layer .hud-root .hud-health .vitals-fill {
@@ -2396,9 +2396,9 @@
 .app.is-touch .ui-layer .hud-root .hud-health {
   left: 50% !important;
   right: auto !important;
-  bottom: calc(var(--safe-bottom) + clamp(80px, 12vh, 96px)) !important;
+  bottom: calc(var(--safe-bottom) + clamp(84px, 12.5vh, 100px)) !important;
   transform: translateX(-50%) !important;
-  width: min(300px, 38vw) !important;
+  width: min(280px, 36vw) !important;
   min-width: 0 !important;
   padding: 0 !important;
   border: 0 !important;
@@ -2428,11 +2428,11 @@
 }
 
 .app.is-touch .ui-layer .hud-root .hud-health .vitals-frame--shield {
-  height: 7px !important;
+  height: 13px !important;
 }
 
 .app.is-touch .ui-layer .hud-root .hud-health .vitals-frame--health {
-  height: 11px !important;
+  height: 20px !important;
 }
 
 /* --- Touch HUD: circles, cluster, dock, pause/class/fullscreen ----------- */

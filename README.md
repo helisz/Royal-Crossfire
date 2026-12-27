@@ -1,5 +1,9 @@
 # Royal Crossfire
 
+- **HUD health bar:** shorter and taller — desktop bars 172→136px wide (`min-width` 186→152px), shield 10→12px, health 14→19px; touch bars min(300px,38vw)→min(280px,36vw), shield 7→13px, health 11→20px (live mobile combat 0.8×).
+- **Mobile combat UI scale:** touch battle HUD/controls default to 0.8× during live play; menus/pause/class/results unchanged.
+- **Recon class art:** replaced with supplied 1344×756 artwork.
+
 *Where crowns are forged in fire.*
 
 A single-player browser FPS built with React, TypeScript, three.js, and Vite. Two modes, five maps, five steampunk guns, three TDM classes, throwables and skills, desktop and touch controls, and a compact mobile-first interface. Every mode and map uses the castle knight characters and the five castle steampunk weapon models.
