@@ -13,7 +13,7 @@ import json
 import importlib
 
 ROOT = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else \
-    "/Users/chrishe/GitRepository/Royal-Crossfire/blender/de_castle"
+    "/Users/chrishe/orca/projects/Royal-Crossfire/blender/de_castle"
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 import bl_geo
@@ -680,22 +680,18 @@ heraldic_banner(-8.9, -2.2, 5.2, w=1.1, h=2.45, face="nx", cloth="cloth_red", em
 heraldic_banner(-15.3, -17.0, 5.25, w=1.35, h=2.65, face="py", cloth="cloth_red", emblem="gold", trim="gold", style="cross")
 heraldic_banner(-10.5, -17.0, 5.25, w=1.35, h=2.65, face="py", cloth="cloth_blue", emblem="gold", trim="gold", style="tower")
 
-# B hall props / bombsite cover
-crate(-15.5, -6.2, s=1.05)
-crate(-15.5, -6.2, z0=1.05, s=0.68)
-crate(-11.0, -5.8, s=0.95)
-crate(-15.3, -10.7, s=1.0)
-crate(-14.2, -11.3, s=0.78)
-crate(-10.4, -13.6, s=0.95)
-barrel(-16.1, -14.6)
-barrel(-9.9, -9.2)
-barrel(-15.4, -6.2)
-# low wooden barricade near bombsite centre
-for i in range(5):
-    bx = -14.6 + i * 0.5
-    box_b(bx - 0.09, bx + 0.09, -9.5, -9.38, 0.0, 1.0, "wood_planks")
-box_b(-14.7, -12.3, -9.52, -9.36, 0.62, 0.76, "wood_planks")
-col_bl(-14.8, -12.2, -9.6, -9.28, 0.0, 1.0, "crate", "solid", "b_barricade")
+# B hall props hugged along wall corners/edges (centre cleared; indoor wooden barricade removed)
+crate(-16.1, -16.15, s=1.05)
+crate(-16.1, -16.15, z0=1.05, s=0.68)
+crate(-13.1, -16.2, s=0.9)
+barrel(-15.0, -16.2)
+barrel(-16.2, -14.75)
+crate(-9.85, -16.05, s=0.95)
+crate(-9.85, -16.05, z0=0.95, s=0.62)
+barrel(-9.8, -14.85)
+crate(-16.15, -1.2, s=0.95)
+barrel(-14.85, -1.18)
+crate(-9.85, -1.15, s=0.95)
 
 # ---------------------------------------------------------------------------
 # 7. Well Courtyard
@@ -730,17 +726,16 @@ slab([(wx - 1.35, wy, 3.38), (wx + 1.35, wy, 3.38), (wx + 1.35, wy + 1.08, 2.68)
      0.08, "roof_shingles")
 box_b(wx - 1.32, wx + 1.32, wy - 0.05, wy + 0.05, 3.36, 3.48, "wood_planks")
 
-# props
-crate(5.8, 11.0, s=0.98)
-crate(5.8, 11.0, z0=0.98, s=0.62)
-crate(7.0, 15.0, s=0.88)
-barrel(-2.9, 10.6)
-barrel(-0.6, 16.25)
-barrel(3.2, 16.25)
+# props hugged along wall corners/edges (arches, well and stairs kept clear)
+crate(8.35, 9.4, s=0.98)
+crate(8.35, 9.4, z0=0.98, s=0.62)
+crate(8.55, 11.0, s=0.88)
+crate(-7.45, 9.35, s=0.78)
+barrel(-3.25, 9.15)
+barrel(-4.55, 16.55)
+barrel(4.2, 16.55)
 # scaffold along north wall, east side
 scaffold(4.8, 8.4, 15.55, 16.6, 0.0, 3.15, levels=2)
-# hay/crate near west wall below stair
-crate(-4.2, 9.5, s=0.78)
 heraldic_banner(-8.1, 10.4, 4.14, w=0.86, h=2.05, face="px", cloth="cloth_blue", emblem="gold", trim="gold", style="chevron")
 heraldic_banner(-8.1, 15.5, 4.14, w=0.86, h=2.05, face="px", cloth="cloth_blue", emblem="gold", trim="gold", style="tower")
 
@@ -762,7 +757,7 @@ box_b(14.42, 16.38, 12.5, 12.82, 0.62, 0.66, "stone_trim")
 col_bl(13.8, INN, 12.8, INN, 0.0, 0.95, "platform", "ray", "a_platform")
 col_bl(14.4, 16.4, 12.2, 12.5, 0.0, 0.30, "platform", "ray", "a_step1")
 col_bl(14.4, 16.4, 12.5, 12.8, 0.0, 0.62, "platform", "ray", "a_step2")
-crate(16.2, 16.2, z0=0.95, s=0.8)
+crate(16.45, 16.45, z0=0.95, s=0.8)
 
 # round stone basin / well in A
 ax, ay = 13.2, 10.8
@@ -775,15 +770,15 @@ cyl(ax, ay, 0.0, 0.56, 0.56, 0.40, "stone_dark", segs=16, top=True)
 cyl(ax, ay, 0.40, 0.52, 0.52, 0.02, "water_dark", segs=16, top=True)
 col_bl(ax - 0.82, ax + 0.82, ay - 0.82, ay + 0.82, 0.0, 0.72, "wall", "solid", "a_basin")
 
-# props / cover
-crate(11.4, 7.2, s=0.95)
-crate(11.4, 7.2, z0=0.95, s=0.62)
-crate(15.9, 6.0, s=1.0)
-crate(11.4, 9.4, s=0.82)
-crate(16.2, 4.8, s=0.86)
-barrel(16.2, 11.1)
-barrel(12.0, 12.0)
-crate(12.4, 5.4, s=0.7)
+# props hugged along walls/corners (basin, platform steps and arches kept clear)
+crate(16.3, 4.15, s=0.95)
+crate(16.3, 4.15, z0=0.95, s=0.62)
+crate(16.3, 5.95, s=1.0)
+crate(16.3, 8.2, s=0.86)
+crate(10.45, 9.35, s=0.82)
+crate(14.05, 3.85, s=0.7)
+barrel(16.55, 7.2)
+barrel(16.55, 10.8)
 heraldic_banner(14.9, INN, 4.32, w=0.9, h=2.15, face="ny", cloth="cloth_blue", emblem="gold", trim="gold", style="chevron")
 shield_plaque(12.0, 3.4, 4.12, w=0.5, h=0.6, face="py", cloth="cloth_blue", emblem="gold", trim="gold", style="tower")
 
@@ -795,17 +790,37 @@ log("middle & south approach")
 box_b(-1.2, 1.4, -6.5, -5.92, 0.0, 0.98, "stone_dark")
 box_b(-1.28, 1.48, -6.56, -5.86, 0.98, 1.12, "stone_trim")
 col_bl(-1.28, 1.48, -6.56, -5.86, 0.0, 1.12, "wall", "solid", "mid_barrier")
-crate(-4.9, 1.8, s=1.0)
-crate(-5.8, 2.1, s=0.75)
-crate(5.8, 4.6, s=0.95)
-crate(6.8, -1.8, s=0.9)
-crate(-3.6, -4.7, s=1.0)
-crate(-3.6, -4.7, z0=1.0, s=0.68)
-crate(4.4, -5.5, s=0.85)
-barrel(-6.4, 5.9)
-barrel(6.8, 1.5)
-barrel(-2.6, 3.5)
-barrel(7.8, -6.2)
+
+# Round courtyard pool centred in Middle: outer diameter 5.76m = ~1/3 of the 17.2m courtyard width.
+PCX, PCY, POOL_R = 0.5, 0.25, 2.88
+cyl(PCX, PCY, 0.0, POOL_R, POOL_R, 0.14, "stone_dark", segs=32, top=True)
+for i in range(24):
+    a = 2 * math.pi * i / 24
+    px = PCX + (POOL_R - 0.23) * math.cos(a)
+    py = PCY + (POOL_R - 0.23) * math.sin(a)
+    box((px, py, 0.30), (0.74, 0.46, 0.36), "stone_dark", rotz=a + math.pi * 0.5)
+    box((px, py, 0.50), (0.80, 0.54, 0.06), "stone_trim", rotz=a + math.pi * 0.5)
+cyl(PCX, PCY, 0.13, POOL_R - 0.42, POOL_R - 0.42, 0.17, "water_dark", segs=32, top=True)
+# Low pool rim stops bullets; players/bots are kept out by the circular footprint below.
+col_bl(PCX - POOL_R, PCX + POOL_R, PCY - POOL_R, PCY + POOL_R, 0.0, 0.54, "wall", "ray", "courtyard_pool")
+bl_geo.CIRCLES.append({
+    "x": round(PCX, 3), "z": round(-PCY, 3), "r": round(POOL_R + 0.06, 3),
+    "minY": 0.0, "maxY": 1.0, "name": "pool",
+})
+
+# Middle crates/barrels hugged to wall edges/corners around the central pool
+crate(-7.55, 7.0, s=1.0)
+crate(-7.55, 7.0, z0=1.0, s=0.68)
+crate(-7.55, -5.55, s=0.9)
+crate(-7.55, -1.05, s=0.85)
+crate(8.55, 6.9, s=0.95)
+crate(8.55, 5.0, s=0.9)
+crate(8.55, 0.2, s=0.9)
+crate(8.55, -6.9, s=0.85)
+barrel(-7.7, -7.1)
+barrel(8.72, 1.35)
+barrel(-3.3, 7.45)
+barrel(4.5, 7.45)
 
 # south approach cover
 crate(-5.5, -10.5, s=0.95)

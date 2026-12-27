@@ -52,6 +52,9 @@ describe('DE Castle map data', () => {
       expect(names.has(key)).toBe(true);
     }
     expect(CASTLE_COLLIDERS.every((c) => c.minX <= c.maxX && c.minY <= c.maxY && c.minZ <= c.maxZ)).toBe(true);
+    // Indoor B-hall wooden barricade removed; central courtyard pool added.
+    expect(names.has('b_barricade')).toBe(false);
+    expect(names.has('courtyard_pool')).toBe(true);
   });
 
   it('returns expected walkable heights (moat, bridges, ramps, rampart, stairs, A platform)', () => {
@@ -115,7 +118,15 @@ describe('DE Castle map data', () => {
   });
 
   it('uses round tower collision so the CT terrace -> bridge diagonal stays open', () => {
-    expect(CASTLE_TOWER_CIRCLES.length).toBe(12);
+    expect(CASTLE_TOWER_CIRCLES.filter((c) => c.name === 'tower')).toHaveLength(12);
+    // Central courtyard pool is part of the circular collision layer and blocks movement/nav.
+    expect(CASTLE_TOWER_CIRCLES.some((c) => c.name === 'pool')).toBe(true);
+    expect(castleClearOfTowerCircles(0.5, -0.25, 0.38)).toBe(false);
+    expect(castleClearOfTowerCircles(5.0, -5.0, 0.38)).toBe(true);
+    const pool = CASTLE_TOWER_CIRCLES.find((c) => c.name === 'pool');
+    expect(pool).toBeDefined();
+    // Pool outer diameter 5.76m is ~1/3 of the 17.2m Middle courtyard width.
+    expect((pool?.r ?? 0) * 2).toBeCloseTo(5.88, 2);
     // The old square approximation corner blocked this point (~0.24m from the box corner).
     expect(castleClearOfTowerCircles(-21.3, -16.52, 0.42)).toBe(true);
     // Real tower surface still blocks and pushes the player out.
@@ -137,7 +148,7 @@ describe('DE Castle map data', () => {
       [3.0, -11.0], // Well courtyard
       [13.0, -8.0], // A courtyard
       [12.0, 8.0], // East lane
-      [0.0, 0.0], // Middle
+      [5.0, -5.0], // Middle (clear of central pool)
     ];
     for (const [tx, tz] of targets) {
       const fromCt = nav.findPath(ct.x, ct.z, tx, tz, 20000);
@@ -169,6 +180,7 @@ describe('DE Castle map data', () => {
     expect(CASTLE_MINIMAP.walls.length).toBeGreaterThan(15);
     expect(CASTLE_MINIMAP.towers.length).toBe(12);
     expect(CASTLE_MINIMAP.zones.length).toBeGreaterThanOrEqual(9);
+    expect(CASTLE_MINIMAP.circles).toHaveLength(3);
   });
 
   it('spawn facing lanes let a player hold forward ~15m without hitting a wall or falling in the moat', () => {

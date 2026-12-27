@@ -216,3 +216,14 @@ User feedback after v1.0 drove one combined iteration:
 - Player movement feel: ground acceleration 14 → 12.5, stop braking 22 → 19; walk camera bob cadence 9.6 → 7.9 (sprint 13.8 → 12.4), footstep spacing 1.9 → 2.1 m (sprint 2.45 → 2.65 m); camera bob now has deeper vertical stomp, walk lateral sway, roll and pitch; viewmodel walk bob amplitudes roughly +40% with added walk pitch/roll/cant.
 - Bot/character animations: stride cycle 1.25 → 1.42× stance scale (slower cadence, feet still matched to ground travel), deeper stride crouch (0.048 → 0.062 + 0.016 cos), stronger hip support shift, torso sway/yaw, forward lean and head bob, heavier landing squash; planted turning steps slower (step phase 5.5+5.5 → 4.2+4.0, blend 9 → 7.2, lift 0.11 → 0.09).
 - Updated regression checks and docs; typecheck, 152 tests, build and UI audit pass.
+
+
+## Phase 17 — DE Castle courtyard pool, prop cleanup & indoor barricade removal
+
+- Rebuilt `de_castle` (desktop + mobile GLBs) from `blender/de_castle/build_castle.py`:
+  - Removed the indoor wooden barricade/railing (`b_barricade`) from B hall, including its collider; centre of the vaulted hall is open.
+  - Relocated B-hall crates/barrels to wall corners/edges away from the north/east doorways.
+  - Added a round stone-rimmed water pool in the centre of the Middle courtyard at Blender `(0.5, 0.25)` (game `(0.5, -0.25)`): outer radius 2.88 m / diameter 5.76 m ≈ 1/3 of the 17.2 m courtyard width, segmented stone ring with trim cap and dark water surface. Added circular collision (`pool`, radius 2.94, blocks players/bots/nav), a ray-only rim collider for bullets, and a minimap circle.
+  - Hugged all Middle, Well and A courtyard crates/barrels to wall edges/corners (kept arches, stairs, well, basin, platform steps and scaffolds clear); moved Middle props away from the pool.
+- Rebuilt mobile variant with `textures_mobile` + mobile geometry LOD, desktop with default 1K textures, then ran the deterministic texture repaint + finalize pass on both public GLBs; regenerated `src/game/world/castleColliders.ts` from Blender colliders (338 colliders, 13 circles).
+- Updated nav test target out of the pool, added pool/barricade regression checks; verified in headless Chrome: pool visible/centred, courtyard props at walls, B hall open with no railing.

@@ -345,5 +345,6 @@ export const CASTLE_MINIMAP = {
   circles: [
     { x: 1.2, z: -13.4, r: 0.95 }, // Well
     { x: 13.2, z: -10.8, r: 0.8 }, // A basin
+    { x: 0.5, z: -0.25, r: 2.88 }, // Central courtyard pool
   ] as CastleMapCircle[],
 };
