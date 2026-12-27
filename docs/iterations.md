@@ -346,3 +346,11 @@ User feedback after v1.0 drove one combined iteration:
   - Removed the selected-class header tagline next to the class name; class blurb paragraph remains.
   - Removed `.cs-weapon-blurb` description paragraphs from both SHORT GUN and MAIN GUN cards (weapon icon, name, short name, DMG/MAG/RANGE stats remain).
 - Verified desktop 1280×720: classes tab row and weapon cards are more compact; throwable/skill cards unchanged; all 3 tabs switch cleanly; 0 legacy tagline/weapon-blurb nodes rendered; UI audit passes; 164 tests pass.
+
+
+## Phase 31 — Red 3-2-1 countdown + parchment title-font label
+
+- `ui-spec.css` final countdown rules:
+  - `.deploy-intro-count`: `color: var(--team-red)` with `3px 3px 0 var(--ink-line)` hard shadow (red countdown numeral).
+  - `.deploy-intro-meta`, `.deploy-intro-sep`: `color: var(--parchment-bg)` (light paper), `font-family: var(--font-display)` (Cinzel title font), weight 700, wide tracking, `2px 2px 0 var(--ink-line)` hard shadow; separator opacity 0.9; crown/skull SVG parchment with 1px ink drop-shadow.
+- Verified in-game at countdown 3: meta computed `rgb(239, 229, 206)` / Cinzel, numeral `rgb(166, 58, 50)` / red; palette-clean; 164 tests + UI audit pass.

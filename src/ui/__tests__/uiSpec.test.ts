@@ -358,5 +358,8 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(gameSrc).toContain('this.pickTdmRespawn(bot.team, bot.id)');
     expect(gameSrc).toContain('hasLineOfSight: (enemy, candidate) => this.tdmSpawnVisibleTo(enemy, candidate)');
     expect(read('src/game/tdmSpawn.ts')).toContain('export function chooseTdmSpawn');
+    // 3-2-1 countdown: red numeral, parchment title-font meta label
+    expect(uiCss).toContain('.ui-layer .deploy-intro-meta {\n  color: var(--parchment-bg) !important;\n  font-family: var(--font-display) !important;');
+    expect(uiCss).toContain('.ui-layer .deploy-intro-count {\n  color: var(--team-red) !important;');
   });
 });

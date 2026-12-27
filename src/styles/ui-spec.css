@@ -4329,3 +4329,29 @@
   margin-top: clamp(8px, calc(var(--ui-vh) * 0.045), 30px) !important;
   height: clamp(34px, calc(var(--ui-vh) * 0.17), var(--size-cta-h)) !important;
 }
+
+/* --- 3-2-1 deploy countdown: red numeral, parchment title-font label ---- */
+.ui-layer .deploy-intro-meta {
+  color: var(--parchment-bg) !important;
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+  text-shadow: 2px 2px 0 var(--ink-line) !important;
+}
+
+.ui-layer .deploy-intro-sep {
+  color: var(--parchment-bg) !important;
+  font-family: var(--font-display) !important;
+  opacity: 0.9 !important;
+  text-shadow: 2px 2px 0 var(--ink-line) !important;
+}
+
+.ui-layer .deploy-intro-meta svg {
+  color: var(--parchment-bg) !important;
+  filter: drop-shadow(1px 1px 0 var(--ink-line)) !important;
+}
+
+.ui-layer .deploy-intro-count {
+  color: var(--team-red) !important;
+  text-shadow: 3px 3px 0 var(--ink-line) !important;
+}
