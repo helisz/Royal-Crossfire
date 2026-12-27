@@ -77,3 +77,5 @@ python3 blender/de_castle/bl_mcp.py exec /tmp/armor_rig_run.py 240
 ```
 
 游戏内验证：`npm run typecheck && npm test && npm run build`；浏览器测试确认仅进入 de-castle 时请求 `armor_castle.glb`，前三张 TDM 地图及 Shipment 仍为原 Exigent 角色与旧 SMG。
+
+> 2026-12 更新：第一人称手部现已改用独立重制的 `fp_arms_knight_blue.glb` / `fp_arms_knight_red.glb`（见 `blender/fp_arms/`），不再使用本 GLB 内的 `armor_fp_arms` 网格渲染第一人称；Bot 仍使用本 GLB 的完整骑士模型。

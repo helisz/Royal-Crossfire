@@ -77,6 +77,16 @@ Difficulty changes bot behaviour, not player health or damage. Bots are assigned
 - **Red team — desert ranger:** tan rolled-sleeve shirt and trousers, dark four-pouch chest rig, spiky black hair with a red headband and tails, exposed face with earpiece, sand poncho with red geometric trim, red belt pouches and wrist wraps, light brown boots.
 - **Zombies:** **Walker** in a torn grey-brown work shirt with rope belt, mismatched hollow eyes and glowing shoulder/back pustules; **Runner** — visibly thinner, red `27` tank top, exposed ribs, glowing orange veins, bandages and sneakers; **Spitter** — bloated glowing green acid throat/chest sac over a stained yellow apron, dripping acid pustules; **Butcher / Brute** — a huge 2.9m boss with red eyes, blood-stained apron, chains, cleaver, spiked bracers and back pustules, who breaks in through the front door.
 
+### First-person arms
+
+Every mode now uses dedicated, fully articulated first-person arms instead of the old blocky procedural/exoskeleton arms:
+
+- **Blue TDM / Destiny:** spec-ops tactical gloves, blue-steel bracers and charcoal sleeves (`fp_arms_specops.glb`).
+- **Red TDM / Zombie:** desert ranger fingerless gloves, red wrist wraps and bare forearms (`fp_arms_ranger.glb`).
+- **de-castle:** articulated knight gauntlets for blue/red (`fp_arms_knight_blue/red.glb`, lazy-loaded only on the castle map).
+
+Hands have five fingers with three joints each, wrap every weapon's actual grip/fore-grip, and animate through ADS, trigger squeeze, magazine/shotgun/sniper/bolt reloads, per-shot shotgun pump and grenade pin-pull/throw. See [blender/fp_arms/README.md](./blender/fp_arms/README.md) for the full pipeline and measurements.
+
 ### Zombie Survival Night
 
 You are the only survivor in Spooky House and have one life. Eight windows and the boarded front entrance are entry points. Walkers, runners, spitters, and a brute every fifth wave attack the house, and the exterior graveyard is out of bounds.

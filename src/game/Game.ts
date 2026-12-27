@@ -35,6 +35,13 @@ import { createFallenRig } from './destiny/fallenModels';
 import type { FallenKind } from './destiny/fallenData';
 import { createZombieRig } from './zombieModels';
 import { preloadCastleSmgModel, warmupWeaponGlbModels } from './weaponGlbModels';
+import {
+  fpArmVariantFor,
+  preloadCastleFpArms,
+  preloadDefaultFpArms,
+  preloadFpArms,
+  warmupFpArms,
+} from './fpArms';
 import { DESTINY_GATE, DESTINY_LEVEL_SPAWN } from './world/destinyArenaData';
 import {
   BOT_BODY_LOWER,
@@ -588,6 +595,7 @@ export class Game implements ZombieHost, DestinyHost {
     this.viewModel.prewarm(this.renderer);
     this.syncEnvironment();
     this.enterMenu();
+    preloadDefaultFpArms();
     preloadExigentCharacter(() => {
       // Compile/upload character materials in the menu, never mid-firefight.
       if (this.phase !== 'playing') {
@@ -808,8 +816,12 @@ export class Game implements ZombieHost, DestinyHost {
         await this.prepareMap(cfg.mapId);
       }
       await this.compileSceneForLoading(this.world.scene);
+      const armTeam = cfg.mapId === 'spooky-house' ? 'red' : cfg.mapId === 'destiny-arena' ? 'blue' : cfg.playerTeam;
+      const armVariant = fpArmVariantFor(armTeam, cfg.mapId === 'de-castle' ? 'castle' : 'exigent');
+      await preloadFpArms(armVariant);
       await this.viewModel.prewarmAsync(this.renderer);
       await warmupWeaponGlbModels(this.renderer, this.camera);
+      await warmupFpArms(this.renderer, this.camera, [armVariant]);
       this.holoOutline?.warmup(this.camera);
       if (cfg.mapId === 'spooky-house') {
         await this.warmModeRigsForLoading('zombie');
@@ -847,6 +859,7 @@ export class Game implements ZombieHost, DestinyHost {
         preloadCastleGltf(variant),
         preloadCastleSmgModel(),
         preloadCastleCharacter(highResArmor),
+        preloadCastleFpArms(),
       ]);
     }
     this.setMap(mapId);

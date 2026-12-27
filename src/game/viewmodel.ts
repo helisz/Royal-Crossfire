@@ -8,10 +8,16 @@ import { stylizeObject } from './stylized';
 import { preloadHawkmoonModel } from './hawkmoonModel';
 import { onWeaponGlbModelsReady, preloadWeaponGlbModels, WEAPON_GLB_IDS } from './weaponGlbModels';
 import {
-  createExigentFirstPersonArms,
-  preloadExigentCharacter,
-  type ExigentFirstPersonArms,
-} from './exigentCharacter';
+  areFpArmsReady,
+  createFpArms,
+  fpArmVariantFor,
+  preloadDefaultFpArms,
+  preloadFpArms,
+  type FpArms,
+  type FpArmVariant,
+} from './fpArms';
+import { handQuaternion, type FingerCurl, type GripPresetName } from './fpArmRig';
+import { getWeaponGripSpec, type WeaponGripSpec } from './fpGrips';
 
 export interface ViewState {
   visible: boolean;
@@ -59,6 +65,7 @@ interface WeaponView {
   muzzleFlash: MuzzleFlashInstance;
   kick: number;
   kickYaw: number;
+  triggerPulse: number;
   pumpTimer: number;
   idleSeed: number;
   parts: GunParts;
@@ -317,19 +324,18 @@ const CASTLE_SMG_RELOAD_MOTION: ReloadMotion = {
   handOnMag: [-0.03, -0.085, -0.015],
 };
 
-/** Per-weapon arm/hand scale multiplier for the first-person Exigent arms. */
-const FP_ARM_SCALE_MULT: Partial<Record<WeaponId, number>> = {
-  pistol: 1.12,
-  smg: 1.08,
-  shotgun: 1.08,
-  sniper: 1.15,
-  lmg: 1.15,
-};
-
-/** Per-weapon wrist roll compensation for the retargeted first-person Exigent arms. */
-const FP_HAND_ROLLS: Partial<Record<WeaponId, { left?: number; right?: number }>> = {
-  shotgun: { left: Math.PI * 0.5 },
-};
+// First-person shoulders are fixed near the lower corners of the camera rather than
+// rotating with the weapon (so reload cants/rolls never swing the arms across screen).
+const FP_SHOULDER_R = new THREE.Vector3(0.30, -0.46, -0.18);
+const FP_SHOULDER_L = new THREE.Vector3(-0.18, -0.46, -0.20);
+const FP_SHELL_POUCH = new THREE.Vector3(-0.27, -0.21, -0.50);
+const FP_SHELL_PORT_ENTRY: [number, number, number] = [-0.015, -0.055, 0.0];
+const FP_SHELL_PORT_CHAMBER: [number, number, number] = [-0.005, 0.015, -0.05];
+const FP_THROW_FORWARD_R: [number, number, number] = [-0.14, -0.16, -0.98];
+const FP_THROW_BACK_R: [number, number, number] = [0.98, 0.14, 0.08];
+const FP_THROW_FORWARD_L: [number, number, number] = [0.22, -0.12, -0.97];
+const FP_THROW_BACK_L: [number, number, number] = [-0.94, -0.28, 0.12];
+const FP_IDENTITY_QUAT = new THREE.Quaternion();
 
 const KICK_STRENGTH: Record<WeaponType, number> = { pistol: 0.78, smg: 0.4, autoRifle: 0.62, sniper: 1.35, shotgun: 1.5, lmg: 0.85 };
 const VM_SCALE: Record<WeaponType, number> = { pistol: 0.414, smg: 0.68, autoRifle: 0.8021, sniper: 0.989, shotgun: 0.8556, lmg: 0.943 };
@@ -369,6 +375,14 @@ function hideProceduralArmMeshes(arm: THREE.Group | undefined): void {
   });
 }
 
+interface HandGripChoice {
+  grip: GripPresetName | FingerCurl;
+  useMix: boolean;
+  mixFrom: GripPresetName | FingerCurl;
+  mixTo: GripPresetName | FingerCurl;
+  mixT: number;
+}
+
 export class ViewModel {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(58, 1, 0.01, 10);
@@ -385,12 +399,50 @@ export class ViewModel {
   private viewHeight = 900;
   private readonly tmpOpticPos = new THREE.Vector3();
   private readonly tmpOpticScale = new THREE.Vector3();
-  private firstPersonArms: ExigentFirstPersonArms | null = null;
+  private firstPersonArms: FpArms | null = null;
+  private firstPersonArmsVariant: FpArmVariant | null = null;
   private assetsRebuiltHandler: (() => void) | null = null;
   private readonly fpLeftHand = new THREE.Vector3();
   private readonly fpLeftShoulder = new THREE.Vector3();
   private readonly fpRightHand = new THREE.Vector3();
   private readonly fpRightShoulder = new THREE.Vector3();
+  private readonly fpWeaponPos = new THREE.Vector3();
+  private readonly fpWeaponQuat = new THREE.Quaternion();
+  private readonly fpWeaponScale = new THREE.Vector3();
+  private readonly fpRightQuat = new THREE.Quaternion();
+  private readonly fpLeftQuat = new THREE.Quaternion();
+  private readonly fpPrimaryLeftQuat = new THREE.Quaternion();
+  private readonly fpReloadContact = new THREE.Vector3();
+  private readonly fpReloadQuat = new THREE.Quaternion();
+  private readonly fpMagQuat = new THREE.Quaternion();
+  private readonly fpRackQuat = new THREE.Quaternion();
+  private readonly fpTmpA = new THREE.Vector3();
+  private readonly fpTmpB = new THREE.Vector3();
+  private readonly fpTmpC = new THREE.Vector3();
+  private readonly fpTmpD = new THREE.Vector3();
+  private readonly fpTmpE = new THREE.Vector3();
+  private readonly fpTmpF = new THREE.Vector3();
+  private readonly fpGrenadeQuat = new THREE.Quaternion();
+  private readonly fpThrowQuatR = new THREE.Quaternion();
+  private readonly fpThrowQuatL = new THREE.Quaternion();
+  private readonly fpShellVisible = { value: false };
+  private readonly fpGripChoice: HandGripChoice = {
+    grip: 'foregrip',
+    useMix: false,
+    mixFrom: 'foregrip',
+    mixTo: 'mag',
+    mixT: 0,
+  };
+  private readonly fpLeftGripMix = {
+    from: 'foregrip' as GripPresetName | FingerCurl,
+    to: 'mag' as GripPresetName | FingerCurl,
+    t: 0,
+  };
+  private readonly fpRightGripMix = {
+    from: 'pistol' as GripPresetName | FingerCurl,
+    to: 'guard' as GripPresetName | FingerCurl,
+    t: 0,
+  };
   private readonly hemiLight: THREE.HemisphereLight;
   private readonly keyLight: THREE.DirectionalLight;
   private readonly rimLight: THREE.DirectionalLight;
@@ -454,8 +506,8 @@ export class ViewModel {
     preloadHawkmoonModel(() => {
       if (this.weapons.has('hawkmoon')) this.rebuildWeapon('hawkmoon');
     });
-    preloadExigentCharacter(() => {
-      this.syncFirstPersonArms();
+    preloadDefaultFpArms(() => {
+      this.syncFirstPersonArms(this.team);
     });
     preloadWeaponGlbModels();
     onWeaponGlbModelsReady(() => {
@@ -569,6 +621,9 @@ export class ViewModel {
       bolt: storeRest(parts.bolt),
       leftArm: parts.leftArm ? parts.leftArm.position.clone() : undefined,
     };
+    // The dedicated articulated FP arms replace the legacy procedural arm meshes.
+    hideProceduralArmMeshes(parts.leftArm);
+    hideProceduralArmMeshes(parts.rightArm);
 
     this.scene.add(group);
     const opticReticle = (group.userData.opticReticle as THREE.Object3D | undefined) ?? null;
@@ -579,6 +634,7 @@ export class ViewModel {
       muzzleFlash,
       kick: 0,
       kickYaw: 0,
+      triggerPulse: 0,
       pumpTimer: 0,
       idleSeed: Math.random() * 10,
       parts,
@@ -623,23 +679,27 @@ export class ViewModel {
     }
     const view = this.createWeaponView(id, this.team);
     this.weapons.set(id, view);
-    if (this.firstPersonArms) {
-      hideProceduralArmMeshes(view.parts.leftArm);
-      hideProceduralArmMeshes(view.parts.rightArm);
-    }
+    hideProceduralArmMeshes(view.parts.leftArm);
+    hideProceduralArmMeshes(view.parts.rightArm);
     this.assetsRebuiltHandler?.();
   }
 
-  /** Attach or refresh only the Exigent first-person arms without rebuilding all guns. */
+  /** Attach or refresh the dedicated articulated first-person arms for the current mode/team. */
   private syncFirstPersonArms(team: 'blue' | 'red' = this.team): void {
+    const variant = fpArmVariantFor(team, this.mapId === 'de-castle' ? 'castle' : 'exigent');
+    if (this.firstPersonArms && this.firstPersonArmsVariant === variant) return;
     if (this.firstPersonArms) {
       this.firstPersonArms.dispose();
       this.firstPersonArms = null;
     }
-    const variant = this.mapId === 'de-castle' ? 'castle' : 'exigent';
-    const firstPersonArms =
-      createExigentFirstPersonArms(team, variant) ??
-      (variant !== 'exigent' ? createExigentFirstPersonArms(team, 'exigent') : null);
+    this.firstPersonArmsVariant = variant;
+    if (!areFpArmsReady(variant)) {
+      void preloadFpArms(variant, () => {
+        if (this.firstPersonArmsVariant === variant) this.syncFirstPersonArms(this.team);
+      });
+      return;
+    }
+    const firstPersonArms = createFpArms(variant);
     if (!firstPersonArms) return;
     this.firstPersonArms = firstPersonArms;
     this.scene.add(firstPersonArms.root);
@@ -881,6 +941,7 @@ export class ViewModel {
     if (!w) return;
     w.kick = Math.min(1.35, w.kick + KICK_STRENGTH[weaponTypeOf(id)] * strength);
     w.kickYaw = (Math.random() - 0.5) * 0.5;
+    w.triggerPulse = 1;
     if (weaponTypeOf(id) === 'shotgun') {
       w.pumpTimer = 0.56;
     }
@@ -891,6 +952,7 @@ export class ViewModel {
     for (const w of this.weapons.values()) {
       w.kick = 0;
       w.kickYaw = 0;
+      w.triggerPulse = 0;
       w.pumpTimer = 0;
       w.muzzleFlash.update(10);
     }
@@ -1115,7 +1177,158 @@ export class ViewModel {
     return { slap, rack };
   }
 
-  private updateFirstPersonArms(state: ViewState, activeType: WeaponType): void {
+  /** Compute the support-hand target while reloading (tracks the existing mag/pump/bolt choreography). */
+  private computeReloadHandPose(
+    w: WeaponView,
+    spec: WeaponGripSpec,
+    type: WeaponType,
+    p: number,
+    shells: number,
+    primaryContact: THREE.Vector3,
+    primaryQuat: THREE.Quaternion,
+  ): void {
+    const parts = w.parts;
+    const rs = spec.reload;
+    const motion = w.castleSmg ? CASTLE_SMG_RELOAD_MOTION : RELOAD_MOTION[type];
+    const weaponQuat = this.fpWeaponQuat;
+    const magQuat = handQuaternion(weaponQuat, rs.magForward, rs.magBack, this.fpMagQuat);
+    const rackQuat = handQuaternion(weaponQuat, rs.rackForward, rs.rackBack, this.fpRackQuat);
+    const outContact = this.fpReloadContact;
+    const outQuat = this.fpReloadQuat;
+    const choice = this.fpGripChoice;
+    choice.grip = spec.left.grip;
+    choice.useMix = false;
+
+    // The legacy anchor translates along the exact mag/pump path; reuse it so the new hand
+    // stays glued to the animated magazine, shells and pump.
+    const handPos = parts.leftArm && (parts.leftArm.userData.handPos as THREE.Vector3 | undefined);
+    const restPos = w.rest.leftArm;
+    if (handPos && restPos && parts.leftArm) {
+      this.fpTmpA.copy(parts.leftArm.position).sub(restPos).add(handPos);
+    } else {
+      this.fpTmpA.set(spec.left.contact[0], spec.left.contact[1], spec.left.contact[2]);
+    }
+    const anchorWorld = this.fpTmpB.copy(this.fpTmpA).applyMatrix4(w.group.matrixWorld);
+
+    if (type === 'shotgun') {
+      const shellsStart = 0.14;
+      const shellsEnd = 0.78;
+      const count = Math.max(1, Math.round(shells));
+      const portEntry = this.fpTmpC
+        .set(FP_SHELL_PORT_ENTRY[0], FP_SHELL_PORT_ENTRY[1], FP_SHELL_PORT_ENTRY[2])
+        .applyMatrix4(w.group.matrixWorld);
+      const portChamber = this.fpTmpD
+        .set(FP_SHELL_PORT_CHAMBER[0], FP_SHELL_PORT_CHAMBER[1], FP_SHELL_PORT_CHAMBER[2])
+        .applyMatrix4(w.group.matrixWorld);
+      const rack =
+        smooth(p, motion.rack[0], motion.rack[1]) - smooth(p, motion.rack[1], motion.rack[2]);
+      const pumpWorld = this.fpTmpE
+        .set(spec.left.contact[0], spec.left.contact[1], spec.left.contact[2] + rack * motion.rackTravel)
+        .applyMatrix4(w.group.matrixWorld);
+      const pouchWorld = this.fpTmpF.copy(FP_SHELL_POUCH);
+      this.fpShellVisible.value = false;
+      if (p < shellsStart) {
+        const t = smooth(p, 0.02, shellsStart);
+        outContact.copy(primaryContact).lerp(pouchWorld, t);
+        outQuat.copy(primaryQuat).slerp(magQuat, t);
+        choice.useMix = true;
+        choice.mixFrom = spec.left.grip;
+        choice.mixTo = 'pinch';
+        choice.mixT = t;
+      } else if (p < shellsEnd) {
+        const raw = ((p - shellsStart) / (shellsEnd - shellsStart)) * count;
+        const local = raw - Math.floor(raw);
+        const isLast = Math.floor(raw) >= count - 1;
+        if (local < 0.45) {
+          const t = smooth(local, 0, 0.45);
+          outContact.copy(pouchWorld).lerp(portEntry, t);
+          this.fpShellVisible.value = true;
+        } else if (local < 0.78) {
+          const t = smooth(local, 0.45, 0.78);
+          outContact.copy(portEntry).lerp(portChamber, t);
+          this.fpShellVisible.value = true;
+        } else {
+          const t = smooth(local, 0.78, 1);
+          outContact.copy(portChamber).lerp(isLast ? pumpWorld : pouchWorld, t);
+        }
+        outQuat.copy(magQuat);
+        choice.grip = 'pinch';
+      } else {
+        const t = smooth(p, shellsEnd, 0.84);
+        outContact.copy(portChamber).lerp(pumpWorld, t);
+        outQuat.copy(magQuat).slerp(primaryQuat, t);
+        choice.useMix = true;
+        choice.mixFrom = 'pinch';
+        choice.mixTo = 'pump';
+        choice.mixT = t;
+      }
+      return;
+    }
+
+    const insertEnd = motion.insert[1];
+    const rackStart = motion.rack[0];
+    const rackEnd = motion.rack[2];
+
+    if (p <= insertEnd) {
+      outContact.copy(anchorWorld);
+      const tReach = smooth(p, 0.015, Math.max(0.08, motion.drop[0] + 0.05));
+      if (tReach <= 0.001) {
+        outQuat.copy(primaryQuat);
+        choice.grip = spec.left.grip;
+      } else {
+        outQuat.copy(primaryQuat).slerp(magQuat, tReach);
+        choice.useMix = true;
+        choice.mixFrom = spec.left.grip;
+        choice.mixTo = 'mag';
+        choice.mixT = tReach;
+      }
+      return;
+    }
+
+    const rackPointWorld = this.fpTmpC
+      .set(rs.rack[0], rs.rack[1], rs.rack[2])
+      .applyMatrix4(w.group.matrixWorld);
+
+    if (p <= rackStart) {
+      const spare = parts.magazineSpare;
+      if (spare) {
+        this.fpTmpD.set(rs.magGrab[0], rs.magGrab[1], rs.magGrab[2]);
+        spare.localToWorld(this.fpTmpD);
+      } else {
+        this.fpTmpD.copy(anchorWorld);
+      }
+      const t = smooth(p, insertEnd, rackStart);
+      outContact.copy(this.fpTmpD).lerp(rackPointWorld, t);
+      outQuat.copy(magQuat).slerp(rackQuat, t);
+      choice.useMix = true;
+      choice.mixFrom = 'mag';
+      choice.mixTo = rs.rackGrip;
+      choice.mixT = t;
+      return;
+    }
+
+    const rackOffset =
+      smooth(p, motion.rack[0], motion.rack[1]) - smooth(p, motion.rack[1], motion.rack[2]);
+    if (p <= rackEnd) {
+      const rz = motion.rackTravel * rackOffset;
+      outContact
+        .set(rs.rack[0], rs.rack[1], rs.rack[2] + rz)
+        .applyMatrix4(w.group.matrixWorld);
+      outQuat.copy(rackQuat);
+      choice.grip = rs.rackGrip;
+      return;
+    }
+
+    const t = smooth(p, rackEnd, 1);
+    outContact.copy(rackPointWorld).lerp(primaryContact, t);
+    outQuat.copy(rackQuat).slerp(primaryQuat, t);
+    choice.useMix = true;
+    choice.mixFrom = rs.rackGrip;
+    choice.mixTo = spec.left.grip;
+    choice.mixT = t;
+  }
+
+  private updateFirstPersonArms(state: ViewState, activeType: WeaponType, dt: number): void {
     const arms = this.firstPersonArms;
     if (!arms) return;
     const sniperScoped = state.scoped && activeType === 'sniper';
@@ -1131,30 +1344,148 @@ export class ViewModel {
       arms.setVisible(false);
       return;
     }
-    const rHandLocal = parts.rightArm.userData.handPos as THREE.Vector3 | undefined;
     const rBackLocal = parts.rightArm.userData.backPos as THREE.Vector3 | undefined;
-    const lHandLocal = parts.leftArm.userData.handPos as THREE.Vector3 | undefined;
     const lBackLocal = parts.leftArm.userData.backPos as THREE.Vector3 | undefined;
-    if (!rHandLocal || !rBackLocal || !lHandLocal || !lBackLocal) {
+    if (!rBackLocal || !lBackLocal) {
       arms.setVisible(false);
       return;
     }
+    const spec = getWeaponGripSpec(state.weaponId, activeView.castleSmg, activeType);
     activeView.group.updateMatrixWorld(true);
-    this.fpRightHand.copy(rHandLocal).applyMatrix4(parts.rightArm.matrixWorld);
-    this.fpRightShoulder.copy(rBackLocal).applyMatrix4(parts.rightArm.matrixWorld);
-    this.fpLeftHand.copy(lHandLocal).applyMatrix4(parts.leftArm.matrixWorld);
-    this.fpLeftShoulder.copy(lBackLocal).applyMatrix4(parts.leftArm.matrixWorld);
+    activeView.group.matrixWorld.decompose(this.fpWeaponPos, this.fpWeaponQuat, this.fpWeaponScale);
+    const currentScale = activeView.group.scale.x;
+    const baseScale = Math.max(0.01, activeView.baseScale);
+    const scaleFactor = THREE.MathUtils.clamp(Math.sqrt(currentScale / baseScale), 0.85, 1.35);
+    const handScale = (spec.handScale ?? 1) * scaleFactor;
+
+    this.fpRightHand.set(spec.right.contact[0], spec.right.contact[1], spec.right.contact[2]);
+    activeView.group.localToWorld(this.fpRightHand);
+    handQuaternion(this.fpWeaponQuat, spec.right.forward, spec.right.back, this.fpRightQuat);
+    this.fpLeftHand.set(spec.left.contact[0], spec.left.contact[1], spec.left.contact[2]);
+    activeView.group.localToWorld(this.fpLeftHand);
+    handQuaternion(this.fpWeaponQuat, spec.left.forward, spec.left.back, this.fpLeftQuat);
+    this.fpPrimaryLeftQuat.copy(this.fpLeftQuat);
+
+    let leftGrip: GripPresetName | FingerCurl = spec.left.grip;
+    let leftMixActive = false;
+    let rightGrip: GripPresetName | FingerCurl = spec.right.grip;
+    let rightMixActive = false;
+    let rightTrigger = activeView.triggerPulse;
+
+    if (state.reloading) {
+      this.computeReloadHandPose(
+        activeView,
+        spec,
+        activeType,
+        clamp01(state.reloadProgress),
+        state.reloadShells ?? 1,
+        this.fpLeftHand,
+        this.fpPrimaryLeftQuat,
+      );
+      this.fpLeftHand.copy(this.fpReloadContact);
+      this.fpLeftQuat.copy(this.fpReloadQuat);
+      if (activeType === 'shotgun' && parts.loadingShell) {
+        const shell = parts.loadingShell;
+        // Keep the animated 12-gauge shell between the fingers / at the loading port.
+        this.fpTmpA.copy(this.fpLeftHand);
+        activeView.group.worldToLocal(this.fpTmpA);
+        shell.position.set(this.fpTmpA.x + 0.006, this.fpTmpA.y + 0.012, this.fpTmpA.z - 0.018);
+        shell.rotation.set(0, 0, 0);
+        shell.visible = this.fpShellVisible.value;
+      }
+      const choice = this.fpGripChoice;
+      if (choice.useMix) {
+        leftMixActive = true;
+        this.fpLeftGripMix.from = choice.mixFrom;
+        this.fpLeftGripMix.to = choice.mixTo;
+        this.fpLeftGripMix.t = choice.mixT;
+      } else {
+        leftGrip = choice.grip;
+      }
+      // Relax the right trigger finger while the support hand handles the reload.
+      rightMixActive = true;
+      this.fpRightGripMix.from = spec.right.grip;
+      this.fpRightGripMix.to = 'guard';
+      this.fpRightGripMix.t = 1;
+      rightTrigger = 0;
+    } else if (activeType === 'shotgun' && activeView.pumpTimer > 0) {
+      // Per-shot pump action: the support hand stays on the fore-end and racks it.
+      const handPos = parts.leftArm.userData.handPos as THREE.Vector3 | undefined;
+      if (handPos && activeView.rest.leftArm) {
+        this.fpLeftHand
+          .copy(parts.leftArm.position)
+          .sub(activeView.rest.leftArm)
+          .add(handPos);
+        activeView.group.localToWorld(this.fpLeftHand);
+      }
+      leftGrip = 'pump';
+    }
+
+    // Throwable handling: while the grenade/flashbang is in view, the right hand holds it
+    // and the left hand pinches the pull-ring, blending back to the weapon as it leaves.
+    if (this.throwAnim) {
+      const tp = this.throwAnim.t / this.throwAnim.duration;
+      if (tp < 0.56) {
+        const entry = this.throwProps[this.throwAnim.kind];
+        const group = entry.model.group;
+        group.updateMatrixWorld(true);
+        const tIn = smooth(tp, 0, 0.08);
+        const wR = tIn * (1 - smooth(tp, 0.42, 0.54));
+        const wL = tIn * (1 - smooth(tp, 0.24, 0.54));
+        if (wR > 0.001) {
+          this.fpTmpA.set(0.036, 0.0, 0.012);
+          group.localToWorld(this.fpTmpA);
+          group.getWorldQuaternion(this.fpGrenadeQuat);
+          handQuaternion(this.fpGrenadeQuat, FP_THROW_FORWARD_R, FP_THROW_BACK_R, this.fpThrowQuatR);
+          this.fpRightHand.lerp(this.fpTmpA, wR);
+          this.fpRightQuat.slerp(this.fpThrowQuatR, wR);
+          rightMixActive = true;
+          this.fpRightGripMix.from = spec.right.grip;
+          this.fpRightGripMix.to = 'throwGrip';
+          this.fpRightGripMix.t = wR;
+          rightTrigger = 0;
+        }
+        if (wL > 0.001) {
+          entry.model.pin.getWorldPosition(this.fpTmpA);
+          this.fpTmpA.x -= 0.008;
+          this.fpTmpA.y += 0.004;
+          handQuaternion(FP_IDENTITY_QUAT, FP_THROW_FORWARD_L, FP_THROW_BACK_L, this.fpThrowQuatL);
+          this.fpLeftHand.lerp(this.fpTmpA, wL);
+          this.fpLeftQuat.slerp(this.fpThrowQuatL, wL);
+          leftMixActive = true;
+          this.fpLeftGripMix.from = spec.left.grip;
+          this.fpLeftGripMix.to = 'pinch';
+          this.fpLeftGripMix.t = wL;
+        }
+      }
+    }
+
+    this.fpRightShoulder.copy(FP_SHOULDER_R);
+    this.fpLeftShoulder.copy(FP_SHOULDER_L);
+
     arms.setVisible(true);
-    const rolls = FP_HAND_ROLLS[state.weaponId];
-    arms.applyPose({
-      leftHand: this.fpLeftHand,
-      leftShoulder: this.fpLeftShoulder,
-      rightHand: this.fpRightHand,
-      rightShoulder: this.fpRightShoulder,
-      leftHandRoll: rolls?.left ?? 0,
-      rightHandRoll: rolls?.right ?? 0,
-      armScaleMult: FP_ARM_SCALE_MULT[state.weaponId] ?? 1,
-    });
+    arms.applyPose(
+      {
+        right: {
+          contact: this.fpRightHand,
+          quaternion: this.fpRightQuat,
+          scale: (spec.right.scale ?? 1) * handScale,
+          grip: rightGrip,
+          gripMix: rightMixActive ? this.fpRightGripMix : undefined,
+          trigger: rightTrigger,
+        },
+        left: {
+          contact: this.fpLeftHand,
+          quaternion: this.fpLeftQuat,
+          scale: (spec.left.scale ?? 1) * handScale,
+          grip: leftGrip,
+          gripMix: leftMixActive ? this.fpLeftGripMix : undefined,
+        },
+        rightShoulder: this.fpRightShoulder,
+        leftShoulder: this.fpLeftShoulder,
+      },
+      dt,
+    );
   }
 
   update(dt: number, state: ViewState): void {
@@ -1185,6 +1516,7 @@ export class ViewModel {
 
       w.kick *= Math.exp(-WEAPONS[id].recoilRecovery * 1.25 * dt);
       w.kickYaw *= Math.exp(-14 * dt);
+      w.triggerPulse = Math.max(0, w.triggerPulse - dt * 7.5);
 
       if (!isActive) {
         w.group.position.copy(w.basePos);
@@ -1329,8 +1661,6 @@ export class ViewModel {
       w.group.rotation.set(rx, ry, rz);
       this.fitOpticReticle(w);
     }
-    this.updateFirstPersonArms(state, activeType);
-
     // ---- First-person throwable pull-pin + whip-throw animation ----
     this.throwProps.grenade.model.group.visible = false;
     this.throwProps.flashbang.model.group.visible = false;
@@ -1392,8 +1722,11 @@ export class ViewModel {
           );
           entry.model.lever.rotation.z = entry.leverRest.z + t * 1.1;
         }
+        // Keep the throwable a little further from the lens so the holding hand does not fill the screen.
+        g.position.z -= 0.14 * (1 - smooth(p, 0.36, 0.54));
       }
     }
+    this.updateFirstPersonArms(state, activeType, dt);
   }
 
   dispose(): void {
