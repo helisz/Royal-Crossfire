@@ -45,8 +45,8 @@ export function ScoreboardTable({ rows, compact = false }: ScoreboardTableProps)
                     {row.weaponId && <WeaponIcon weapon={row.weaponId} size={34} />}
                     <span>{row.weaponId ? WEAPONS[row.weaponId].shortName : '—'}</span>
                   </span>
-                  <span className="score-k">{row.kills}</span>
-                  <span className="score-d">{row.deaths}</span>
+                  <span className="score-k typo-hud-number">{row.kills}</span>
+                  <span className="score-d typo-hud-number">{row.deaths}</span>
                 </span>
               </div>
             ))}

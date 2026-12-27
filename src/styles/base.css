@@ -37,8 +37,18 @@
   --line: rgba(163, 215, 255, 0.17);
   --line-strong: rgba(178, 229, 255, 0.34);
 
-  --display: 'Lilita One', 'Arial Black', Impact, sans-serif;
-  --body: 'Nunito', 'Avenir Next', 'Segoe UI', sans-serif;
+  /* Font system tokens — Ligne Claire medieval steampunk UI (Google Fonts OFL, local bundles) */
+  --font-display: 'Cinzel', 'Noto Serif SC', 'Noto Serif TC', Georgia, serif;
+  --font-body: 'EB Garamond', 'Noto Serif SC', 'Noto Serif TC', Georgia, serif;
+  --font-hud: 'Barlow Condensed', 'Noto Sans SC', 'Noto Sans TC', system-ui, sans-serif;
+  --font-sfx: 'Bangers', 'Noto Sans SC', Impact, sans-serif;
+  --ink-line: #2B241E;
+  --parchment-bg: #EFE5CE;
+  --brass-main: #B89455;
+  --team-red: #A63A32;
+  /* Legacy aliases kept so existing components inherit the same tokens. */
+  --display: var(--font-display);
+  --body: var(--font-body);
 
   --radius-xl: 30px;
   --radius-lg: 24px;
@@ -75,9 +85,10 @@ body {
     radial-gradient(circle at 70% 20%, #143b66 0, transparent 48%),
     linear-gradient(160deg, #061a33, #030d1c 70%);
   color: var(--text);
-  font-family: var(--body);
+  font-family: var(--font-body);
   font-size: 15px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -884,4 +895,63 @@ kbd {
 
 .aim-assist-hint {
   margin-top: -2px;
+}
+
+
+/* =========================================================
+   FONT SYSTEM — Ligne Claire Medieval Steampunk UI
+   Typography hierarchy utilities (Google Fonts OFL, local woff2 bundles).
+   ========================================================= */
+
+.typo-title-hero {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-line);
+  text-shadow: 1.5px 1.5px 0 var(--brass-main);
+}
+
+.typo-subtitle {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(0.875rem, 1.8vw, 1.125rem);
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  color: var(--ink-line);
+}
+
+.typo-hud-number {
+  font-family: var(--font-hud);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--ink-line);
+}
+
+.typo-hud-label {
+  font-family: var(--font-hud);
+  font-weight: 700;
+  font-size: clamp(0.75rem, 1.5vw, 0.95rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--ink-line);
+  user-select: none;
+}
+
+.typo-comic-sfx {
+  font-family: var(--font-sfx);
+  font-weight: 400;
+  font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--parchment-bg);
+  -webkit-text-stroke: 2px var(--ink-line);
+  paint-order: stroke fill;
+  text-shadow: 2.5px 2.5px 0 var(--ink-line);
+  transform: rotate(-4deg);
 }

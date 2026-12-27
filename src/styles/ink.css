@@ -6,7 +6,7 @@
    ========================================================================== */
 
 :root {
-  --ink-outline: #2b241e;
+  --ink-outline: var(--ink-line, #2b241e);
   --ink-soft: #4d3f30;
   --parchment: #efe5ce;
   --parchment-light: #f7efdd;
@@ -19,8 +19,8 @@
   --herald-blue-deep: #2e4a80;
   --herald-red: #a23a32;
   --herald-red-deep: #7d2a25;
-  --ink-serif: 'Cinzel', Georgia, 'Times New Roman', serif;
-  --ink-ui: 'Barlow Condensed', 'Nunito', 'Arial Narrow', sans-serif;
+  --ink-serif: var(--font-display);
+  --ink-ui: var(--font-hud);
 }
 
 /* --- Top score plaque ---------------------------------------------------- */

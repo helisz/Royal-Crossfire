@@ -52,7 +52,7 @@
 
 .wave-transition__title {
   color: #f6f2e8;
-  font-family: var(--display, 'Lilita One', sans-serif);
+  font-family: var(--font-display);
   font-size: clamp(34px, 7vw, 74px);
   font-weight: 400;
   letter-spacing: 0.03em;

@@ -148,6 +148,24 @@ TDM class loadouts are listed above; the TDM shotgun fires eight pellets per tri
 
 The five first-person/bot weapon models are `pistol_castle.glb`, `smg_castle.glb`, `sniper_castle.glb`, `shotgun_castle.glb` and `lmg_castle.glb`, loaded by `src/game/weaponGlbModels.ts` and built by `src/game/weaponModels.ts`. Reload parts: `pistol_slide`/`pistol_magazine`, `smg_magazine`, `sniper_magazine`/`sniper_bolt`, `shotgun_pump`/`shotgun_shell`, `lmg_magazine`/`lmg_bolt`.
 
+## Font system (local Google Fonts, OFL)
+
+Royal Crossfire uses one typography hierarchy sourced from Google Fonts and bundled locally — no runtime Google Fonts requests and no reliance on system fonts in the Capacitor shell:
+
+| Role | Family | Weights | Used for |
+|---|---|---|---|
+| Hero title / inscriptions | **Cinzel** | 700, 900 | Game logo, result banners, map/class names, major screen titles |
+| Subtitles / body / modal titles | **EB Garamond** | 600, 700 (+ 600 italic) | Tagline, mode and map descriptions, modal titles, rules, weapon blurbs |
+| HUD numbers / labels / buttons | **Barlow Condensed** | 600, 700, 800 | Scores, timer, ammo, FPS, weapon labels, touch buttons, settings controls |
+| Comic SFX | **Bangers** | 400 | Kill callouts only (`HEADSHOT`, `DOUBLE KILL`, etc.) |
+| CJK fallback | **Noto Serif SC / TC**, **Noto Sans SC / TC** | 500, 700 | Local UI-vocabulary subsets in `src/assets/fonts/` (about 0.8 MB total) |
+
+- Tokens live in `src/styles/base.css`: `--font-display`, `--font-body`, `--font-hud`, `--font-sfx`; legacy `--display` / `--body` / `--ink-serif` / `--ink-ui` alias the same tokens.
+- Utility classes `.typo-title-hero`, `.typo-subtitle`, `.typo-hud-number`, `.typo-hud-label`, `.typo-comic-sfx` implement the hierarchy; `src/styles/font-system.css` (loaded last) enforces it across HUD, menus, overlays and touch controls.
+- All dynamic numbers (score, timer, ammo, FPS, counting stats) use `font-variant-numeric: tabular-nums`; Cinzel is never used for countdown, FPS or touch keys. Bangers is restricted to comic SFX and always uses `-webkit-text-stroke` with `paint-order: stroke fill`.
+- Latin fonts are imported from `@fontsource/*` in `src/main.tsx`; Chinese fallback subsets are `@font-face` rules in `src/styles/fonts.css`. If new Chinese UI strings are added, re-subset the Noto UI vocabulary file with `fonttools`.
+- The Capacitor offline/error page bundles its own local Cinzel / EB Garamond / Barlow Condensed files and licenses in `capacitor/www/fonts/`.
+
 ## Illustrated parchment & ink style
 
 The whole game now shares one Ligne Claire / vintage picture-book direction across all five maps, both heroes and zombies, weapons, HUD, menus and overlays:

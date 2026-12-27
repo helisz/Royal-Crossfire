@@ -481,7 +481,7 @@ export function Hud({
   return (
     <div className={`hud-root${sniperScoped ? ' is-scoped' : ''}${ads ? ' is-ads' : ''}${zombieRun ? ' is-zombie' : ''}`}>
       {snapshot.phase === 'playing' && (
-        <div className="fps-counter" aria-label="Frames per second">
+        <div className="fps-counter typo-hud-number" aria-label="Frames per second">
           {fps ?? '--'} FPS
         </div>
       )}
@@ -568,7 +568,7 @@ export function Hud({
       )}
 
       {showFps && snapshot.fps > 0 && (
-        <div className="hud-fps-badge" aria-label={`Framerate ${snapshot.fps} FPS`}>
+        <div className="hud-fps-badge typo-hud-number" aria-label={`Framerate ${snapshot.fps} FPS`}>
           {snapshot.fps} FPS
         </div>
       )}
@@ -579,11 +579,11 @@ export function Hud({
             className="zombie-wave-pill"
             aria-label={'Wave ' + zombie.wave + ', ' + zombie.remaining + ' left, ' + zombie.kills + ' kills, ' + zombie.points + ' points'}
           >
-            <strong className="zombie-wave-number">{'W' + zombie.wave}</strong>
+            <strong className="zombie-wave-number typo-hud-number">{'W' + zombie.wave}</strong>
             <div className="zombie-wave-right">
-              <span title="Remaining"><SkullIcon size={14} /><b>{zombie.remaining}</b></span>
-              <span title="Kills"><TargetIcon size={14} /><b>{zombie.kills}</b></span>
-              <span title="Points"><CoinIcon size={14} /><b>{zombie.points}</b></span>
+              <span title="Remaining"><SkullIcon size={14} /><b className="typo-hud-number">{zombie.remaining}</b></span>
+              <span title="Kills"><TargetIcon size={14} /><b className="typo-hud-number">{zombie.kills}</b></span>
+              <span title="Points"><CoinIcon size={14} /><b className="typo-hud-number">{zombie.points}</b></span>
             </div>
           </div>
           {zombie.boss && (
@@ -602,16 +602,16 @@ export function Hud({
           <div className="scoreboard-pill" aria-label="Match score">
             <div className="score-side score-side--blue">
               <span className="score-team">BLUE</span>
-              <span className="score-value">{blueScore}</span>
+              <span className="score-value typo-hud-number">{blueScore}</span>
             </div>
             <div className="score-middle">
-              <span className={`match-timer${timeLeft <= 30 && snapshot.phase === 'playing' ? ' is-low' : ''}`}>
+              <span className={`match-timer typo-hud-number${timeLeft <= 30 && snapshot.phase === 'playing' ? ' is-low' : ''}`}>
                 {formatTime(timeLeft)}
               </span>
-              <span className="match-rule">FIRST TO {scoreLimit}</span>
+              <span className="match-rule typo-subtitle">FIRST TO {scoreLimit}</span>
             </div>
             <div className="score-side score-side--red">
-              <span className="score-value">{redScore}</span>
+              <span className="score-value typo-hud-number">{redScore}</span>
               <span className="score-team">RED</span>
             </div>
           </div>
@@ -698,7 +698,7 @@ export function Hud({
           aria-hidden="true"
         >
           <KillSkullBadge headshot={killPopup.headshot} streak={killPopup.streak} />
-          <span className="kill-popup-label">{killPopup.text}</span>
+          <span className="kill-popup-label typo-comic-sfx">{killPopup.text}</span>
         </div>
       )}
 
@@ -759,11 +759,11 @@ export function Hud({
 
       <div className="hud-weapon">
         <div className="weapon-readout">
-          <span className="hud-label">{def.shortName}</span>
+          <span className="hud-label typo-hud-label">{def.shortName}</span>
           <div className="ammo-line">
-            <span className={`ammo-mag${player.ammo === 0 ? ' is-empty' : ''}`}>{player.ammo}</span>
-            <span className="ammo-slash">/</span>
-            <span className={`ammo-reserve${player.reserveAmmo === 0 ? ' is-empty' : ''}`}>
+            <span className={`ammo-mag typo-hud-number${player.ammo === 0 ? ' is-empty' : ''}`}>{player.ammo}</span>
+            <span className="ammo-slash typo-hud-number">/</span>
+            <span className={`ammo-reserve typo-hud-number${player.reserveAmmo === 0 ? ' is-empty' : ''}`}>
               {player.reserveAmmo}
             </span>
           </div>
@@ -853,11 +853,11 @@ export function Hud({
             ' in reserve'
           }
         >
-          <span className="hud-mobile-weapon">{def.shortName}</span>
+          <span className="hud-mobile-weapon typo-hud-label">{def.shortName}</span>
           <span className="hud-mobile-ammo-line">
-            <span className={'hud-mobile-mag' + (player.ammo === 0 ? ' is-empty' : '')}>{player.ammo}</span>
-            <span className="hud-mobile-slash">/</span>
-            <span className={'hud-mobile-reserve' + (player.reserveAmmo === 0 ? ' is-empty' : '')}>
+            <span className={'hud-mobile-mag typo-hud-number' + (player.ammo === 0 ? ' is-empty' : '')}>{player.ammo}</span>
+            <span className="hud-mobile-slash typo-hud-number">/</span>
+            <span className={'hud-mobile-reserve typo-hud-number' + (player.reserveAmmo === 0 ? ' is-empty' : '')}>
               {player.reserveAmmo}
             </span>
           </span>
@@ -883,7 +883,7 @@ export function Hud({
               </div>
               <div className="respawn-row">
                 <span>RESPAWN</span>
-                <strong>{Math.max(0, player.respawnIn).toFixed(1)}s</strong>
+                <strong className="typo-hud-number">{Math.max(0, player.respawnIn).toFixed(1)}s</strong>
               </div>
               <div className="respawn-bar">
                 <span style={{ width: respawnProgress * 100 + '%' }} />

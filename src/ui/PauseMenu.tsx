@@ -46,7 +46,7 @@ export function PauseMenu({
           <div className="ui-pause-stats">
             {zombie ? (
               <>
-                <span className="ui-stat-pill">W{zombie.wave}</span>
+                <span className="ui-stat-pill typo-hud-number">W{zombie.wave}</span>
                 <span className="ui-stat-pill">
                   <SkullIcon size={14} />
                   {zombie.remaining}
@@ -58,9 +58,9 @@ export function PauseMenu({
               </>
             ) : (
               <>
-                <span className="ui-score-blue">{snapshot.blueScore}</span>
+                <span className="ui-score-blue typo-hud-number">{snapshot.blueScore}</span>
                 <span className="ui-score-dash">—</span>
-                <span className="ui-score-red">{snapshot.redScore}</span>
+                <span className="ui-score-red typo-hud-number">{snapshot.redScore}</span>
               </>
             )}
           </div>

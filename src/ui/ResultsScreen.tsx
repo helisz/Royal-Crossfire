@@ -31,37 +31,37 @@ export function ResultsScreen({ result, onPlayAgain, onMenu, onChangeMap }: Resu
       <div className="ui-panel ui-results">
         <div className="ui-result-top">
           <div className="ui-result-head">
-            <h2 className="ui-result-title">{copy.title}</h2>
-            <p className="ui-result-line">{copy.line}</p>
+            <h2 className="ui-result-title typo-title-hero">{copy.title}</h2>
+            <p className="ui-result-line typo-subtitle">{copy.line}</p>
           </div>
           <div className="ui-result-score" aria-label={'Blue ' + result.blueScore + ', Red ' + result.redScore}>
             <span className="ui-score-label">BLUE</span>
-            <span className="ui-score-blue">{result.blueScore}</span>
+            <span className="ui-score-blue typo-hud-number">{result.blueScore}</span>
             <span className="ui-score-dash">—</span>
-            <span className="ui-score-red">{result.redScore}</span>
+            <span className="ui-score-red typo-hud-number">{result.redScore}</span>
             <span className="ui-score-label">RED</span>
           </div>
         </div>
 
         <div className="ui-result-stats">
           <span className="ui-stat">
-            <b>{p.kills}</b>
+            <b className="typo-hud-number">{p.kills}</b>
             <span>Kills</span>
           </span>
           <span className="ui-stat">
-            <b>{p.deaths}</b>
+            <b className="typo-hud-number">{p.deaths}</b>
             <span>Deaths</span>
           </span>
           <span className="ui-stat">
-            <b>{p.kd.toFixed(2)}</b>
+            <b className="typo-hud-number">{p.kd.toFixed(2)}</b>
             <span>K/D</span>
           </span>
           <span className="ui-stat">
-            <b>{p.accuracy}%</b>
+            <b className="typo-hud-number">{p.accuracy}%</b>
             <span>Acc</span>
           </span>
           <span className="ui-stat">
-            <b>{formatTime(result.durationSeconds)}</b>
+            <b className="typo-hud-number">{formatTime(result.durationSeconds)}</b>
             <span>Time</span>
           </span>
         </div>

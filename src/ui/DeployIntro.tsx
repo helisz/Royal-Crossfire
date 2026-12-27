@@ -23,7 +23,7 @@ export function DeployIntro({ snapshot }: { snapshot: GameSnapshot }) {
           <span className="deploy-intro-sep">·</span>
           <span>{map.name}</span>
         </div>
-        <strong className="deploy-intro-count" aria-hidden="true">
+        <strong className="deploy-intro-count typo-hud-number" aria-hidden="true">
           {count}
         </strong>
       </div>

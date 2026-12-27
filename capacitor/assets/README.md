@@ -16,7 +16,7 @@ The Royal Crossfire identity is an illustrated parchment-and-ink crest: a royal 
 | Cobalt heraldry | `#3F5F9E` |
 | Crimson heraldry | `#A23A32` |
 
-Fonts used for headings and numerals: **Cinzel** (OFL 1.1) and **Barlow Condensed** (OFL 1.1), both bundled through `@fontsource`.
+Fonts: **Cinzel** (display, 700/900), **EB Garamond** (body/subtitles, 600/700), **Barlow Condensed** (HUD/buttons, 600/700/800) and **Bangers** (comic SFX, 400), all bundled locally through `@fontsource`; CJK fallback uses subsetted **Noto Serif/Sans SC/TC** UI vocabulary files in `src/assets/fonts/`.
 
 ## Web assets
 

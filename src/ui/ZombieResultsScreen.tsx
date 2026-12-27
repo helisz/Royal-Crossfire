@@ -17,30 +17,30 @@ export function ZombieResultsScreen({ result, onPlayAgain, onMenu }: ZombieResul
     >
       <div className="ui-panel ui-results">
         <div className="ui-result-head">
-          <h2 className="ui-result-title">RUN OVER</h2>
-          <p className="ui-result-line">The house keeps its dead.</p>
+          <h2 className="ui-result-title typo-title-hero">RUN OVER</h2>
+          <p className="ui-result-line typo-subtitle">The house keeps its dead.</p>
         </div>
         <div className="ui-hero-stats">
           <span className="ui-hero">
             <span>Wave</span>
-            <strong>{result.wave}</strong>
+            <strong className="typo-hud-number">{result.wave}</strong>
           </span>
           <span className="ui-hero">
             <span>Points</span>
-            <strong>{result.points}</strong>
+            <strong className="typo-hud-number">{result.points}</strong>
           </span>
         </div>
         <div className="ui-result-stats">
           <span className="ui-stat">
-            <b>{result.kills}</b>
+            <b className="typo-hud-number">{result.kills}</b>
             <span>Kills</span>
           </span>
           <span className="ui-stat">
-            <b>{result.headshots}</b>
+            <b className="typo-hud-number">{result.headshots}</b>
             <span>Headshots</span>
           </span>
           <span className="ui-stat">
-            <b>{formatTime(result.durationSeconds)}</b>
+            <b className="typo-hud-number">{formatTime(result.durationSeconds)}</b>
             <span>Time</span>
           </span>
         </div>

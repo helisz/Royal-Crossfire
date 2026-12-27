@@ -1,0 +1,659 @@
+/* ==========================================================================
+   FONT SYSTEM ENFORCEMENT — Royal Crossfire
+   Ligne Claire medieval steampunk hierarchy:
+   - Cinzel (700/900): hero titles, result banners, map/class names
+   - EB Garamond (600/700): subtitles, modal titles, rules/descriptions
+   - Barlow Condensed (600/700/800): HUD numbers, labels, buttons, touch keys
+   - Bangers (400): comic SFX callouts only (kill popup)
+   Loaded last so no legacy theme rule can pull in an old face.
+   ========================================================================== */
+
+.ui-layer {
+  font-family: var(--font-body);
+}
+
+.ui-layer .hud-root {
+  font-family: var(--font-hud);
+}
+
+/* --- 1. Display / inscriptions: Cinzel 700–900 --------------------------- */
+
+.ui-layer .ui-logo,
+.ui-layer .boot-wordmark,
+.ui-layer .ui-page-title,
+.ui-layer .ui-panel-title,
+.ui-layer .ui-result-title,
+.ui-layer .ui-mode-title,
+.ui-layer .wave-transition__title,
+.ui-layer .hud-root .death-overlay .death-title,
+.ui-layer .class-select-class-name {
+  font-family: var(--font-display) !important;
+  font-weight: 900 !important;
+}
+
+.ui-layer .ui-map-title,
+.ui-layer .ui-shop-wave,
+.ui-layer .ui-pause-class-name {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+}
+
+.ui-layer .hud-root .hud-banner-text,
+.ui-layer .hud-root .hud-banner--danger .hud-banner-text,
+.ui-layer .hud-root .hud-banner--warn .hud-banner-text,
+.ui-layer .hud-root .hud-banner--win .hud-banner-text,
+.ui-layer .hud-root .hud-banner--lose .hud-banner-text {
+  font-family: var(--font-display) !important;
+  font-weight: 900 !important;
+}
+
+/* --- 2. Body / subtitle / modal titles / rules: EB Garamond 600–700 ------ */
+
+.ui-layer .ui-tagline,
+.ui-layer .ui-mode-sub,
+.ui-layer .ui-map-line,
+.ui-layer .ui-result-line,
+.ui-layer .ui-modal-head h2,
+.ui-layer .ui-shop-label,
+.ui-layer .cs-weapon-name,
+.ui-layer .cs-card-name,
+.ui-layer .cs-weapon-blurb,
+.ui-layer .cs-card-blurb,
+.ui-layer .class-select-class-tagline,
+.ui-layer .class-select-class-blurb,
+.ui-layer .ui-mvp strong,
+.ui-layer .scoreboard-name,
+.ui-layer .howto,
+.ui-layer .control-line,
+.ui-layer .settings-note,
+.ui-layer .aim-assist-hint,
+.ui-layer .fatal-screen p,
+.ui-layer .hud-root .death-overlay .death-cause,
+.ui-layer .hud-root .hud-banner-sub,
+.ui-layer .wave-transition__sub,
+.ui-layer .ui-shop-label {
+  font-family: var(--font-body) !important;
+}
+
+.ui-layer .ui-mode-sub,
+.ui-layer .ui-map-line,
+.ui-layer .ui-result-line,
+.ui-layer .ui-modal-head h2,
+.ui-layer .ui-shop-label,
+.ui-layer .cs-weapon-name,
+.ui-layer .cs-card-name,
+.ui-layer .ui-mvp strong,
+.ui-layer .hud-root .hud-banner-sub {
+  font-weight: 700 !important;
+}
+
+.ui-layer .ui-tagline {
+  font-weight: 600 !important;
+}
+
+.ui-layer .cs-weapon-blurb,
+.ui-layer .cs-card-blurb,
+.ui-layer .class-select-class-tagline,
+.ui-layer .class-select-class-blurb,
+.ui-layer .scoreboard-name,
+.ui-layer .howto,
+.ui-layer .control-line,
+.ui-layer .settings-note,
+.ui-layer .aim-assist-hint,
+.ui-layer .fatal-screen p,
+.ui-layer .hud-root .death-overlay .death-cause,
+.ui-layer .wave-transition__sub {
+  font-weight: 600 !important;
+}
+
+.ui-layer .ui-tagline {
+  font-style: italic;
+  font-size: clamp(13px, 1.8vw, 17px) !important;
+  letter-spacing: 0.06em !important;
+  text-transform: none !important;
+}
+
+.ui-layer .ui-mode-sub {
+  font-size: 13px !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1.25 !important;
+  text-transform: none !important;
+}
+
+.ui-layer .ui-map-line {
+  font-size: 13px !important;
+  line-height: 1.28 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.ui-layer .ui-modal-head h2 {
+  font-size: clamp(22px, 3vw, 32px) !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+}
+
+.ui-layer .ui-shop-label {
+  font-size: 18px !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+}
+
+.ui-layer .hud-root .hud-top .match-rule {
+  font-family: var(--font-body) !important;
+  font-weight: 700 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.05em !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- 3. HUD numbers + labels + buttons: Barlow Condensed 600–800 --------- */
+
+.ui-layer .hud-root .hud-top .score-value,
+.ui-layer .hud-root .hud-top .match-timer,
+.ui-layer .hud-root .hud-weapon .ammo-mag,
+.ui-layer .hud-root .hud-weapon .ammo-slash,
+.ui-layer .hud-root .hud-weapon .ammo-reserve,
+.ui-layer .hud-root .slot-mag,
+.ui-layer .hud-root .hud-mobile-mag,
+.ui-layer .hud-root .hud-mobile-slash,
+.ui-layer .hud-root .hud-mobile-reserve,
+.ui-layer .hud-root .zombie-wave-number,
+.ui-layer .hud-root .zombie-wave-right b,
+.ui-layer .hud-root .hud-fps-badge,
+.ui-layer .hud-root .fps-counter,
+.ui-layer .hud-root .respawn-row strong,
+.ui-layer .hud-root .scoreboard-score,
+.ui-layer .hud-root .scoreboard-score .score-blue,
+.ui-layer .hud-root .scoreboard-score .score-red,
+.ui-layer .hud-root .score-k,
+.ui-layer .hud-root .score-d,
+.ui-layer .hud-root .death-overlay .death-cause,
+.ui-layer .deploy-intro-count,
+.ui-layer .countdown-digit,
+.ui-layer .respawn-row strong,
+.ui-layer .respawn-title,
+.ui-layer .ui-result-score .ui-score-blue,
+.ui-layer .ui-result-score .ui-score-red,
+.ui-layer .ui-result-score .ui-score-dash,
+.ui-layer .ui-pause-stats .ui-score-blue,
+.ui-layer .ui-pause-stats .ui-score-red,
+.ui-layer .ui-pause-stats .ui-score-dash,
+.ui-layer .ui-stat-pill,
+.ui-layer .ui-result-stats .ui-stat b,
+.ui-layer .ui-result-stats .ui-stat strong,
+.ui-layer .ui-hero strong,
+.ui-layer .ui-hero b,
+.ui-layer .ui-shop-points,
+.ui-layer .ui-ammo-count,
+.ui-layer .scoreboard-score,
+.ui-layer .ui-pause-class-name,
+.ui-layer .ui-deploy-cta {
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-layer .hud-root .hud-top .score-value,
+.ui-layer .hud-root .hud-top .match-timer,
+.ui-layer .hud-root .hud-weapon .ammo-mag,
+.ui-layer .hud-root .hud-weapon .ammo-slash,
+.ui-layer .hud-root .hud-weapon .ammo-reserve,
+.ui-layer .hud-root .slot-mag,
+.ui-layer .hud-root .hud-mobile-mag,
+.ui-layer .hud-root .hud-mobile-reserve,
+.ui-layer .hud-root .hud-mobile-slash,
+.ui-layer .hud-root .zombie-wave-number,
+.ui-layer .hud-root .zombie-wave-right b,
+.ui-layer .hud-root .hud-fps-badge,
+.ui-layer .hud-root .fps-counter,
+.ui-layer .hud-root .respawn-row strong,
+.ui-layer .deploy-intro-count,
+.ui-layer .countdown-digit,
+.ui-layer .ui-result-score .ui-score-blue,
+.ui-layer .ui-result-score .ui-score-red,
+.ui-layer .ui-result-score .ui-score-dash,
+.ui-layer .ui-pause-stats .ui-score-blue,
+.ui-layer .ui-pause-stats .ui-score-red,
+.ui-layer .ui-pause-stats .ui-score-dash,
+.ui-layer .ui-stat-pill,
+.ui-layer .ui-result-stats .ui-stat b,
+.ui-layer .ui-result-stats .ui-stat strong,
+.ui-layer .ui-hero strong,
+.ui-layer .ui-hero b,
+.ui-layer .ui-shop-points,
+.ui-layer .ui-ammo-count,
+.ui-layer .scoreboard-score .score-blue,
+.ui-layer .scoreboard-score .score-red,
+.ui-layer .score-k,
+.ui-layer .score-d {
+  font-family: var(--font-hud) !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ui-layer .hud-root .hud-top .score-value {
+  font-size: 36px !important;
+}
+
+.ui-layer .hud-root .hud-top .match-timer {
+  font-size: 27px !important;
+  letter-spacing: 0.03em !important;
+}
+
+.ui-layer .hud-root .hud-weapon .ammo-mag {
+  font-size: 40px !important;
+}
+
+.ui-layer .hud-root .hud-weapon .ammo-reserve {
+  font-weight: 700 !important;
+}
+
+.ui-layer .hud-root .hud-mobile-mag {
+  font-size: 27px !important;
+}
+
+.ui-layer .hud-root .hud-mobile-reserve {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+}
+
+.ui-layer .hud-root .zombie-wave-number {
+  font-size: 22px !important;
+}
+
+.ui-layer .hud-root .scoreboard-score,
+.ui-layer .ui-pause-stats .ui-score-blue,
+.ui-layer .ui-pause-stats .ui-score-red {
+  font-size: 28px !important;
+}
+
+.ui-layer .ui-result-score .ui-score-blue,
+.ui-layer .ui-result-score .ui-score-red {
+  font-size: clamp(40px, 6vw, 64px) !important;
+}
+
+.ui-layer .ui-hero strong,
+.ui-layer .ui-shop-points {
+  font-size: 22px !important;
+}
+
+.ui-layer .deploy-intro-count,
+.ui-layer .countdown-digit {
+  font-family: var(--font-hud) !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0.02em !important;
+}
+
+.ui-layer .deploy-intro-count {
+  font-size: clamp(86px, 20vmin, 168px) !important;
+}
+
+.ui-layer .countdown-digit {
+  font-size: clamp(104px, 26vmin, 220px) !important;
+}
+
+.ui-layer .hud-root .death-overlay .death-title {
+  font-family: var(--font-display) !important;
+  font-weight: 900 !important;
+  color: var(--ink-line) !important;
+  text-shadow: 0 2px 0 rgba(255, 250, 235, 0.55) !important;
+}
+
+.ui-layer .hud-root .death-overlay .death-title-row > svg {
+  color: var(--herald-red) !important;
+}
+
+.ui-layer .hud-root .death-overlay .death-cause,
+.ui-layer .hud-root .death-overlay .death-class-row,
+.ui-layer .hud-root .death-overlay .death-class-row span,
+.ui-layer .hud-root .death-overlay .respawn-row,
+.ui-layer .hud-root .death-overlay .respawn-row span {
+  color: var(--ink-outline) !important;
+  text-shadow: none !important;
+}
+
+.ui-layer .hud-root .death-overlay .respawn-row strong {
+  color: var(--herald-red-deep) !important;
+}
+
+.ui-layer .hud-root .death-overlay .respawn-bar {
+  border: 1.5px solid var(--ink-outline) !important;
+  background: rgba(43, 36, 30, 0.2) !important;
+}
+
+.ui-layer .hud-root .death-overlay .respawn-bar span {
+  background: linear-gradient(90deg, var(--brass), var(--herald-red)) !important;
+}
+
+/* HUD/touch buttons and labels */
+.ui-layer .hud-root .hud-label,
+.ui-layer .hud-root .score-team,
+.ui-layer .hud-root .slot-key,
+.ui-layer .hud-root .slot-name,
+.ui-layer .hud-root .hud-mobile-weapon,
+.ui-layer .hud-root .hud-mobile-ammo .hud-mobile-weapon,
+.ui-layer .hud-root .zombie-wave-right span,
+.ui-layer .touch-btn-label,
+.ui-layer .touch-fire-label,
+.ui-layer .tdm-class-label,
+.ui-layer .tdm-dock-label,
+.ui-layer .tdm-dock-name,
+.ui-layer .tdm-dock-key,
+.ui-layer .ui-version,
+.ui-layer .ui-mode-chip,
+.ui-layer .ui-column-title,
+.ui-layer .ui-form-label,
+.ui-layer .setting-label,
+.ui-layer .settings-tab,
+.ui-layer .ui-icon-btn,
+.ui-layer .ui-icon-btn span,
+.ui-layer .ui-buy,
+.ui-layer .ui-btn,
+.ui-layer .ui-play,
+.ui-layer .ui-cta,
+.ui-layer .keycap,
+.ui-layer .ui-step button,
+.ui-layer .ui-step output,
+.ui-layer .ui-team-btn,
+.ui-layer .ui-team-you,
+.ui-layer .ui-seg button,
+.ui-layer .ui-presets button,
+.ui-layer .fov-presets button,
+.ui-layer .quality-presets button,
+.ui-layer .class-select-back,
+.ui-layer .class-select-kicker,
+.ui-layer .class-select-tab strong,
+.ui-layer .class-select-tab em,
+.ui-layer .class-select-pill,
+.ui-layer .cs-weapon-role,
+.ui-layer .cs-card-label,
+.ui-layer .cs-weapon-mode,
+.ui-layer .cs-weapon-short,
+.ui-layer .cs-weapon-stats,
+.ui-layer .cs-skill-cd,
+.ui-layer .ui-pause-class-label,
+.ui-layer .ui-pause-class-pending,
+.ui-layer .ui-score-label,
+.ui-layer .ui-stat > span:last-child,
+.ui-layer .ui-stat-label,
+.ui-layer .ui-shop-points,
+.ui-layer .ui-ammo-count,
+.ui-layer .ui-buy,
+.ui-layer .ui-mvp,
+.ui-layer .scoreboard-cols,
+.ui-layer .scoreboard-weapon span,
+.ui-layer .you-badge,
+.ui-layer .bot-badge,
+.ui-layer .scoreboard-score,
+.ui-layer .wave-transition__kicker,
+.ui-layer .deploy-intro-meta,
+.ui-layer .boot-line,
+.ui-layer .map-loading-kicker,
+.ui-layer .map-loading-sub,
+.ui-layer .ui-hero > span:first-child,
+.ui-layer .ui-result-stats .ui-stat > span:last-child,
+.ui-layer .hud-root .hud-banner-sub,
+.ui-layer .ui-panel .ui-column-title,
+.ui-layer .ui-pause-options > .ui-column-title {
+  font-family: var(--font-hud) !important;
+}
+
+.ui-layer .hud-root .hud-label,
+.ui-layer .hud-root .score-team,
+.ui-layer .hud-root .slot-key,
+.ui-layer .hud-root .slot-name,
+.ui-layer .hud-root .hud-mobile-weapon,
+.ui-layer .hud-root .zombie-wave-right span,
+.ui-layer .touch-btn-label,
+.ui-layer .touch-fire-label,
+.ui-layer .tdm-class-label,
+.ui-layer .tdm-dock-label,
+.ui-layer .tdm-dock-name,
+.ui-layer .tdm-dock-key,
+.ui-layer .ui-version,
+.ui-layer .ui-column-title,
+.ui-layer .ui-form-label,
+.ui-layer .setting-label,
+.ui-layer .settings-tab,
+.ui-layer .ui-icon-btn,
+.ui-layer .ui-icon-btn span,
+.ui-layer .ui-buy,
+.ui-layer .ui-btn,
+.ui-layer .ui-play,
+.ui-layer .ui-cta,
+.ui-layer .keycap,
+.ui-layer .ui-step button,
+.ui-layer .ui-step output,
+.ui-layer .ui-team-btn,
+.ui-layer .ui-team-you,
+.ui-layer .ui-seg button,
+.ui-layer .ui-presets button,
+.ui-layer .fov-presets button,
+.ui-layer .quality-presets button,
+.ui-layer .class-select-back,
+.ui-layer .class-select-kicker,
+.ui-layer .class-select-tab strong,
+.ui-layer .class-select-tab em,
+.ui-layer .class-select-pill,
+.ui-layer .cs-weapon-role,
+.ui-layer .cs-card-label,
+.ui-layer .cs-weapon-mode,
+.ui-layer .cs-weapon-short,
+.ui-layer .cs-weapon-stats,
+.ui-layer .cs-skill-cd,
+.ui-layer .ui-pause-class-label,
+.ui-layer .ui-pause-class-pending,
+.ui-layer .ui-score-label,
+.ui-layer .ui-stat > span:last-child,
+.ui-layer .ui-stat-label,
+.ui-layer .ui-shop-points,
+.ui-layer .ui-ammo-count,
+.ui-layer .ui-mvp,
+.ui-layer .scoreboard-cols,
+.ui-layer .scoreboard-weapon span,
+.ui-layer .you-badge,
+.ui-layer .bot-badge,
+.ui-layer .wave-transition__kicker,
+.ui-layer .deploy-intro-meta,
+.ui-layer .boot-line,
+.ui-layer .map-loading-kicker,
+.ui-layer .map-loading-sub,
+.ui-layer .ui-hero > span:first-child,
+.ui-layer .ui-result-stats .ui-stat > span:last-child {
+  font-weight: 700 !important;
+  letter-spacing: 0.06em;
+}
+
+.ui-layer .hud-root .score-team,
+.ui-layer .hud-root .hud-label,
+.ui-layer .hud-root .hud-mobile-weapon,
+.ui-layer .touch-btn-label,
+.ui-layer .touch-fire-label,
+.ui-layer .tdm-class-label,
+.ui-layer .tdm-dock-label,
+.ui-layer .tdm-dock-name,
+.ui-layer .ui-form-label,
+.ui-layer .settings-tab,
+.ui-layer .ui-team-btn,
+.ui-layer .ui-buy,
+.ui-layer .ui-play,
+.ui-layer .ui-cta,
+.ui-layer .ui-column-title,
+.ui-layer .ui-score-label,
+.ui-layer .scoreboard-cols,
+.ui-layer .you-badge,
+.ui-layer .bot-badge,
+.ui-layer .wave-transition__kicker,
+.ui-layer .deploy-intro-meta,
+.ui-layer .map-loading-kicker {
+  text-transform: uppercase;
+}
+
+.ui-layer .class-select-tab strong,
+.ui-layer .cs-weapon-role,
+.ui-layer .cs-card-label,
+.ui-layer .ui-pause-class-label {
+  font-weight: 800 !important;
+}
+
+.ui-layer .class-select-tab em,
+.ui-layer .cs-heavy,
+.ui-layer .ui-stat > span:last-child,
+.ui-layer .ui-result-stats .ui-stat > span:last-child,
+.ui-layer .ui-hero > span:first-child {
+  font-weight: 600 !important;
+}
+
+.ui-layer .ui-icon-btn span {
+  font-size: 11px !important;
+  letter-spacing: 0.08em !important;
+}
+
+.ui-layer .cs-weapon-stats b,
+.ui-layer .scoreboard-table td,
+.ui-layer .ui-result-board td,
+.ui-layer .ui-result-board th,
+.ui-layer .scoreboard-table th,
+.ui-layer .ui-class-card .ui-class-skill-cd {
+  font-family: var(--font-hud) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-layer .ui-buy::after {
+  display: none !important;
+}
+
+/* --- 4. Comic SFX: Bangers 400, SFX only (kill callouts) ----------------- */
+
+.ui-layer .hud-root .kill-popup .kill-popup-label,
+.ui-layer .hud-root .kill-popup.is-head .kill-popup-label,
+.ui-layer .hud-root .kill-popup.is-streak .kill-popup-label {
+  font-family: var(--font-sfx) !important;
+  font-weight: 400 !important;
+  font-size: clamp(22px, 3.4vw, 38px) !important;
+  letter-spacing: 0.05em !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+  color: var(--parchment-bg) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  -webkit-text-stroke: 2px var(--ink-line) !important;
+  paint-order: stroke fill;
+  text-shadow: 2.5px 2.5px 0 var(--ink-line) !important;
+  transform: rotate(-4deg);
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.32));
+}
+
+.ui-layer .hud-root .kill-popup.is-head .kill-popup-label {
+  color: #ffe1a0 !important;
+}
+
+.ui-layer .hud-root .kill-popup.is-streak:not(.is-head) .kill-popup-label {
+  color: #ffbf7a !important;
+}
+
+/* Numeric settings readouts */
+.ui-layer .setting-row output {
+  font-family: var(--font-hud) !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Top-left FPS plaque follows the parchment/ink HUD language */
+.ui-layer .hud-root .fps-counter {
+  border: 1.5px solid var(--ink-line) !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, var(--parchment-light, #f7efdd), var(--parchment-deep, #dfceac)) !important;
+  color: var(--ink-line) !important;
+  box-shadow:
+    inset 0 0 0 1px var(--brass-main),
+    0 2px 0 rgba(43, 36, 30, 0.3) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-family: var(--font-hud) !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- 5. Remaining hierarchy touches ------------------------------------- */
+
+.ui-layer .wave-transition__title {
+  font-family: var(--font-display) !important;
+  font-weight: 900 !important;
+}
+
+.ui-layer .wave-transition__kicker {
+  font-family: var(--font-hud) !important;
+  font-weight: 700 !important;
+}
+
+.ui-layer .wave-transition__sub {
+  font-family: var(--font-body) !important;
+  font-weight: 600 !important;
+}
+
+.ui-layer .ui-tagline {
+  font-family: var(--font-body) !important;
+}
+
+.ui-layer .class-select-class-kicker {
+  font-family: var(--font-hud) !important;
+}
+
+.ui-layer .ui-pause-panel .ui-pause-class-name {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+}
+
+.ui-layer .ui-pause-panel .ui-pause-class-label,
+.ui-layer .ui-pause-panel .ui-pause-class-pending {
+  font-family: var(--font-hud) !important;
+}
+
+.ui-layer .ui-pause-panel .ui-pause-options > .ui-column-title {
+  font-family: var(--font-hud) !important;
+  font-weight: 800 !important;
+}
+
+.ui-layer .ui-result-board .scoreboard-name,
+.ui-layer .scoreboard-table .scoreboard-name {
+  font-family: var(--font-body) !important;
+  font-weight: 600 !important;
+}
+
+.ui-layer .ui-result-board .scoreboard-weapon span,
+.ui-layer .scoreboard-table .scoreboard-weapon span {
+  font-family: var(--font-hud) !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ui-layer .ui-pause-class-btn,
+.ui-layer .death-class-btn,
+.ui-layer .death-respawn-btn {
+  font-family: var(--font-hud) !important;
+  font-weight: 800 !important;
+}
+
+/* The settings tabs and primitives stay on the compact UI face. */
+.ui-layer .settings-fields,
+.ui-layer .ui-pause-settings {
+  font-family: var(--font-body);
+}
+
+.ui-layer .settings-tab,
+.ui-layer .fov-presets button,
+.ui-layer .quality-presets button,
+.ui-layer .ui-seg button,
+.ui-layer .ui-presets button {
+  font-family: var(--font-hud) !important;
+}
+
+/* Chinese fallback note: the bundled Noto SC/TC UI subsets are only pulled in
+   when a glyph is missing from Cinzel / EB Garamond / Barlow Condensed / Bangers.
+   Latin UI never downloads them, and the offline bundle stays under ~0.8 MB. */
