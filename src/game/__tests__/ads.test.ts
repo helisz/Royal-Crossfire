@@ -4,6 +4,7 @@ import {
   ADS_RAISE_TIME,
   adsRaiseSpread,
   advanceAdsProgress,
+  keepsFullCrosshairInAds,
 } from '../ads';
 
 describe('weapon ADS timing and raise accuracy', () => {
@@ -25,6 +26,13 @@ describe('weapon ADS timing and raise accuracy', () => {
     expect(advanceAdsProgress(1, false, 0.7, 'lmg')).toBe(0);
     expect(advanceAdsProgress(0, true, 0.12, 'smg')).toBe(1);
     expect(advanceAdsProgress(0.2, false, 5, 'lmg')).toBe(0);
+  });
+
+  it('keeps the full hip-fire crosshair visible in HMG ADS only', () => {
+    expect(keepsFullCrosshairInAds('lmg')).toBe(true);
+    for (const id of ['pistol', 'smg', 'shotgun', 'sniper'] as const) {
+      expect(keepsFullCrosshairInAds(id)).toBe(false);
+    }
   });
 
   it('makes HMG shots far less accurate while raising, converging only at full aim', () => {

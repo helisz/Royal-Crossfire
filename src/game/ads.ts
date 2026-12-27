@@ -21,8 +21,13 @@ export const ADS_LOWER_TIME: Record<WeaponType, number> = {
 export const ADS_RAISE_SPREAD_WEAPONS: readonly WeaponType[] = ['lmg'];
 export const ADS_RAISE_SPREAD_MULT = 3;
 export const ADS_RAISE_SPREAD_ADD = 0.03;
-/** ADS progress after which the original HUD crosshair hides for SMG/HMG 3D optic reticles. */
+/** ADS progress after which the original HUD crosshair hides for SMG 3D optic reticles. */
 export const ADS_OPTIC_HIDE_CROSSHAIR_AT = 0.7;
+
+/** The HMG keeps the complete hip-fire crosshair in ADS (never hidden or dot-only). */
+export function keepsFullCrosshairInAds(weaponId: WeaponId): boolean {
+  return weaponId === 'lmg';
+}
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));

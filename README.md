@@ -1,5 +1,6 @@
 # Royal Crossfire
 
+- **HMG ADS crosshair:** the heavy machine gun now keeps the complete hip-fire crosshair (center dot + four ink bars, same styles/sizes) throughout ADS instead of hiding it or showing only the dot during raise/reload; other ADS weapons keep their existing dot-only/3D-optic behavior.
 - **HUD health bar:** shorter and taller — desktop bars 172→136px wide (`min-width` 186→152px), shield 10→12px, health 14→19px; touch bars min(300px,38vw)→min(280px,36vw), shield 7→13px, health 11→20px (live mobile combat 0.8×). Vitals are flat solid fills (desktop brass health / blue shield; touch solid red health / blue shield), no gradients.
 - **Mobile combat UI scale:** touch battle HUD/controls default to 0.8× during live play; menus/pause/class/results unchanged.
 - **Recon class art:** replaced with supplied 1344×756 artwork.

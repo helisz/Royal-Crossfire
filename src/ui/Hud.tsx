@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { formatTime, KILL_SKULL_DISPLAY_MS, WEAPONS } from '../game/config';
 import { DEFAULT_TDM_CLASS, TDM_CLASSES, THROWABLES } from '../game/classes';
-import { ADS_OPTIC_HIDE_CROSSHAIR_AT } from '../game/ads';
+import { ADS_OPTIC_HIDE_CROSSHAIR_AT, keepsFullCrosshairInAds } from '../game/ads';
 import { damageWorldBearing, normalizeRadians, relativeDamageAngle } from '../game/damageDirection';
 import type { GameStore } from '../game/store';
 import type { BannerTone, GameSnapshot, KillCause } from '../game/types';
@@ -468,8 +468,9 @@ export function Hud({
   const sniperScoped = player.alive && player.scoped && weaponType === 'sniper' && player.adsProgress >= 0.999;
   const aiming = player.alive && player.scoped;
   const ads = aiming && weaponType !== 'sniper';
-  // de-castle SMG/pistol/shotgun use iron sights (keep the 2D crosshair while aiming), but the
-  // heavy machine gun zooms into its own sight picture and must hide the HUD crosshair on every map.
+  // The HMG keeps the full non-ADS crosshair (dot + four bars, same styles) while aiming.
+  // Other ADS weapons keep their existing iron-sight dot-only / 3D optic behavior.
+  const fullCrosshairInAds = keepsFullCrosshairInAds(player.weaponId);
   const ironSightsCastle =
     snapshot.mapId === 'de-castle' &&
     (player.weaponId === 'smg' || player.weaponId === 'pistol' || player.weaponId === 'shotgun');
@@ -483,7 +484,7 @@ export function Hud({
     !player.reloading &&
     !player.switching;
   const adsHideCrosshair =
-    adsOpticActive && player.adsProgress >= ADS_OPTIC_HIDE_CROSSHAIR_AT;
+    !fullCrosshairInAds && adsOpticActive && player.adsProgress >= ADS_OPTIC_HIDE_CROSSHAIR_AT;
   const respawnProgress = clamp01(1 - player.respawnIn / 3);
   const crosshairStyle = { '--gap': `${player.spreadPx}px` } as CSSProperties;
 
@@ -657,7 +658,7 @@ export function Hud({
       </div>
 
       {!sniperScoped && player.alive && !adsHideCrosshair && (
-        <div className={`crosshair${hitmarker ? ' has-hit' : ''}${ads ? ' is-ads' : ''}`} style={crosshairStyle} aria-hidden="true">
+        <div className={`crosshair${hitmarker ? ' has-hit' : ''}${ads && !fullCrosshairInAds ? ' is-ads' : ''}`} style={crosshairStyle} aria-hidden="true">
           <span className="crosshair-bar crosshair-bar--top" />
           <span className="crosshair-bar crosshair-bar--bottom" />
           <span className="crosshair-bar crosshair-bar--left" />

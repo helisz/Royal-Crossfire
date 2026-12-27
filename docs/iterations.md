@@ -417,3 +417,10 @@ User feedback after v1.0 drove one combined iteration:
 - **Solid health/shield fills:** removed gradient backgrounds from vitals across desktop and touch (`ui-spec.css` + `ink.css`); added explicit `background-image: none !important`. Desktop: solid blue shield `#3B608C`, solid brass health `#B89455` (red `#A63A32` low/danger). Touch: solid blue shield and solid red health (no more blue/red gradients); low/danger remains solid red.
 - **Touch bottom-right buttons:** hid the four-dot (top/bottom/left/right) `.hud-btn-circle::before` ornament on `.touch-controls .touch-btn`; AIM (`--fire-size`) 96→115.2px CSS (+20%, visual 76.8→92px); FIRE/RELOAD/JUMP (`--sat-size`) 48→72px CSS (+50%, visual 38.4→57.6px, ratio 0.625× AIM with 66px min); `touchLayout.ts` size functions, default positions, box sizes and clamping synced (168vw / 86.4–115.2 clamp; sat `max(66, aim*0.625)`). UI audit satellite ratio check updated to 0.625× AIM; 1024×438 / 667×375 / 844×390 all pass with no overlaps or reticle occlusion.
 - Verification: 169 tests pass, tsc clean, build + UI audit PASS; computed styles confirmed `background-image: none` and solid RGB fills; mobile 844×390 measured AIM 92×92, satellites 58×58, no four-dot pseudo content.
+
+
+## Phase 37 — HMG ADS keeps the complete crosshair
+
+- **Change:** `ads.ts` now exports `keepsFullCrosshairInAds('lmg')` (true only for HMG). `Hud.tsx` uses it so the HMG crosshair is never hidden by `adsHideCrosshair` and never gets the `is-ads` class — in ADS it renders the exact non-ADS crosshair: 4 ink bars (`opacity 1`, 1.2×9 / 9×1.2 px) + 1.8px center dot, same ink/parchment colors. Spread-driven gap still tracks current accuracy.
+- Other weapon ADS behavior unchanged (sniper scope reticle; SMG/pistol 3D optic hide; iron-sight dot-only).
+- Verified in-browser with Support/HMG on de-castle: hip and full-ADS computed styles/geometry identical (`crosshair` class without `is-ads`, 4 bars opacity 1, 1.8px dot); tests 170 pass.
