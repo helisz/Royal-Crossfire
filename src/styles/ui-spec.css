@@ -2069,20 +2069,24 @@
 
 .ui-layer .hud-root .hud-health .vitals-frame {
   width: 100% !important;
-  padding: 0 !important;
+  padding: 2px !important;
   border: 2px solid var(--ink-line) !important;
   border-radius: 2px !important;
-  background: var(--slate-muted) !important;
-  box-shadow: none !important;
+  /* Same ink + brass double border as the ammo plaque; depleted track is deep ink black. */
+  background: var(--ink-line) !important;
+  box-shadow:
+    inset 0 0 0 1px var(--brass-main),
+    inset 0 0 0 2px var(--ink-line),
+    1px 1px 0 var(--ink-line) !important;
   overflow: hidden !important;
 }
 
 .ui-layer .hud-root .hud-health .vitals-frame--shield {
-  height: 12px !important;
+  height: 14px !important;
 }
 
 .ui-layer .hud-root .hud-health .vitals-frame--health {
-  height: 19px !important;
+  height: 22px !important;
 }
 
 .ui-layer .hud-root .hud-health .vitals-fill {
@@ -2422,20 +2426,23 @@
 
 .app.is-touch .ui-layer .hud-root .hud-health .vitals-frame {
   width: 100% !important;
-  padding: 0 !important;
+  padding: 2px !important;
   border: 2px solid var(--ink-line) !important;
   border-radius: 2px !important;
-  background: var(--slate-muted) !important;
-  box-shadow: none !important;
+  background: var(--ink-line) !important;
+  box-shadow:
+    inset 0 0 0 1px var(--brass-main),
+    inset 0 0 0 2px var(--ink-line),
+    1px 1px 0 var(--ink-line) !important;
   overflow: hidden !important;
 }
 
 .app.is-touch .ui-layer .hud-root .hud-health .vitals-frame--shield {
-  height: 13px !important;
+  height: 16px !important;
 }
 
 .app.is-touch .ui-layer .hud-root .hud-health .vitals-frame--health {
-  height: 20px !important;
+  height: 23px !important;
 }
 
 /* Touch vitals stay flat solids (no gradients); colors match the prior blue shield / red health. */

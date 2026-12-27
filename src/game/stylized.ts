@@ -150,17 +150,19 @@ export function applyToonRim(
          vec3 sunN = normalize(normal);
          vec3 sunV = normalize(vViewPosition);
          vec3 sunL = normalize(uSunViewDir);
-         float sunNdotL = max(dot(sunN, sunL), 0.0);
-         float sunWrap = sunNdotL * 0.74 + max(dot(sunN, sunL) * 0.5 + 0.5, 0.0) * 0.26;
-         float sunSpec = pow(max(dot(reflect(-sunL, sunN), sunV), 0.0), 24.0);
+         float sunNdotL = dot(sunN, sunL);
+         float sunFront = smoothstep(-0.35, 0.65, sunNdotL);
+         float sunLit = smoothstep(-0.15, 0.85, sunNdotL);
+         float sunSpec = pow(max(dot(reflect(-sunL, sunN), sunV), 0.0), 28.0);
          float sunFresnel = pow(1.0 - clamp(dot(sunN, sunV), 0.0, 1.0), 2.4);
-         vec3 skyReflect = mix(uGroundColor, uSkyColor, clamp(sunN.y * 0.55 + 0.48, 0.0, 1.0));
-         outgoingLight += skyReflect * (0.08 + 0.62 * sunFresnel) * uEnvStrength;
-         outgoingLight += uSunColor * (sunWrap * 0.4 + sunSpec * 1.05 + sunFresnel * sunWrap * 0.22) * uSunStrength;
-         float sunBack = smoothstep(0.32, -0.18, dot(sunN, sunL));
-         outgoingLight *= mix(1.0, 0.64, sunBack * uShadowStrength);
+         // Multiplicative directional shading keeps the painted albedo hue; sun side is
+         // brighter/warmer and the shadow side darkens instead of adding white wash.
+         float sunShade = mix(1.0 - 0.36 * uShadowStrength, 1.04, sunFront);
          float groundShade = smoothstep(0.15, -0.7, sunN.y);
-         outgoingLight *= mix(1.0, 0.78, groundShade * 0.55);`
+         outgoingLight *= sunShade * mix(1.0, 0.84, groundShade * 0.55);
+         outgoingLight *= mix(vec3(1.0), uSunColor, (0.10 + 0.10 * sunLit) * clamp(uSunStrength, 0.0, 1.6));
+         outgoingLight += uSunColor * sunSpec * 0.16 * uSunStrength;
+         outgoingLight += uToonRimColor * sunFresnel * (0.08 + 0.08 * sunLit) * uSunStrength;`
       : '';
     shader.fragmentShader =
       'uniform vec3 uToonRimColor;\nuniform float uToonRimStrength;\nuniform float uToonSat;\nuniform float uToonContrast;\n' +

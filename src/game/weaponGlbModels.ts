@@ -6,6 +6,7 @@ import sniperCastleUrl from '../assets/models/weapons/sniper_castle.glb?url';
 import shotgunCastleUrl from '../assets/models/weapons/shotgun_castle.glb?url';
 import lmgCastleUrl from '../assets/models/weapons/lmg_castle.glb?url';
 import type { WeaponId } from './types';
+import { cloneMeshMaterials } from './cloneMaterials';
 
 export const WEAPON_GLB_IDS: WeaponId[] = ['pistol', 'smg', 'sniper', 'shotgun', 'lmg'];
 
@@ -84,9 +85,7 @@ function notifyModelsReady(): void {
 
 function prepareTemplate(weapon: WeaponId, scene: THREE.Group): WeaponGlbTemplate {
   scene.updateMatrixWorld(true);
-  // The four new castle weapons bake slightly brighter albedo than the SMG atlas; tint them
-  // down to sit naturally beside it under the bright castle key light.
-  const darken = weapon === 'smg' ? 1.0 : 0.82;
+  void weapon;
   scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -109,7 +108,7 @@ function prepareTemplate(weapon: WeaponId, scene: THREE.Group): WeaponGlbTemplat
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.needsUpdate = true;
       }
-      mat.color.multiplyScalar(darken);
+      // Keep each weapon's authored baseColorFactor / texture albedo untouched.
     }
     mesh.castShadow = false;
     mesh.receiveShadow = false;
@@ -242,5 +241,8 @@ export function createWeaponGlbModel(
 ): { scene: THREE.Group; meta: WeaponGlbMeta } | null {
   const tpl = templates.get(weapon);
   if (!tpl) return null;
-  return { scene: tpl.scene.clone(true) as THREE.Group, meta: tpl.meta };
+  const scene = tpl.scene.clone(true) as THREE.Group;
+  // Per-instance materials so first-person sunlit and bot third-person rim styling never collide.
+  cloneMeshMaterials(scene);
+  return { scene, meta: tpl.meta };
 }

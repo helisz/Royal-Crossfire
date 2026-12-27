@@ -252,7 +252,9 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(stylized).toContain('WEAPON_SUN_UNIFORMS');
     expect(stylized).toContain('sunlit = false');
     expect(stylized).toContain('sunSpec');
-    expect(stylized).toContain('skyReflect');
+    expect(stylized).toContain('sunShade');
+    expect(stylized).toContain('outgoingLight *= sunShade');
+    expect(stylized).not.toContain('outgoingLight += skyReflect');
     expect(stylized).toContain('groundShade');
     expect(vmSun).toContain('updateViewSunLighting');
     expect(vmSun).toContain("'spooky-house': [-18, 26, -20]");
@@ -361,14 +363,24 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     // mobile combat UI defaults to 20% smaller while menus stay at normal scale
     expect(read('src/App.tsx')).toContain('touchBattleUiActive ? 0.8 : 1');
     expect(read('src/App.tsx')).toContain('const touchBattleUiActive =');
-    // shorter + taller health bar (desktop and touch)
+    // shorter + taller health bar: ammo-plaque ink/brass frame, dark ink empty track
     expect(uiCss).toContain('width: 136px !important;');
-    expect(uiCss).toContain('height: 19px !important;');
-    expect(uiCss).toContain('height: 12px !important;');
+    expect(uiCss).toContain('height: 22px !important;');
+    expect(uiCss).toContain('height: 14px !important;');
     expect(uiCss).toContain('min-width: 152px !important;');
     expect(uiCss).toContain('width: min(280px, 36vw) !important;');
-    expect(uiCss).toContain('height: 20px !important;');
-    expect(uiCss).toContain('height: 13px !important;');
+    expect(uiCss).toContain('height: 23px !important;');
+    expect(uiCss).toContain('height: 16px !important;');
+    expect(uiCss).toContain('padding: 2px !important;');
+    expect(uiCss).toContain('background: var(--ink-line) !important;');
+    expect(uiCss).toContain('inset 0 0 0 1px var(--brass-main),');
+    // weapons: cloned per-instance materials + multiplicative sunlit toon shading (no white washout)
+    const weaponStylizedSrc = read('src/game/stylized.ts');
+    expect(weaponStylizedSrc).not.toContain('outgoingLight += skyReflect');
+    expect(weaponStylizedSrc).not.toContain('sunSpec * 1.05');
+    expect(weaponStylizedSrc).toContain('outgoingLight *= sunShade');
+    expect(read('src/game/weaponGlbModels.ts')).toContain('cloneMeshMaterials(scene);');
+    expect(read('src/game/weaponGlbModels.ts')).not.toContain('mat.color.multiplyScalar(darken);');
     expect(uiCss).toContain('.app:has(.ui-menu--title) .title-backdrop');
     expect(uiCss).toContain('overflow-y: auto !important;\n  overflow-x: hidden !important;');
     expect(uiCss).toContain('max-height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px) !important;');
