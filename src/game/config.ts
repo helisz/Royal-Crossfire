@@ -123,7 +123,8 @@ export const TIME_LIMIT_OPTIONS = [180, 300, 480, 600];
 
 export const PLAYER_RADIUS = 0.38;
 export const PLAYER_EYE_HEIGHT = 1.64;
-export const PLAYER_WALK_SPEED = 5.2;
+// Walk speed reduced 10% (5.2 → 4.68) for a heavier, less twitchy pace.
+export const PLAYER_WALK_SPEED = 4.68;
 export const PLAYER_SPRINT_SPEED = 7.3;
 export const PLAYER_GRAVITY = 20;
 /** Peak jump height in metres (player and bots). */
@@ -131,7 +132,8 @@ export const PLAYER_JUMP_HEIGHT = 1.1;
 export const PLAYER_JUMP_VELOCITY = Math.sqrt(2 * PLAYER_GRAVITY * PLAYER_JUMP_HEIGHT);
 export const BOT_RADIUS = 0.38;
 export const BOT_EYE_HEIGHT = 1.56;
-export const BOT_WALK_SPEED = 4.25;
+// Bot walk speed reduced 10% (4.25 → 3.825) to match the player's heavier pace.
+export const BOT_WALK_SPEED = 3.825;
 export const BOT_HEAD_CENTER_HEIGHT = 1.6;
 export const BOT_HEAD_RADIUS = 0.205;
 export const BOT_BODY_LOWER = 0.22;

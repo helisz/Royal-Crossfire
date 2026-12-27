@@ -2374,13 +2374,13 @@ export class Game implements ZombieHost {
     if (this.reloading) maxSpeed *= 0.92;
     if (this.weaponSwitch) maxSpeed *= 0.95;
 
-    const accel = this.onGround ? 14 : 3.6;
+    const accel = this.onGround ? 12.5 : 3.6;
     this.velX = damp(this.velX, wishX * maxSpeed, accel, dt);
     this.velZ = damp(this.velZ, wishZ * maxSpeed, accel, dt);
     if (inputLen === 0) {
       // A little extra braking so stopping feels crisp.
-      this.velX = damp(this.velX, 0, this.onGround ? 22 : 2, dt);
-      this.velZ = damp(this.velZ, 0, this.onGround ? 22 : 2, dt);
+      this.velX = damp(this.velX, 0, this.onGround ? 19 : 2, dt);
+      this.velZ = damp(this.velZ, 0, this.onGround ? 19 : 2, dt);
     }
 
     if ((this.input.wasPressed('Space') || this.input.wasGamepadPressed('jump')) && this.onGround) {
@@ -2431,9 +2431,9 @@ export class Game implements ZombieHost {
     this.eyeHeight = damp(this.eyeHeight, STANCE_EYE_HEIGHT[this.stance], 12, dt);
     this.landKick *= Math.exp(-12 * dt);
     if (moving) {
-      this.bobPhase += dt * (wantsSprint ? 13.8 : 9.6) * (0.55 + 0.45 * Math.min(1, horizSpeed / PLAYER_WALK_SPEED));
+      this.bobPhase += dt * (wantsSprint ? 12.4 : 7.9) * (0.55 + 0.45 * Math.min(1, horizSpeed / PLAYER_WALK_SPEED));
       this.footstepDistance += horizSpeed * dt;
-      const stride = wantsSprint ? 2.45 : 1.9;
+      const stride = wantsSprint ? 2.65 : 2.1;
       if (this.footstepDistance >= stride) {
         this.footstepDistance = 0;
         this.audio.footstep(true, this.world.surfaceAt(this.player.x, this.player.z, this.player.y));
@@ -3536,10 +3536,10 @@ export class Game implements ZombieHost {
     }
 
     const sprintBoost = this.sprintAmount * (1 - this.adsProgress);
-    const bobY = Math.sin(this.bobPhase * 2) * (0.02 + 0.028 * sprintBoost) * this.moveBob;
-    const bobX = Math.cos(this.bobPhase) * 0.02 * sprintBoost * this.moveBob;
-    const bobRoll = Math.sin(this.bobPhase) * (0.0065 + 0.016 * sprintBoost) * this.moveBob;
-    const bobPitch = Math.cos(this.bobPhase * 2) * 0.0085 * sprintBoost * this.moveBob;
+    const bobY = Math.sin(this.bobPhase * 2) * (0.027 + 0.031 * sprintBoost) * this.moveBob;
+    const bobX = Math.cos(this.bobPhase) * (0.009 + 0.022 * sprintBoost) * this.moveBob;
+    const bobRoll = Math.sin(this.bobPhase) * (0.008 + 0.016 * sprintBoost) * this.moveBob;
+    const bobPitch = Math.cos(this.bobPhase * 2) * (0.006 + 0.0085 * sprintBoost) * this.moveBob;
     const speed = Math.hypot(this.velX, this.velZ);
     const rightX = Math.cos(this.yaw);
     const rightZ = -Math.sin(this.yaw);

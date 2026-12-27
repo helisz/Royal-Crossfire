@@ -1596,12 +1596,12 @@ export class ViewModel {
       const bobCos = Math.cos(state.bobPhase);
       const bobSin = Math.abs(Math.sin(state.bobPhase));
       const bobDouble = Math.sin(state.bobPhase * 2);
-      x += bobCos * (0.015 * walkBob + 0.052 * sprintBob);
-      y += bobSin * (0.013 * walkBob + 0.044 * sprintBob);
-      z += bobDouble * 0.024 * sprintBob;
-      rx += bobDouble * 0.072 * sprintBob;
-      ry += bobCos * 0.085 * sprintBob;
-      rz += bobCos * 0.145 * sprintBob;
+      x += bobCos * (0.021 * walkBob + 0.056 * sprintBob);
+      y += bobSin * (0.019 * walkBob + 0.048 * sprintBob);
+      z += bobDouble * 0.028 * sprintBob;
+      rx += bobDouble * (0.016 * walkBob + 0.072 * sprintBob);
+      ry += bobCos * (0.018 * walkBob + 0.085 * sprintBob);
+      rz += bobCos * (0.04 * walkBob + 0.145 * sprintBob);
 
       // Lowered sprint pose.
       if (state.sprintAmount > 0.001) {

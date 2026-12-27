@@ -208,3 +208,11 @@ User feedback after v1.0 drove one combined iteration:
 - Deleted the holo/optic ADS enemy silhouette highlight across all weapons: removed `updateHoloSightHighlight` and its call from the game loop, `HoloOutlineRenderer` creation/warmup/resize/dispose/render hooks, per-bot `updateHoloHighlight()` / `clearHoloHighlight()` methods and `setHoloHighlight` rig API, `EXIGENT_HIGHLIGHT_LAYER` / `setHighlight` layer toggling, and `src/game/holoOutline.ts`.
 - Aiming down sights now only changes FOV/spread/HUD without outlining or brightening hostile knights.
 - Verified no residual holo/highlight references, typecheck, 152 tests, production build and UI audit all pass.
+
+
+## Phase 16 — Heavier walk animation & −10% player/bot walk speed
+
+- Config: `PLAYER_WALK_SPEED` 5.2 → 4.68 (−10%), `BOT_WALK_SPEED` 4.25 → 3.825 (−10%); player sprint remains 7.3.
+- Player movement feel: ground acceleration 14 → 12.5, stop braking 22 → 19; walk camera bob cadence 9.6 → 7.9 (sprint 13.8 → 12.4), footstep spacing 1.9 → 2.1 m (sprint 2.45 → 2.65 m); camera bob now has deeper vertical stomp, walk lateral sway, roll and pitch; viewmodel walk bob amplitudes roughly +40% with added walk pitch/roll/cant.
+- Bot/character animations: stride cycle 1.25 → 1.42× stance scale (slower cadence, feet still matched to ground travel), deeper stride crouch (0.048 → 0.062 + 0.016 cos), stronger hip support shift, torso sway/yaw, forward lean and head bob, heavier landing squash; planted turning steps slower (step phase 5.5+5.5 → 4.2+4.0, blend 9 → 7.2, lift 0.11 → 0.09).
+- Updated regression checks and docs; typecheck, 152 tests, build and UI audit pass.
