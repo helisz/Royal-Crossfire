@@ -6,6 +6,7 @@ import { damageWorldBearing, normalizeRadians, relativeDamageAngle } from '../ga
 import type { GameStore } from '../game/store';
 import type { BannerTone, GameSnapshot, KillCause } from '../game/types';
 import { Minimap } from './Minimap';
+import { HudPlaque } from './primitives';
 import { ScoreboardTable } from './ScoreboardTable';
 import {
   HeadshotIcon,
@@ -86,9 +87,9 @@ function buildDamageArcPath(halfAngle = Math.PI / 7, innerR = 42.5, outerR = 49)
 const DAMAGE_ARC_PATH = buildDamageArcPath();
 
 function KillSkullBadge({ headshot }: { headshot: boolean; streak: number }) {
-  const accent = headshot ? '#ff2a85' : '#00f0ff';
-  const rim = headshot ? '#e2ff00' : '#d7dde2';
-  const skullFill = headshot ? '#ff3b30' : '#d7dde2';
+  const accent = headshot ? '#A63A32' : '#B89455';
+  const rim = '#EFE5CE';
+  const skullFill = headshot ? '#A63A32' : '#EFE5CE';
   return (
     <svg
       className="kill-badge-svg"
@@ -101,8 +102,8 @@ function KillSkullBadge({ headshot }: { headshot: boolean; streak: number }) {
       <defs>
         <radialGradient id="kb-core" cx="50%" cy="44%" r="54%">
           <stop offset="0%" stopColor={accent} stopOpacity="0.38" />
-          <stop offset="68%" stopColor="#161a20" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#0a0c0f" stopOpacity="0.96" />
+          <stop offset="68%" stopColor="#2B241E" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#2B241E" stopOpacity="1" />
         </radialGradient>
       </defs>
       {/* Crossed angular flare spikes (CF-style combat star) */}
@@ -123,32 +124,32 @@ function KillSkullBadge({ headshot }: { headshot: boolean; streak: number }) {
       {headshot && (
         <path
           d="M32 23l5 5 7-8 7 8 5-5-2.5 8.5h-19z"
-          fill="#e2ff00"
-          stroke="#0a0c0f"
+          fill="#B89455"
+          stroke="#2B241E"
           strokeWidth="1.2"
           strokeLinejoin="round"
         />
       )}
       {/* Prominent stylized CF skull */}
-      <g transform={headshot ? 'translate(0, 3)' : 'translate(0, 0)'}>
+      <g className="kill-skull-group" transform={headshot ? 'translate(0, 3)' : 'translate(0, 0)'}>
         <path
           d="M44 23c-10.2 0-17 6.8-17 15.8 0 5.4 2.4 9.2 5.6 11.8v4.8c0 2.3 1.8 4.1 4.1 4.1h1.7v4h11.2v-4h1.7c2.3 0 4.1-1.8 4.1-4.1v-4.8c3.2-2.6 5.6-6.4 5.6-11.8 0-9-6.8-15.8-17-15.8z"
           fill={skullFill}
-          stroke="#1b0d14"
+          stroke="#2B241E"
           strokeWidth="2.1"
           strokeLinejoin="round"
         />
         {/* Angry brow & glowing eye sockets */}
-        <path d="M31.5 36.2l9.2 3.1-2.2 5.4-7.4-2.2z" fill="#13080e" />
-        <path d="M56.5 36.2l-9.2 3.1 2.2 5.4 7.4-2.2z" fill="#13080e" />
+        <path d="M31.5 36.2l9.2 3.1-2.2 5.4-7.4-2.2z" fill="#2B241E" />
+        <path d="M56.5 36.2l-9.2 3.1 2.2 5.4 7.4-2.2z" fill="#2B241E" />
         <circle cx="36.8" cy="40.5" r="2.2" fill={accent} />
         <circle cx="51.2" cy="40.5" r="2.2" fill={accent} />
         {/* Nasal cavity */}
-        <path d="M44 45.2l-2.5 5.4h5z" fill="#13080e" />
+        <path d="M44 45.2l-2.5 5.4h5z" fill="#2B241E" />
         {/* Jaw teeth grooves */}
         <path
           d="M38.5 55.6v7.4M42.2 55.6v7.4M45.8 55.6v7.4M49.5 55.6v7.4"
-          stroke="#13080e"
+          stroke="#2B241E"
           strokeWidth="1.8"
           strokeLinecap="round"
         />
@@ -179,28 +180,28 @@ function BloodSplatter() {
         <g id="fb-blood-cluster">
           <path
             d="M10 22C40 -8 80 -14 114 6C146 2 170 34 156 62C184 82 162 112 132 116C122 148 80 154 52 136C26 152 -2 138 -4 110C-30 96 -28 64 -8 50C-22 30 2 12 10 22Z"
-            fill="#a4101b"
+            fill="#A63A32"
           />
-          <path d="M52 136C62 168 54 188 72 218" fill="none" stroke="#a4101b" strokeWidth="10" strokeLinecap="round" />
-          <path d="M132 116C150 136 146 170 164 196" fill="none" stroke="#8e0d17" strokeWidth="6" strokeLinecap="round" />
-          <path d="M-4 110C-14 128 -6 146 -16 160" fill="none" stroke="#8e0d17" strokeWidth="5" strokeLinecap="round" />
-          <circle cx="160" cy="34" r="12" fill="#b01420" />
-          <circle cx="184" cy="44" r="5" fill="#8e0d17" />
-          <circle cx="176" cy="72" r="7" fill="#b01420" />
-          <circle cx="-18" cy="42" r="9" fill="#b01420" />
-          <circle cx="-30" cy="88" r="4" fill="#8e0d17" />
-          <circle cx="210" cy="124" r="6" fill="#8e0d17" />
-          <circle cx="102" cy="170" r="4" fill="#b01420" />
-          <circle cx="38" cy="168" r="5" fill="#8e0d17" />
-          <circle cx="196" cy="10" r="3.5" fill="#b01420" />
-          <path d="M0 50C12 44 22 52 20 62C16 74 -4 74 -8 62Z" fill="#7c0a13" />
+          <path d="M52 136C62 168 54 188 72 218" fill="none" stroke="#A63A32" strokeWidth="10" strokeLinecap="round" />
+          <path d="M132 116C150 136 146 170 164 196" fill="none" stroke="#A63A32" strokeWidth="6" strokeLinecap="round" />
+          <path d="M-4 110C-14 128 -6 146 -16 160" fill="none" stroke="#A63A32" strokeWidth="5" strokeLinecap="round" />
+          <circle cx="160" cy="34" r="12" fill="#A63A32" />
+          <circle cx="184" cy="44" r="5" fill="#A63A32" />
+          <circle cx="176" cy="72" r="7" fill="#A63A32" />
+          <circle cx="-18" cy="42" r="9" fill="#A63A32" />
+          <circle cx="-30" cy="88" r="4" fill="#A63A32" />
+          <circle cx="210" cy="124" r="6" fill="#A63A32" />
+          <circle cx="102" cy="170" r="4" fill="#A63A32" />
+          <circle cx="38" cy="168" r="5" fill="#A63A32" />
+          <circle cx="196" cy="10" r="3.5" fill="#A63A32" />
+          <path d="M0 50C12 44 22 52 20 62C16 74 -4 74 -8 62Z" fill="#A63A32" />
         </g>
       </defs>
       <use href="#fb-blood-cluster" transform="translate(-36 -44) scale(1.28)" />
       <use href="#fb-blood-cluster" transform="translate(1486 12) scale(-1.12 1.12)" />
       <use href="#fb-blood-cluster" transform="translate(1452 952) rotate(180) scale(1.08)" />
       <use href="#fb-blood-cluster" transform="translate(248 968) scale(-0.96 -0.96)" />
-      <g fill="#a4101b">
+      <g fill="#A63A32">
         <circle cx="1010" cy="84" r="5" />
         <circle cx="1064" cy="126" r="3" />
         <circle cx="962" cy="210" r="3.5" />
@@ -213,7 +214,7 @@ function BloodSplatter() {
         <circle cx="634" cy="836" r="2.6" />
         <circle cx="878" cy="958" r="3.5" />
       </g>
-      <g fill="none" stroke="#8e0d17" strokeLinecap="round">
+      <g fill="none" stroke="#A63A32" strokeLinecap="round">
         <path d="M1362 0C1372 34 1358 52 1372 84" strokeWidth="5" />
         <path d="M0 536C22 546 34 540 52 552" strokeWidth="4" />
       </g>
@@ -568,7 +569,7 @@ export function Hud({
       )}
 
       {showFps && snapshot.fps > 0 && (
-        <div className="hud-fps-badge typo-hud-number" aria-label={`Framerate ${snapshot.fps} FPS`}>
+        <div className="hud-fps-badge hud-plaque typo-hud-number" aria-label={`Framerate ${snapshot.fps} FPS`}>
           {snapshot.fps} FPS
         </div>
       )}
@@ -599,22 +600,26 @@ export function Hud({
         </header>
       ) : (
         <header className="hud-top">
-          <div className="scoreboard-pill" aria-label="Match score">
+          <HudPlaque className="scoreboard-pill" aria-label="Match score">
             <div className="score-side score-side--blue">
-              <span className="score-team">BLUE</span>
-              <span className="score-value typo-hud-number">{blueScore}</span>
+              <span className="score-team typo-hud-label">BLUE</span>
+              <span className="team-shield team-shield--blue">
+                <span className="score-value typo-hud-number">{blueScore}</span>
+              </span>
             </div>
             <div className="score-middle">
               <span className={`match-timer typo-hud-number${timeLeft <= 30 && snapshot.phase === 'playing' ? ' is-low' : ''}`}>
                 {formatTime(timeLeft)}
               </span>
-              <span className="match-rule typo-subtitle">FIRST TO {scoreLimit}</span>
+              <span className="match-rule">FIRST TO {scoreLimit}</span>
             </div>
             <div className="score-side score-side--red">
-              <span className="score-value typo-hud-number">{redScore}</span>
-              <span className="score-team">RED</span>
+              <span className="team-shield team-shield--red">
+                <span className="score-value typo-hud-number">{redScore}</span>
+              </span>
+              <span className="score-team typo-hud-label">RED</span>
             </div>
-          </div>
+          </HudPlaque>
         </header>
       )}
 
@@ -731,7 +736,7 @@ export function Hud({
       )}
 
       <div
-        className={`hud-health${player.danger ? ' is-danger' : ''}`}
+        className={`hud-health${player.danger ? ' is-danger' : ''}${player.health / Math.max(1, player.maxHealth) < 0.3 ? ' is-low-hp' : ''}`}
         aria-label={`Shield ${Math.round(clamp01(player.shield / Math.max(1, player.maxShield)) * 100)}%, health ${Math.round(clamp01(player.health / Math.max(1, player.maxHealth)) * 100)}%`}
       >
         <div className="health-main">
@@ -758,7 +763,7 @@ export function Hud({
       </div>
 
       <div className="hud-weapon">
-        <div className="weapon-readout">
+        <div className="weapon-readout hud-plaque">
           <span className="hud-label typo-hud-label">{def.shortName}</span>
           <div className="ammo-line">
             <span className={`ammo-mag typo-hud-number${player.ammo === 0 ? ' is-empty' : ''}`}>{player.ammo}</span>
@@ -788,7 +793,7 @@ export function Hud({
             ? switchWeapon && (
                 <div
                   key={switchWeapon.id}
-                  className="weapon-slot weapon-slot--weapon weapon-slot--swap"
+                  className="weapon-slot weapon-slot--weapon weapon-slot--swap slot-card"
                   title={`Switch to ${switchWeapon.name}`}
                 >
                   <span className="slot-key slot-key--pad">Y</span>
@@ -802,7 +807,7 @@ export function Hud({
             : weapons.map((w, i) => (
                 <div
                   key={w.id}
-                  className={`weapon-slot weapon-slot--weapon${w.active ? ' is-active' : ''}`}
+                  className={`weapon-slot weapon-slot--weapon slot-card${w.active ? ' is-active' : ''}`}
                   title={w.name}
                 >
                   <span className="slot-key">{i + 1}</span>
@@ -816,7 +821,7 @@ export function Hud({
           {!zombieRun && (
             <>
               <div
-                className={`weapon-slot weapon-slot--throwable${player.throwableCount <= 0 ? ' is-empty' : ''}`}
+                className={`weapon-slot weapon-slot--throwable slot-card${player.throwableCount <= 0 ? ' is-empty' : ''}`}
                 title={throwableDef ? `${throwableDef.name}, ${player.throwableCount} remaining` : 'No throwable'}
               >
                 <span className={'slot-key' + (gamepadMode ? ' slot-key--pad' : '')}>
@@ -827,7 +832,7 @@ export function Hud({
                 )}
               </div>
               <div
-                className={`weapon-slot weapon-slot--skill${skillCooling ? ' is-cooling' : ' is-ready'}`}
+                className={`weapon-slot weapon-slot--skill slot-card${skillCooling ? ' is-cooling' : ' is-ready'}`}
                 title={`${tdmClass.skillName} skill`}
               >
                 <span className={'slot-key' + (gamepadMode ? ' slot-key--pad' : '')}>

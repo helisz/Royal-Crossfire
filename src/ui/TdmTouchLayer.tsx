@@ -84,7 +84,7 @@ export function TdmTouchLayer({
   const throwButton = (
     <button
       type="button"
-      className={'tdm-dock-btn tdm-dock-btn--throw' + (throwDisabled ? ' is-disabled' : '')}
+      className={'tdm-dock-btn tdm-dock-btn--throw slot-card' + (throwDisabled ? ' is-disabled' : '')}
       aria-label={throwAria}
       disabled={throwDisabled}
       style={customStyle('throw')}
@@ -107,7 +107,7 @@ export function TdmTouchLayer({
   const skillButton = (
     <button
       type="button"
-      className={'tdm-dock-btn tdm-dock-btn--skill' + (cooling ? ' is-cooling' : ' is-ready')}
+      className={'tdm-dock-btn tdm-dock-btn--skill slot-card' + (cooling ? ' is-cooling' : ' is-ready')}
       aria-label={skillAria}
       disabled={skillDisabled}
       style={customStyle('skill')}
@@ -128,7 +128,7 @@ export function TdmTouchLayer({
     <div className="tdm-touch-layer">
       <button
         type="button"
-        className={'tdm-class-btn' + (hasPending ? ' has-pending' : '')}
+        className={'tdm-class-btn hud-btn-circle' + (hasPending ? ' has-pending' : '')}
         aria-label={classAria}
         title="Change class"
         onPointerDown={press(() => {

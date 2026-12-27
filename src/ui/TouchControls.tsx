@@ -111,7 +111,7 @@ export function TouchControls({
       zone,
       // Dynamic stick: the base spawns where the finger touches inside the left zone.
       mode: 'dynamic',
-      color: { front: '#f2fcff', back: 'rgba(147, 220, 255, 0.3)' },
+      color: { front: '#B89455', back: 'rgba(239, 229, 206, 0.85)' },
       size: 112,
       threshold: 0.12,
       fadeTime: 110,
@@ -185,7 +185,7 @@ export function TouchControls({
   const reloadButton = (
     <button
       type="button"
-      className={`touch-btn touch-btn--reload${player.reloading ? ' is-busy' : ''}`}
+      className={`touch-btn touch-btn--reload hud-btn-circle${player.reloading ? ' is-busy' : ''}`}
       aria-label="Reload"
       style={customStyle('reload')}
       onPointerDown={tap(() => onVirtualKey('KeyR'))}
@@ -196,7 +196,7 @@ export function TouchControls({
   );
   const fireButton = (
     <HoldButton
-      className="touch-btn--aim"
+      className="touch-btn--aim hud-btn-circle hud-btn-fire"
       label="Fire"
       style={customStyle('fire')}
       onDown={() => onVirtualMouse(0, true)}
@@ -220,7 +220,7 @@ export function TouchControls({
   );
   const aimButton = (
     <HoldButton
-      className={`touch-btn--fire${player.scoped ? ' is-active' : ''}`}
+      className={`touch-btn--fire hud-btn-circle hud-btn-aim${player.scoped ? ' is-active' : ''}`}
       label={isSniper ? 'Aim down scope' : 'Aim down sights'}
       style={customStyle('aim')}
       onDown={() => onVirtualMouse(2, true)}
@@ -248,7 +248,7 @@ export function TouchControls({
         <div className="touch-stick-zone" ref={stickRef} aria-label="Movement joystick" />
       </div>
 
-      <button type="button" className="touch-pause" aria-label="Pause" onPointerDown={tap(onPause)}>
+      <button type="button" className="touch-pause hud-btn-circle" aria-label="Pause" onPointerDown={tap(onPause)}>
         <span className="touch-pause-bar" />
         <span className="touch-pause-bar" />
       </button>
@@ -256,7 +256,7 @@ export function TouchControls({
       {fullscreenSupported && !isFullscreen && (
         <button
           type="button"
-          className="touch-fullscreen"
+          className="touch-fullscreen hud-plaque"
           aria-label="Enter fullscreen"
           onClick={(event) => {
             event.stopPropagation();
@@ -271,7 +271,7 @@ export function TouchControls({
       {/* SWAP sits just right of the centred ammo pill (outside the 2x2 action cluster). */}
       <button
         type="button"
-        className={`touch-btn touch-btn--swap${player.switching ? ' is-busy' : ''}`}
+        className={`touch-btn touch-btn--swap slot-card${player.switching ? ' is-busy' : ''}`}
         aria-label={`Switch to ${nextWeapon}`}
         style={customStyle('swap')}
         onPointerDown={tap(() => onVirtualKey(`Digit${weaponOrder.indexOf(nextWeapon) + 1}`))}

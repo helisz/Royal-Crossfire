@@ -27,9 +27,9 @@ const CLASS_BACKGROUNDS: Record<TdmClassId, string> = {
 };
 
 const CLASS_ACCENTS: Record<TdmClassId, string> = {
-  assault: '#e2ff00',
-  support: '#00f0ff',
-  recon: '#ff2a85',
+  assault: 'var(--brass-main)',
+  support: 'var(--brass-main)',
+  recon: 'var(--brass-main)',
 };
 
 const MODE_LABEL: Record<WeaponMode, string> = {

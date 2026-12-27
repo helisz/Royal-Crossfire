@@ -549,11 +549,11 @@
 }
 
 .ui-layer .hud-root .kill-popup.is-head .kill-popup-label {
-  color: #ffe1a0 !important;
+  color: var(--parchment-bg) !important;
 }
 
 .ui-layer .hud-root .kill-popup.is-streak:not(.is-head) .kill-popup-label {
-  color: #ffbf7a !important;
+  color: var(--brass-main) !important;
 }
 
 /* Numeric settings readouts */

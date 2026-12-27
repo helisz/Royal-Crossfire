@@ -192,7 +192,7 @@ export function Minimap({ mapId, blips }: MinimapProps) {
                       textAnchor="middle"
                       fontSize={2.6}
                       fontWeight={700}
-                      fill="rgba(255, 222, 150, 0.85)"
+                      fill="var(--ink-line)"
                     >
                       {label}
                     </text>

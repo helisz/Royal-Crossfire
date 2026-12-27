@@ -32,7 +32,7 @@ export function ResultsScreen({ result, onPlayAgain, onMenu, onChangeMap }: Resu
         <div className="ui-result-top">
           <div className="ui-result-head">
             <h2 className="ui-result-title typo-title-hero">{copy.title}</h2>
-            <p className="ui-result-line typo-subtitle">{copy.line}</p>
+            <p className="ui-result-line typo-body">{copy.line}</p>
           </div>
           <div className="ui-result-score" aria-label={'Blue ' + result.blueScore + ', Red ' + result.redScore}>
             <span className="ui-score-label">BLUE</span>

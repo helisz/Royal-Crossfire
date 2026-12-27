@@ -18,7 +18,7 @@ export function ZombieResultsScreen({ result, onPlayAgain, onMenu }: ZombieResul
       <div className="ui-panel ui-results">
         <div className="ui-result-head">
           <h2 className="ui-result-title typo-title-hero">RUN OVER</h2>
-          <p className="ui-result-line typo-subtitle">The house keeps its dead.</p>
+          <p className="ui-result-line typo-body">The house keeps its dead.</p>
         </div>
         <div className="ui-hero-stats">
           <span className="ui-hero">

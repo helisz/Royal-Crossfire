@@ -3,60 +3,89 @@
    ========================================================================== */
 
 :root {
-  --ink-950: #030d1c;
-  --ink-900: #06172c;
-  --ink-850: #081e39;
-  --ink-800: #0b2545;
-  --ink-700: #12365e;
-  --ink-600: #1c4a78;
+  /* =========================================================
+     ROYAL CROSSFIRE — SINGLE SOURCE OF TRUTH PALETTE
+     Strictly these 8 tokens only (no neon, no pure black/white).
+     ========================================================= */
+  --ink-line: #2B241E;
+  --parchment-bg: #EFE5CE;
+  --parchment-shade: #D6BE96;
+  --brass-main: #B89455;
+  --brass-dark: #8C6C38;
+  --team-blue: #3B608C;
+  --team-red: #A63A32;
+  --slate-muted: #6F7C88;
 
-  --ice-100: #eefaff;
-  --ice-200: #c9edff;
-  --ice-300: #93dcff;
-  --ice-400: #5fc2ff;
-  --ice-500: #3c9bed;
+  /* Legacy semantic aliases — every one resolves to the locked palette above. */
+  --ink-950: var(--ink-line);
+  --ink-900: var(--ink-line);
+  --ink-850: var(--ink-line);
+  --ink-800: var(--ink-line);
+  --ink-700: var(--brass-dark);
+  --ink-600: var(--brass-dark);
+  --ink-outline: var(--ink-line);
 
-  --blue: #5aaeff;
-  --blue-strong: #2f80ea;
-  --blue-deep: #0e3a78;
-  --red: #ff7058;
-  --red-strong: #e6402f;
-  --orange: #ffb347;
-  --orange-strong: #ff8a2e;
-  --yellow: #ffd166;
-  --green: #6ce3b0;
-  --blood: #d3202f;
-  --blood-deep: #780c17;
+  --ice-100: var(--parchment-bg);
+  --ice-200: var(--parchment-bg);
+  --ice-300: var(--brass-main);
+  --ice-400: var(--brass-main);
+  --ice-500: var(--brass-main);
 
-  --text: #f3fbff;
-  --muted: #a7c5df;
-  --muted-dim: #7695b2;
+  --blue: var(--team-blue);
+  --blue-strong: var(--team-blue);
+  --blue-deep: var(--team-blue);
+  --red: var(--team-red);
+  --red-strong: var(--team-red);
+  --orange: var(--brass-main);
+  --orange-strong: var(--brass-main);
+  --yellow: var(--brass-main);
+  --green: var(--slate-muted);
+  --blood: var(--team-red);
+  --blood-deep: var(--team-red);
 
-  --panel: rgba(5, 19, 39, 0.86);
-  --panel-soft: rgba(8, 27, 53, 0.72);
-  --line: rgba(163, 215, 255, 0.17);
-  --line-strong: rgba(178, 229, 255, 0.34);
+  --text: var(--ink-line);
+  --muted: var(--slate-muted);
+  --muted-dim: var(--slate-muted);
+
+  --panel: var(--parchment-bg);
+  --panel-soft: var(--parchment-shade);
+  --line: var(--parchment-shade);
+  --line-strong: var(--ink-line);
 
   /* Font system tokens — Ligne Claire medieval steampunk UI (Google Fonts OFL, local bundles) */
   --font-display: 'Cinzel', 'Noto Serif SC', 'Noto Serif TC', Georgia, serif;
   --font-body: 'EB Garamond', 'Noto Serif SC', 'Noto Serif TC', Georgia, serif;
   --font-hud: 'Barlow Condensed', 'Noto Sans SC', 'Noto Sans TC', system-ui, sans-serif;
   --font-sfx: 'Bangers', 'Noto Sans SC', Impact, sans-serif;
-  --ink-line: #2B241E;
-  --parchment-bg: #EFE5CE;
-  --brass-main: #B89455;
-  --team-red: #A63A32;
-  /* Legacy aliases kept so existing components inherit the same tokens. */
   --display: var(--font-display);
   --body: var(--font-body);
 
-  --radius-xl: 30px;
-  --radius-lg: 24px;
-  --radius-md: 16px;
-  --radius-sm: 11px;
+  --radius-xl: 4px;
+  --radius-lg: 4px;
+  --radius-md: 4px;
+  --radius-sm: 4px;
 
-  --hard-shadow: 0 4px 0 rgba(2, 9, 19, 0.55);
-  --panel-shadow: 0 28px 70px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --hard-shadow: 2px 2px 0 var(--ink-line);
+  --panel-shadow: 2px 2px 0 var(--ink-line);
+
+  /* Safe-area shell padding */
+  --safe-top: max(12px, env(safe-area-inset-top, 0px));
+  --safe-right: max(14px, env(safe-area-inset-right, 0px));
+  --safe-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  --safe-left: max(14px, env(safe-area-inset-left, 0px));
+
+  /* Locked geometry / type scale */
+  --size-cta-h: clamp(44px, 6.8vh, 56px);
+  --size-secondary-h: clamp(38px, 5.8vh, 48px);
+  --size-icon: 44px;
+  --size-topbar-h: clamp(44px, 7.5vh, 60px);
+  --type-hero: clamp(1.75rem, 4.2vw, 3rem);
+  --type-heading: clamp(1.125rem, 2.2vw, 1.5rem);
+  --type-body: clamp(0.875rem, 1.6vw, 1rem);
+  --type-button: clamp(0.8125rem, 1.5vw, 1rem);
+  --type-hud: clamp(0.75rem, 1.5vw, 0.95rem);
+  --stroke-1: 2px solid var(--ink-line);
+  --ring-plaque: inset 0 0 0 2px var(--brass-main), inset 0 0 0 3.5px var(--ink-line), 2px 2px 0 var(--ink-line);
 }
 
 *,
@@ -74,17 +103,15 @@ body,
 }
 
 html {
-  background: var(--ink-950);
+  background: var(--ink-line);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 body {
   overflow: hidden;
-  background:
-    radial-gradient(circle at 70% 20%, #143b66 0, transparent 48%),
-    linear-gradient(160deg, #061a33, #030d1c 70%);
-  color: var(--text);
+  background: var(--parchment-bg);
+  color: var(--ink-line);
   font-family: var(--font-body);
   font-size: 15px;
   font-weight: 600;
@@ -914,12 +941,22 @@ kbd {
   text-shadow: 1.5px 1.5px 0 var(--brass-main);
 }
 
-.typo-subtitle {
+.typo-subtitle,
+.typo-heading {
   font-family: var(--font-body);
   font-weight: 700;
-  font-size: clamp(0.875rem, 1.8vw, 1.125rem);
+  font-size: clamp(1.125rem, 2.2vw, 1.5rem);
   line-height: 1.25;
   letter-spacing: 0.04em;
+  color: var(--ink-line);
+}
+
+.typo-body {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: clamp(0.875rem, 1.6vw, 1rem);
+  line-height: 1.4;
+  max-width: 62ch;
   color: var(--ink-line);
 }
 
