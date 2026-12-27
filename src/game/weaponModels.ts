@@ -333,7 +333,7 @@ function buildGlbGunGroup(
       reticle.add(dot);
       group.add(reticle);
       group.userData.opticReticle = reticle;
-    } else if (weapon === 'lmg') {
+    } else if (weapon === 'lmg' && variant !== 'castle') {
       const opticWrap = new THREE.Group();
       const mountY = 0.25;
       const opticScale = 0.598;
@@ -344,7 +344,7 @@ function buildGlbGunGroup(
       attachFirstPersonOptic(opticWrap, weapon, m);
       group.add(opticWrap);
       group.userData.opticReticle = opticWrap.userData.opticReticle;
-    } else if (weapon === 'pistol') {
+    } else if (weapon === 'pistol' && variant !== 'castle') {
       // Compact holo sight seated on the new pistol's flat slide top (y ~0.183).
       const opticWrap = new THREE.Group();
       opticWrap.position.set(0, 0.1045, 0.0972);
@@ -363,6 +363,8 @@ function buildGlbGunGroup(
         group.add(spare);
         parts.magazineSpare = spare;
       }
+      const bolt = model.getObjectByName('lmg_bolt');
+      if (bolt) parts.bolt = bolt;
     }
     if (weapon === 'pistol') {
       const slide = model.getObjectByName('pistol_slide');
@@ -397,6 +399,17 @@ function buildGlbGunGroup(
         spare.visible = false;
         group.add(spare);
         parts.magazineSpare = spare;
+      }
+      const bolt = model.getObjectByName('sniper_bolt');
+      if (bolt) parts.bolt = bolt;
+    }
+    if (weapon === 'shotgun') {
+      const pump = model.getObjectByName('shotgun_pump');
+      if (pump) parts.bolt = pump;
+      const shell = model.getObjectByName('shotgun_shell');
+      if (shell) {
+        shell.visible = false;
+        parts.loadingShell = shell;
       }
     }
   }

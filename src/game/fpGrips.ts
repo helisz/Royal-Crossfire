@@ -31,6 +31,9 @@ export interface ReloadHandSpec {
   magBack: [number, number, number];
   /** Shotgun shell loading port / shell contact in gun-local coordinates. */
   shellPort?: [number, number, number];
+  /** Optional model-specific shell approach start / chamber waypoints (defaults tuned for base guns). */
+  shellEntry?: [number, number, number];
+  shellChamber?: [number, number, number];
   /** Support hand rests on the pump fore-end using the primary left grip. */
   pumpRack?: boolean;
 }
@@ -115,6 +118,8 @@ function makeWeapon(
       magForward: reload.magForward ?? LEFT_MAG.forward,
       magBack: reload.magBack ?? LEFT_MAG.back,
       shellPort: reload.shellPort,
+      shellEntry: reload.shellEntry,
+      shellChamber: reload.shellChamber,
       pumpRack: reload.pumpRack,
     },
   };
@@ -208,6 +213,67 @@ const SPECS: Record<string, WeaponGripSpec> = {
     },
     1.0,
   ),
+  // de-castle bespoke steampunk weapons (real-metre models, midpoint origin)
+  'pistol_castle': makeWeapon(
+    { contact: [0.026, -0.105, 0.148], grip: 'pistol', forward: [-0.16, -0.22, -0.96], back: [0.97, 0.2, 0.08] },
+    { contact: [-0.026, -0.112, 0.146], grip: 'pistol', forward: LEFT_PISTOL_WRAP.forward, back: LEFT_PISTOL_WRAP.back, scale: 0.96 },
+    {
+      kind: 'mag',
+      magGrab: [0.0, -0.045, 0.012],
+      low: [-0.2, -0.28, 0.06],
+      rack: [-0.015, 0.06, 0.05],
+      rackGrip: 'bolt',
+      rackForward: [0.22, 0.42, -0.88],
+      rackBack: [-0.12, -0.86, 0.5],
+    },
+    0.98,
+  ),
+  'sniper_castle': makeWeapon(
+    { contact: [0.024, -0.06, 0.285], grip: 'pistol' },
+    { contact: [-0.018, -0.055, -0.115], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
+    {
+      kind: 'sniperBolt',
+      magGrab: [0.0, -0.045, 0.0],
+      low: [-0.24, -0.34, 0.05],
+      rack: [-0.062, 0.0, 0.2],
+      rackGrip: 'bolt',
+      rackForward: [0.32, 0.25, -0.9],
+      rackBack: [0.0, -0.9, 0.4],
+    },
+    1.0,
+  ),
+  'shotgun_castle': makeWeapon(
+    { contact: [0.026, -0.06, 0.228], grip: 'pistol' },
+    { contact: [-0.01, -0.05, -0.205], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
+    {
+      kind: 'shotgun',
+      magGrab: [0, 0.0, -0.205],
+      low: [-0.22, -0.32, 0.06],
+      rack: [-0.01, -0.05, -0.205],
+      rackGrip: 'pump',
+      rackForward: LEFT_UNDER.forward,
+      rackBack: LEFT_UNDER.back,
+      shellPort: [-0.03, 0.005, 0.07],
+      shellEntry: [-0.072, -0.048, 0.088],
+      shellChamber: [-0.026, 0.012, 0.035],
+      pumpRack: true,
+    },
+    0.98,
+  ),
+  'lmg_castle': makeWeapon(
+    { contact: [0.028, -0.11, 0.207], grip: 'pistol' },
+    { contact: [-0.01, -0.09, -0.245], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
+    {
+      kind: 'mag',
+      magGrab: [-0.04, -0.06, 0.0],
+      low: [-0.24, -0.36, 0.12],
+      rack: [-0.07, 0.01, 0.118],
+      rackGrip: 'bolt',
+      rackForward: [0.25, 0.3, -0.92],
+      rackBack: [-0.25, -0.84, 0.48],
+    },
+    1.02,
+  ),
   // Destiny procedural weapons
   theLastWord: makeWeapon(
     { contact: [0.01, -0.095, 0.13], grip: 'pistol' },
@@ -281,12 +347,18 @@ const FALLBACK_BY_TYPE: Record<WeaponType, WeaponGripSpec> = {
   lmg: SPECS.lmg,
 };
 
-export function getWeaponGripSpec(weaponId: WeaponId, castleSmg: boolean, type?: WeaponType): WeaponGripSpec {
-  if (castleSmg && weaponId === 'smg') return SPECS.smg_castle;
+export function getWeaponGripSpec(weaponId: WeaponId, castleVariant: boolean, type?: WeaponType): WeaponGripSpec {
+  if (castleVariant) {
+    const castleSpec = SPECS[`${weaponId}_castle`];
+    if (castleSpec) return castleSpec;
+  }
   return SPECS[weaponId] ?? (type ? FALLBACK_BY_TYPE[type] : SPECS.pistol);
 }
 
-export function getReloadMotionHandGrab(weaponType: WeaponType, castleSmg: boolean): [number, number, number] {
-  if (castleSmg) return SPECS.smg_castle.reload.magGrab;
-  return (SPECS[weaponType] ?? SPECS.pistol).reload.magGrab;
+export function getReloadMotionHandGrab(weaponType: WeaponType, castleVariant: boolean, weaponId?: WeaponId): [number, number, number] {
+  if (castleVariant && weaponId) {
+    const castleSpec = SPECS[`${weaponId}_castle`];
+    if (castleSpec) return castleSpec.reload.magGrab;
+  }
+  return (SPECS[weaponId ?? weaponType] ?? SPECS[weaponType] ?? SPECS.pistol).reload.magGrab;
 }

@@ -134,3 +134,5 @@ python3 blender/de_castle/bl_mcp.py exec /tmp/smg_export_run.py 180 # 拆分弹�
 1. 展示级高模 `smg.blend` 仍保留；游戏版为烘焙 GLB，已替换 de-castle 玩家第一人称 SMG。为控制移动端开销，敌方/Bot 手中的枪模保持原低模，未替换为 21k 面版本。
 2. 参考图是单侧视图，另一侧按对称细节补齐（铜管/仪表/机构左右同构），如需还原“另一侧更简洁”可单独关闭部分零件。
 3. 未做可动部件绑定（扳机/枪机可单独拆分；弹鼓已拆分用于换弹动画）。
+
+> 更新：本 SMG 现为 de-castle 专属蒸汽朋克武器组的一部分，同伴还有按设计图建模的 `pistol_castle / sniper_castle / shotgun_castle / lmg_castle`（见 `blender/castle_weapons/README.md`）。全部 5 把仅在 `de-castle` 懒加载。

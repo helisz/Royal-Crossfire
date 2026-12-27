@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 
 export type MuzzleFlashWeaponType = 'pistol' | 'smg' | 'shotgun' | 'hmg' | 'lmg' | 'sniper';
+export type MuzzleFlashVariant = 'base' | 'castle';
 
 export interface MuzzleFlashConfig {
   color: string;
@@ -17,6 +18,13 @@ export interface MuzzleFlashConfig {
   adsZPush: number;
   adsLightMult: number;
   outlineScale: number;
+  glowColor?: string;
+  sparkColor?: string;
+  smokeColor?: string;
+  sparkCount?: number;
+  smokeCount?: number;
+  glowScale?: number;
+  starScale?: number;
 }
 
 export const FLASH_CONFIGS: Record<'pistol' | 'smg' | 'shotgun' | 'hmg' | 'sniper', MuzzleFlashConfig>;
@@ -24,6 +32,7 @@ export const FLASH_CONFIGS: Record<'pistol' | 'smg' | 'shotgun' | 'hmg' | 'snipe
 export interface MuzzleFlashOptions {
   withLight?: boolean;
   renderOrder?: number;
+  variant?: MuzzleFlashVariant;
   onScopeFlash?: (info: { color: string; duration: number }) => void;
 }
 

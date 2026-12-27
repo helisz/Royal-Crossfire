@@ -55,10 +55,21 @@ describe('first-person arms rig', () => {
       expect(['mag', 'shotgun', 'sniperBolt']).toContain(spec.reload.kind);
       expect(spec.right.forward[2]).toBeLessThan(0);
     }
-    const castle = getWeaponGripSpec('smg', true, 'smg');
-    const base = getWeaponGripSpec('smg', false, 'smg');
-    expect(castle).not.toBe(base);
-    expect(castle.reload.magGrab).not.toEqual(base.reload.magGrab);
+    for (const id of ['pistol', 'smg', 'sniper', 'shotgun', 'lmg'] as const) {
+      const castle = getWeaponGripSpec(id, true, weaponTypes[id] as never);
+      const base = getWeaponGripSpec(id, false, weaponTypes[id] as never);
+      expect(castle).not.toBe(base);
+      expect(castle.reload.magGrab).not.toEqual(base.reload.magGrab);
+      for (const side of [castle.left, castle.right]) {
+        expect(side.contact.every(Number.isFinite)).toBe(true);
+        expect(Math.hypot(...side.forward)).toBeGreaterThan(0.1);
+        expect(Math.hypot(...side.back)).toBeGreaterThan(0.1);
+      }
+      if (castle.reload.kind === 'shotgun') {
+        expect(castle.reload.shellEntry?.every(Number.isFinite)).toBe(true);
+        expect(castle.reload.shellChamber?.every(Number.isFinite)).toBe(true);
+      }
+    }
   });
 
   it('defines finite finger curls for every preset', () => {

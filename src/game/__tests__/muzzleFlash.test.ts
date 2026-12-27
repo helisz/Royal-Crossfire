@@ -4,11 +4,11 @@ import { FLASH_CONFIGS, createMuzzleFlash } from '../muzzleFlash.js';
 describe('muzzleFlash (Borderlands cel-shaded)', () => {
   it('defines distinct configs for all 5 weapon types', () => {
     expect(Object.keys(FLASH_CONFIGS)).toEqual(['pistol', 'smg', 'shotgun', 'hmg', 'sniper']);
-    expect(FLASH_CONFIGS.pistol.duration).toBe(0.04);
-    expect(FLASH_CONFIGS.smg.duration).toBe(0.045);
-    expect(FLASH_CONFIGS.shotgun.duration).toBe(0.07);
-    expect(FLASH_CONFIGS.hmg.duration).toBe(0.055);
-    expect(FLASH_CONFIGS.hmg.adsDuration).toBe(0.04);
+    expect(FLASH_CONFIGS.pistol.duration).toBe(0.055);
+    expect(FLASH_CONFIGS.smg.duration).toBe(0.055);
+    expect(FLASH_CONFIGS.shotgun.duration).toBe(0.09);
+    expect(FLASH_CONFIGS.hmg.duration).toBe(0.065);
+    expect(FLASH_CONFIGS.hmg.adsDuration).toBe(0.05);
     expect(FLASH_CONFIGS.sniper.color).toBe('#33F0FF');
     expect(FLASH_CONFIGS.sniper.lightColor).toBe('#33F0FF');
   });
@@ -27,8 +27,10 @@ describe('muzzleFlash (Borderlands cel-shaded)', () => {
     expect(flash.light?.intensity).toBeCloseTo(FLASH_CONFIGS.shotgun.lightIntensity * 0.5, 4);
 
     flash.update(FLASH_CONFIGS.shotgun.duration);
-    expect(flash.group.visible).toBe(false);
     expect(flash.light?.intensity).toBe(0);
+    // Lingering embers / smoke keep the FX group alive briefly, then fully hide it.
+    flash.update(1.5);
+    expect(flash.group.visible).toBe(false);
     flash.dispose();
   });
 
@@ -63,6 +65,19 @@ describe('muzzleFlash (Borderlands cel-shaded)', () => {
     flash.trigger(true, { scopeIn: false });
     expect(meshRoot.visible).toBe(true);
     flash.dispose();
+  });
+
+  it('adds castle palette overrides without changing base colors', () => {
+    const onScopeBase = vi.fn();
+    const onScopeCastle = vi.fn();
+    const b = createMuzzleFlash('sniper', { onScopeFlash: onScopeBase });
+    const c = createMuzzleFlash('sniper', { variant: 'castle', onScopeFlash: onScopeCastle });
+    b.trigger(true, { scopeIn: true });
+    c.trigger(true, { scopeIn: true });
+    expect(onScopeBase).toHaveBeenCalledWith(expect.objectContaining({ color: '#33F0FF' }));
+    expect(onScopeCastle).toHaveBeenCalledWith(expect.objectContaining({ color: '#FFD27A' }));
+    b.dispose();
+    c.dispose();
   });
 
   it('maps lmg alias cleanly to hmg config', () => {

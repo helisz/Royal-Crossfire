@@ -87,6 +87,19 @@ Every mode now uses dedicated, fully articulated first-person arms instead of th
 
 Hands have five fingers with three joints each, wrap every weapon's actual grip/fore-grip, and animate through ADS, trigger squeeze, magazine/shotgun/sniper/bolt reloads, per-shot shotgun pump and grenade pin-pull/throw. See [blender/fp_arms/README.md](./blender/fp_arms/README.md) for the full pipeline and measurements.
 
+### de-castle steampunk weapon set & firing FX
+
+On **de-castle**, every player weapon swaps to a bespoke steampunk GLB built from the four design sheets (Pistol / Sniper / Shotgun / Heavy Machine Gun) plus the existing steampunk SMG:
+
+- **Steampunk Pistol:** octagonal heavy barrel, brass muzzle/bands, under-barrel plunger, exposed revolver cylinder/slide, two pressure gauges, copper pipe loop, ornate trigger guard and walnut grip-magazine cassette.
+- **Steampunk Sniper:** slotted muzzle brake, copper cooling coil, walnut fore-end, side-gauge/valve receiver, long brass-ringed scope and walnut stock with embedded gauge.
+- **Steampunk Shotgun:** twin tubes, slotted heat shield, walnut pump fore-end, side loading port, lever loop, pressure gauge and visible red 12-gauge shell during shell-by-shell reloads.
+- **Steampunk HMG:** flared muzzle, finned barrel jacket, wooden carry handle, folded bipod/support tube, brass ammo box with side belt cartridges, gauges/copper pipes and walnut stock.
+
+The four new guns are lazy-loaded only with `de-castle` (~1.8 MB total, 5.3k–9.5k tris each, one baked 1024² albedo atlas each) and replace the standard P-9 / Longshot / Rustbore / M250 first-person models; other maps, bots and Destiny/Zombie weapons are unchanged. Full pipeline, pivots, reload poses and stats: [blender/castle_weapons/README.md](./blender/castle_weapons/README.md).
+
+**Muzzle flashes & firing FX:** firing effects were also rebuilt in `src/game/muzzleFlash.js` — additive star-flare/halo sprites, flying golden embers, drifting smoke wisps, a lingering muzzle heat glow, richer per-weapon light/intensity tuning and a warm amber **castle** palette (sniper included). The cel-shaded cone petals/ink outline, ADS behaviour and sniper scope-in flash are preserved. Preview at `/muzzle-flash-preview.html`.
+
 ### Zombie Survival Night
 
 You are the only survivor in Spooky House and have one life. Eight windows and the boarded front entrance are entry points. Walkers, runners, spitters, and a brute every fifth wave attack the house, and the exterior graveyard is out of bounds.

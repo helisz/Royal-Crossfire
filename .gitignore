@@ -6,3 +6,8 @@ qa/
 .DS_Store
 __pycache__/
 *.blend1
+blender/castle_weapons/game/
+blender/castle_weapons/*_low.blend
+blender/castle_weapons/*_game.blend
+blender/castle_weapons/*.log
+blender/castle_weapons/*.blend1
