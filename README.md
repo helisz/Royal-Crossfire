@@ -4,9 +4,9 @@
 
 A single-player browser FPS built with React, TypeScript, three.js, and Vite. Two modes, three maps, five guns, three TDM classes, throwables and skills, desktop and touch controls, and a compact mobile-first interface.
 
-**Live demo:** https://helisz.github.io/dsh-fps-test1/
+**Live demo:** https://helisz.github.io/Royal-Crossfire/
 
-**Android APK:** https://helisz.github.io/dsh-fps-test1/capacitor/frostbite-android.apk
+**Android APK:** https://helisz.github.io/Royal-Crossfire/capacitor/frostbite-android.apk
 
 ## 版本号发布约定
 

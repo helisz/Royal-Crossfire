@@ -13,7 +13,7 @@ import json
 import importlib
 
 ROOT = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else \
-    "/Users/chrishe/GitRepository/dsh-fps-test1/blender/de_castle"
+    "/Users/chrishe/GitRepository/Royal-Crossfire/blender/de_castle"
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 import bl_geo

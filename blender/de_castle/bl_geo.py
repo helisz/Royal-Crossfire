@@ -1495,7 +1495,7 @@ def setup_world_and_sun(sun_energy=4.3):
     out = nt.nodes.new("ShaderNodeOutputWorld")
     bg = nt.nodes.new("ShaderNodeBackground")
     env = nt.nodes.new("ShaderNodeTexEnvironment")
-    hdri = "/Users/chrishe/GitRepository/dsh-fps-test1/public/hdri/qwantani_afternoon_puresky_1k.hdr"
+    hdri = "/Users/chrishe/GitRepository/Royal-Crossfire/public/hdri/qwantani_afternoon_puresky_1k.hdr"
     if os.path.exists(hdri):
         env.image = bpy.data.images.load(hdri, check_existing=True)
     mapping = nt.nodes.new("ShaderNodeMapping")

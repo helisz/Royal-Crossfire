@@ -3,7 +3,7 @@ import bpy
 import os
 import json
 
-ROOT = "/Users/chrishe/GitRepository/dsh-fps-test1/blender/de_castle"
+ROOT = "/Users/chrishe/GitRepository/Royal-Crossfire/blender/de_castle"
 out = os.environ.get("DE_GLB_OUT") or os.path.join(ROOT, "de_castle.glb")
 fmt = os.environ.get("DE_GLB_FMT", "AUTO")
 if fmt == "PNG":

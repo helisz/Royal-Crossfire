@@ -4,9 +4,9 @@ A thin Android wrapper around the FROSTBITE live build, built with Capacitor. Th
 
 | | |
 |---|---|
-| Live game (fixed URL) | https://helisz.github.io/dsh-fps-test1/ |
-| Game source | https://github.com/helisz/dsh-fps-test1 |
-| APK download | https://helisz.github.io/dsh-fps-test1/capacitor/frostbite-android.apk |
+| Live game (fixed URL) | https://helisz.github.io/Royal-Crossfire/ |
+| Game source | https://github.com/helisz/Royal-Crossfire |
+| APK download | https://helisz.github.io/Royal-Crossfire/capacitor/frostbite-android.apk |
 | Package | `io.github.helisz.frostbite` |
 | Version | 1.1.1 (versionCode 2) |
 | Requirements | Android 7.0+ (API 24), a current Android System WebView with WebGL 2, internet access |
@@ -112,7 +112,7 @@ keyPassword=<your key password>
 3. copies the APK to `dist/capacitor/frostbite-android.apk`;
 4. uploads `dist/` to GitHub Pages.
 
-The README link is `https://helisz.github.io/dsh-fps-test1/capacitor/frostbite-android.apk`. When rebuilding the APK, commit both `frostbite-android.apk` and `frostbite-android.apk.sha256` together, then wait for the Pages workflow to finish before sharing the link. The APK is about 13 MB (most of it is the branded splash art), so it stays directly in git without LFS.
+The README link is `https://helisz.github.io/Royal-Crossfire/capacitor/frostbite-android.apk`. When rebuilding the APK, commit both `frostbite-android.apk` and `frostbite-android.apk.sha256` together, then wait for the Pages workflow to finish before sharing the link. The APK is about 13 MB (most of it is the branded splash art), so it stays directly in git without LFS.
 
 ## Updating
 

@@ -8,7 +8,7 @@ import os
 import math
 import time
 
-ROOT = "/Users/chrishe/GitRepository/dsh-fps-test1/blender/de_castle"
+ROOT = "/Users/chrishe/GitRepository/Royal-Crossfire/blender/de_castle"
 OUT = os.path.join(ROOT, "renders")
 os.makedirs(OUT, exist_ok=True)
 
