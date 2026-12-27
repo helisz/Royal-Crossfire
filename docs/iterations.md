@@ -337,3 +337,12 @@ User feedback after v1.0 drove one combined iteration:
   - Enemy eye→torso LOS via `world.raycast`; dynamic yaw faces nearest living enemy, then teammate, then map center.
   - `respawnPlayer` and `respawnBot` use `pickTdmRespawn`; initial player/bots and zombie mode keep team pads/spooky spawn; spawn protection, respawn drop-in and respawn beacon preserved; recent-spawn memory resets per match/map.
 - **Verification:** headless Chrome all 4 TDM maps — opening spawns on team pads; with blue mates at map centre and red enemies near blue spawn, six consecutive blue picks landed 2.5–8.6m from mates, 19.8–30.3m from enemies, openness 0.63–1.0, all distinct; actual player/bot respawns succeed with 0 errors. 164 tests pass (8 new `tdmSpawn.test.ts` cases) + UI audit pass.
+
+
+## Phase 30 — Simplified class-selection menu
+
+- `ClassMenu.tsx` cleanup per circled screenshot areas:
+  - Removed per-tab tagline `<em>{def.tagline}</em>` from ASSAULT / SUPPORT / RECON tabs (icon + class name remain).
+  - Removed the selected-class header tagline next to the class name; class blurb paragraph remains.
+  - Removed `.cs-weapon-blurb` description paragraphs from both SHORT GUN and MAIN GUN cards (weapon icon, name, short name, DMG/MAG/RANGE stats remain).
+- Verified desktop 1280×720: classes tab row and weapon cards are more compact; throwable/skill cards unchanged; all 3 tabs switch cleanly; 0 legacy tagline/weapon-blurb nodes rendered; UI audit passes; 164 tests pass.

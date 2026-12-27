@@ -78,7 +78,6 @@ function WeaponDetail({
           </div>
         </div>
       </div>
-      <p className="cs-weapon-blurb">{def.blurb}</p>
     </div>
   );
 }
@@ -270,7 +269,6 @@ export function ClassMenu({
                   </span>
                   <span className="class-select-tab-copy">
                     <strong>{def.name}</strong>
-                    <em>{def.tagline}</em>
                   </span>
                 </button>
               );
@@ -293,7 +291,6 @@ export function ClassMenu({
             <div className="class-select-class-copy">
               <div className="class-select-class-title-row">
                 <h2 className="class-select-class-name">{selectedDef.name}</h2>
-                <span className="class-select-class-tagline">{selectedDef.tagline}</span>
               </div>
               <p className="class-select-class-blurb">{selectedDef.blurb}</p>
             </div>

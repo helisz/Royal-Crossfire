@@ -315,6 +315,10 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     // class-select backgrounds: preloaded/decoded art in assault→support→recon order, lightweight crossfade
     const classMenu = read('src/ui/ClassMenu.tsx');
     const bgModule = read('src/ui/classBackgrounds.ts');
+    // simplified class menu: no tab taglines, header tagline or weapon blurb descriptions
+    expect(classMenu).not.toContain('class-select-class-tagline');
+    expect(classMenu).not.toContain('<em>{def.tagline}</em>');
+    expect(classMenu).not.toContain('cs-weapon-blurb');
     expect(classMenu).toContain("import { CLASS_BACKGROUNDS } from './classBackgrounds';");
     expect(classMenu).toContain('<img');
     expect(classMenu).toContain('className={\'class-select-bg-img\'');
