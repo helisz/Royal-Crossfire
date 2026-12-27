@@ -227,3 +227,11 @@ User feedback after v1.0 drove one combined iteration:
   - Hugged all Middle, Well and A courtyard crates/barrels to wall edges/corners (kept arches, stairs, well, basin, platform steps and scaffolds clear); moved Middle props away from the pool.
 - Rebuilt mobile variant with `textures_mobile` + mobile geometry LOD, desktop with default 1K textures, then ran the deterministic texture repaint + finalize pass on both public GLBs; regenerated `src/game/world/castleColliders.ts` from Blender colliders (338 colliders, 13 circles).
 - Updated nav test target out of the pool, added pool/barricade regression checks; verified in headless Chrome: pool visible/centred, courtyard props at walls, B hall open with no railing.
+
+
+## Phase 18 — BF1-style kill confirmation
+
+- Shrunk kill confirmation: skull SVG 68→42px desktop (34px touch), label max 38→20px / min 15px (touch 14px), thinner ink stroke/shadow.
+- Replaced the single 1.25s popup with a BF1-style horizontal skull row: every `kill-popup` event appends a skull (`KillSkullState`); each skull has its own fixed `KILL_SKULL_DISPLAY_MS = 1900ms` timer and expires independently (later kills do not refresh earlier skulls). The score/label pops with its own fixed lifetime keyed to the latest kill.
+- TDM multi-kill window shortened to `KILL_STREAK_WINDOW = 1.8s` (config) and scoring extracted to `src/game/killStreak.ts` (`applyKillToStreak`): base 100/kill (+50 headshot) accumulates across the streak (DOUBLE +200, TRIPLE +300 normal; headshot bonuses accumulate), resetting after the window or on player death.
+- Added `src/game/__tests__/killStreak.test.ts` (3 tests) and UI regression checks; verified in headless Chrome with three simultaneous kills (3 horizontal skulls, 43px each, label 20px `TRIPLE KILL +300`) and independent expiry.

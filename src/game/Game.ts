@@ -7,6 +7,7 @@ import {
   warmupExigentRenderer,
 } from './exigentCharacter';
 import { gateFrame } from './frameLimit';
+import { applyKillToStreak } from './killStreak';
 import { setGeometryDetail } from './geometryKit';
 import { createZombieRig } from './zombieModels';
 import { preloadCastleWeaponModels, warmupWeaponGlbModels } from './weaponGlbModels';
@@ -406,6 +407,7 @@ export class Game implements ZombieHost {
   private playerDamage = 0;
   private playerHeadshotKills = 0;
   private playerKillStreak = 0;
+  private playerKillStreakPoints = 0;
   private playerLastKillAt = -10;
   private debugColliders = false;
   private readonly rendererAntialias: boolean;
@@ -852,6 +854,7 @@ export class Game implements ZombieHost {
     this.feed = [];
     this.feedId = 0;
     this.playerKillStreak = 0;
+    this.playerKillStreakPoints = 0;
     this.playerLastKillAt = -10;
     this.firstBlood = false;
     this.warned30 = false;
@@ -966,6 +969,7 @@ export class Game implements ZombieHost {
     this.feed = [];
     this.feedId = 0;
     this.playerKillStreak = 0;
+    this.playerKillStreakPoints = 0;
     this.playerLastKillAt = -10;
     this.firstBlood = false;
     this.warned30 = false;
@@ -3977,9 +3981,20 @@ export class Game implements ZombieHost {
     }
 
     if (!selfKill && killer.isPlayer) {
-      const points = 100 + (headshot ? 50 : 0);
-      this.playerKillStreak = this.time - this.playerLastKillAt <= 5.5 ? this.playerKillStreak + 1 : 1;
-      this.playerLastKillAt = this.time;
+      // Battlefield-style multi-kill score: every kill in the streak adds to the cumulative total.
+      const nextStreak = applyKillToStreak(
+        {
+          streak: this.playerKillStreak,
+          points: this.playerKillStreakPoints,
+          lastKillAt: this.playerLastKillAt,
+        },
+        this.time,
+        headshot,
+      );
+      this.playerKillStreak = nextStreak.streak;
+      this.playerKillStreakPoints = nextStreak.points;
+      this.playerLastKillAt = nextStreak.lastKillAt;
+      const points = nextStreak.points;
       const streakLabel =
         this.playerKillStreak === 2
           ? 'DOUBLE KILL'
@@ -4006,6 +4021,7 @@ export class Game implements ZombieHost {
 
     if (victim.isPlayer) {
       this.playerKillStreak = 0;
+      this.playerKillStreakPoints = 0;
       this.playerLastKillAt = -10;
       this.player.alive = false;
       this.playerRespawnAt = this.time + RESPAWN_TIME;

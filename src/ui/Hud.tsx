@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { formatTime, WEAPONS } from '../game/config';
+import { formatTime, KILL_SKULL_DISPLAY_MS, WEAPONS } from '../game/config';
 import { DEFAULT_TDM_CLASS, TDM_CLASSES, THROWABLES } from '../game/classes';
 import { ADS_OPTIC_HIDE_CROSSHAIR_AT } from '../game/ads';
 import { damageWorldBearing, normalizeRadians, relativeDamageAngle } from '../game/damageDirection';
@@ -52,6 +52,11 @@ interface KillPopupState {
   streak: number;
 }
 
+interface KillSkullState {
+  id: number;
+  headshot: boolean;
+}
+
 interface HitFlashState {
   id: number;
   damage: number;
@@ -86,7 +91,7 @@ function buildDamageArcPath(halfAngle = Math.PI / 7, innerR = 42.5, outerR = 49)
 
 const DAMAGE_ARC_PATH = buildDamageArcPath();
 
-function KillSkullBadge({ headshot }: { headshot: boolean; streak: number }) {
+function KillSkullBadge({ headshot }: { headshot: boolean }) {
   const accent = headshot ? '#A63A32' : '#B89455';
   const rays = [
     '44,2 49,25 44,31 39,25',
@@ -102,8 +107,8 @@ function KillSkullBadge({ headshot }: { headshot: boolean; streak: number }) {
     <svg
       className="kill-badge-svg"
       viewBox="0 0 88 88"
-      width="68"
-      height="68"
+      width="42"
+      height="42"
       aria-hidden="true"
       focusable="false"
     >
@@ -227,6 +232,7 @@ export function Hud({
   const [shieldPing, setShieldPing] = useState<{ id: number } | null>(null);
   const [banner, setBanner] = useState<BannerState | null>(null);
   const [killPopup, setKillPopup] = useState<KillPopupState | null>(null);
+  const [killSkulls, setKillSkulls] = useState<KillSkullState[]>([]);
   const [hitFlash, setHitFlash] = useState<HitFlashState | null>(null);
   const [shieldBreak, setShieldBreak] = useState<{ id: number } | null>(null);
   const [scopeFlash, setScopeFlash] = useState<{ id: number; color: string } | null>(null);
@@ -355,13 +361,26 @@ export function Hud({
         schedule('banner', () => setBanner(null), (event.duration ?? 2000) + 150);
       } else if (event.type === 'kill-popup') {
         seq.current++;
+        const skullId = seq.current;
+        // BF1-style: every kill adds its own skull in a horizontal row; each skull has a fixed
+        // lifetime (older skulls are not refreshed by later kills) and disappears independently.
+        setKillSkulls((prev) => [...prev, { id: skullId, headshot: event.headshot }]);
+        const skullTimerKey = `killskull-${skullId}`;
+        schedule(
+          skullTimerKey,
+          () => {
+            setKillSkulls((prev) => prev.filter((skull) => skull.id !== skullId));
+            delete timers.current[skullTimerKey];
+          },
+          KILL_SKULL_DISPLAY_MS,
+        );
         setKillPopup({
-          id: seq.current,
+          id: skullId,
           text: event.text,
           headshot: event.headshot,
           streak: event.streak ?? 1,
         });
-        schedule('killpopup', () => setKillPopup(null), 1250);
+        schedule('killpopup', () => setKillPopup(null), KILL_SKULL_DISPLAY_MS);
       } else if (event.type === 'scope-flash') {
         seq.current++;
         setScopeFlash({ id: seq.current, color: event.color });
@@ -684,14 +703,27 @@ export function Hud({
         </div>
       )}
 
-      {killPopup && (
+      {killSkulls.length > 0 && (
         <div
-          key={killPopup.id}
-          className={`kill-popup${killPopup.headshot ? ' is-head' : ''}${killPopup.streak >= 2 ? ' is-streak' : ''}`}
+          className={`kill-popup${killPopup?.headshot ? ' is-head' : ''}${killPopup && killPopup.streak >= 2 ? ' is-streak' : ''}`}
+          style={{ '--kill-popup-duration': `${KILL_SKULL_DISPLAY_MS}ms` } as CSSProperties}
           aria-hidden="true"
         >
-          <KillSkullBadge headshot={killPopup.headshot} streak={killPopup.streak} />
-          <span className="kill-popup-label typo-comic-sfx">{killPopup.text}</span>
+          <div className="kill-skull-row">
+            {killSkulls.map((skull) => (
+              <span
+                key={skull.id}
+                className={`kill-skull-slot${skull.headshot ? ' is-head' : ''}`}
+              >
+                <KillSkullBadge headshot={skull.headshot} />
+              </span>
+            ))}
+          </div>
+          {killPopup && (
+            <span key={killPopup.id} className="kill-popup-label typo-comic-sfx">
+              {killPopup.text}
+            </span>
+          )}
         </div>
       )}
 

@@ -275,5 +275,15 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(gameGait).toContain('this.bobPhase += dt * (wantsSprint ? 12.4 : 7.9)');
     expect(gameGait).toContain('const stride = wantsSprint ? 2.65 : 2.1;');
     expect(read('src/game/viewmodel.ts')).toContain('0.021 * walkBob + 0.056 * sprintBob');
+    // BF1-style kill feedback: smaller skull/text, horizontal independent skull row, cumulative streak score
+    const hud = read('src/ui/Hud.tsx');
+    const hudCss = read('src/styles/hud.css');
+    expect(hud).toContain('kill-skull-row');
+    expect(hud).toContain('KILL_SKULL_DISPLAY_MS');
+    expect(hud).toContain('setKillSkulls');
+    expect(hudCss).toContain('width: 42px;');
+    expect(hudCss).toContain('killSkullPop');
+    expect(read('src/styles/font-system.css')).toContain('font-size: clamp(15px, 1.8vw, 20px) !important;');
+    expect(read('src/game/Game.ts')).toContain('applyKillToStreak');
   });
 });

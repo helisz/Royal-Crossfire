@@ -134,6 +134,10 @@ export const BOT_RADIUS = 0.38;
 export const BOT_EYE_HEIGHT = 1.56;
 // Bot walk speed reduced 10% (4.25 → 3.825) to match the player's heavier pace.
 export const BOT_WALK_SPEED = 3.825;
+/** Battlefield-style multi-kill window (seconds between kills to continue a streak). */
+export const KILL_STREAK_WINDOW = 1.8;
+/** Fixed display lifetime per skull / latest kill confirmation in the HUD (ms). */
+export const KILL_SKULL_DISPLAY_MS = 1900;
 export const BOT_HEAD_CENTER_HEIGHT = 1.6;
 export const BOT_HEAD_RADIUS = 0.205;
 export const BOT_BODY_LOWER = 0.22;

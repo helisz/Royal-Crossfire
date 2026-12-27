@@ -575,24 +575,32 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   pointer-events: none;
   transform: translateX(-50%);
-  animation: killBadgePop 1.25s cubic-bezier(0.2, 0.88, 0.3, 1);
+}
+
+.kill-skull-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.kill-skull-slot {
+  display: flex;
+  animation: killSkullPop var(--kill-popup-duration, 1.9s) cubic-bezier(0.2, 0.88, 0.3, 1) forwards;
 }
 
 .kill-badge-svg {
-  width: 68px;
-  height: 68px;
-  filter: drop-shadow(0 0 12px rgba(214, 224, 236, 0.65)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+  width: 42px;
+  height: 42px;
+  filter: drop-shadow(0 0 7px rgba(214, 224, 236, 0.55)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
 }
 
-.kill-popup.is-head .kill-badge-svg {
-  filter: drop-shadow(0 0 16px rgba(255, 77, 77, 0.85)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
-}
-
-.kill-popup.is-streak:not(.is-head) .kill-badge-svg {
-  filter: drop-shadow(0 0 14px rgba(214, 224, 236, 0.7)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+.kill-skull-slot.is-head .kill-badge-svg {
+  filter: drop-shadow(0 0 9px rgba(255, 77, 77, 0.75)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
 }
 
 .kill-popup-label {
@@ -609,6 +617,7 @@
   white-space: nowrap;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
+  animation: killLabelPop var(--kill-popup-duration, 1.9s) cubic-bezier(0.2, 0.88, 0.3, 1) forwards;
 }
 
 .kill-popup.is-head .kill-popup-label {
@@ -621,22 +630,43 @@
   color: #ffbe76;
 }
 
-@keyframes killBadgePop {
+@keyframes killSkullPop {
   0% {
     opacity: 0;
-    transform: translate(-50%, 6px) scale(1.35);
+    transform: translateY(4px) scale(1.28);
   }
   14% {
     opacity: 1;
-    transform: translate(-50%, 0) scale(0.95);
+    transform: translateY(0) scale(0.96);
   }
   24% {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1.04);
+    transform: translateY(0) scale(1.02);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
   100% {
+    opacity: 0;
+    transform: translateY(0) scale(0.94);
+  }
+}
+
+@keyframes killLabelPop {
+  0% {
+    opacity: 0;
+    transform: translateY(3px) scale(1.14);
+  }
+  16% {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+    transform: translateY(0) scale(1);
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -1852,6 +1882,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .kill-popup,
+  .kill-skull-slot,
+  .kill-popup-label,
   .damage-flash,
   .blood-splatter-wrap {
     animation: none !important;
