@@ -5,6 +5,7 @@ import exigentUrl from '../assets/models/exigentdestiny_2.glb?url';
 import armorCastleUrl from '../assets/models/armor_castle.glb?url';
 import armorCastleHiUrl from '../assets/models/armor_castle_hi.glb?url';
 import type { Team } from './types';
+import { toonGradientMap } from './stylized';
 
 /**
  * Imported Exigent/Destiny 2 character (CC-BY-4.0, Elite Big Speakerman / Sketchfab).
@@ -269,10 +270,10 @@ function recolourAccentMap(source: THREE.Texture, team: Team, matName: string): 
       g = g * (1 - mix) + tg * plateBrightness * mix;
       b = b * (1 - mix) + tb * plateBrightness * mix;
     }
-    // Gentle global armour lift so black carbon still reads in shadowed maps.
-    data[i] = Math.min(255, Math.round(r * 1.14 + 6));
-    data[i + 1] = Math.min(255, Math.round(g * 1.14 + 6));
-    data[i + 2] = Math.min(255, Math.round(b * 1.14 + 6));
+    // Stylized paint lift so dark carbon still reads under toon banding.
+    data[i] = Math.min(255, Math.round(r * 1.28 + 12));
+    data[i + 1] = Math.min(255, Math.round(g * 1.28 + 12));
+    data[i + 2] = Math.min(255, Math.round(b * 1.28 + 12));
   }
   ctx.putImageData(img, 0, 0);
   return makeCanvasTexture(canvas, source, THREE.SRGBColorSpace);
@@ -301,7 +302,7 @@ function buildEmissiveMask(source: THREE.Texture): THREE.CanvasTexture | null {
 
 /** Fresnel team-coloured rim glow so dark armour stays readable in shadowed maps. */
 function applyTeamRim(
-  mat: THREE.MeshStandardMaterial,
+  mat: THREE.Material,
   team: Team,
   color: THREE.Color,
   strength = 0.42,
@@ -342,24 +343,19 @@ function convertMaterials(root: THREE.Object3D): Record<Team, Map<string, THREE.
     seen.add(sourceMat);
     const baseMap = sourceMat.map ?? null;
     const mask = baseMap ? buildEmissiveMask(baseMap) : null;
-    const normalMap = sourceMat.normalMap ?? null;
     for (const team of ['blue', 'red'] as const) {
       const recoloured = baseMap ? recolourAccentMap(baseMap, team, matName) : null;
       const color = new THREE.Color(TEAM_HIGHLIGHT[team]);
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = new THREE.MeshToonMaterial({
         name: `${matName}_${team}`,
         map: recoloured,
-        normalMap,
-        normalScale: sourceMat.normalScale ? sourceMat.normalScale.clone() : new THREE.Vector2(1, 1),
-        roughness: 0.62,
-        metalness: 0.36,
-        envMapIntensity: 1.12,
+        gradientMap: toonGradientMap(),
         emissive: color,
         emissiveMap: mask,
-        emissiveIntensity: 1.65,
+        emissiveIntensity: 1.25,
         side: THREE.FrontSide,
       });
-      applyTeamRim(mat, team, color);
+      applyTeamRim(mat, team, color, 0.32);
       teamMaterials[team].set(matName, mat);
     }
   });
@@ -438,21 +434,15 @@ function convertArmorMaterials(root: THREE.Object3D): Record<Team, Map<string, T
     const redMap = baseMap ? recolourArmorMap(baseMap, 'red') : null;
     for (const team of ['blue', 'red'] as const) {
       const color = new THREE.Color(TEAM_HIGHLIGHT[team]);
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = new THREE.MeshToonMaterial({
         name: `${matName}_${team}`,
         map: team === 'blue' ? baseMap : redMap ?? baseMap,
-        normalMap: sourceMat.normalMap ?? null,
-        normalScale: new THREE.Vector2(1, 1),
-        roughnessMap: sourceMat.roughnessMap ?? null,
-        metalnessMap: sourceMat.metalnessMap ?? null,
-        roughness: 0.85,
-        metalness: 0.55,
-        envMapIntensity: 1.05,
+        gradientMap: toonGradientMap(),
         side: THREE.FrontSide,
       });
       mat.emissive.set('#000000');
       mat.emissiveIntensity = 0;
-      applyTeamRim(mat, team, color, 0.04);
+      applyTeamRim(mat, team, color, 0.16);
       teamMaterials[team].set(matName, mat);
     }
   });
@@ -1012,7 +1002,7 @@ export function createExigentFirstPersonArms(
   const materials = tpl.teamMaterials[team];
 
   const visibleMeshes: THREE.SkinnedMesh[] = [];
-  const armMaterialClones: THREE.MeshStandardMaterial[] = [];
+  const armMaterialClones: THREE.Material[] = [];
   root.traverse((obj) => {
     const mesh = obj as THREE.SkinnedMesh;
     if (!mesh.isSkinnedMesh) return;
@@ -1025,19 +1015,16 @@ export function createExigentFirstPersonArms(
     mesh.visible = keep;
     if (!keep) return;
     if (materials.has(matName)) {
-      const baseMat = materials.get(matName) as THREE.MeshStandardMaterial;
-      const fpMat = baseMat.clone() as THREE.MeshStandardMaterial;
+      const baseMat = materials.get(matName) as THREE.MeshToonMaterial;
+      const fpMat = baseMat.clone() as THREE.MeshToonMaterial;
       fpMat.onBeforeCompile = baseMat.onBeforeCompile;
       fpMat.customProgramCacheKey = baseMat.customProgramCacheKey;
-      fpMat.envMapIntensity = 0.34;
       if (isCastle) {
         fpMat.emissiveIntensity = 0;
-        fpMat.color.multiplyScalar(0.68);
+        fpMat.color.multiplyScalar(0.82);
       } else {
-        fpMat.roughness = 0.82;
-        fpMat.metalness = 0.2;
-        fpMat.emissiveIntensity = 0.75;
-        fpMat.color.multiplyScalar(0.38);
+        fpMat.emissiveIntensity = 0.55;
+        fpMat.color.multiplyScalar(0.55);
       }
       armMaterialClones.push(fpMat);
       mesh.material = fpMat;

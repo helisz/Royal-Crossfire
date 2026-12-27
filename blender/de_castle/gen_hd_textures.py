@@ -19,12 +19,12 @@ os.makedirs(HD, exist_ok=True)
 t0 = time.time()
 G.RES = 2048
 G.OUT = HD
-G.gen_stone("stone_wall", base=(0.345, 0.325, 0.285), mortar=(0.235, 0.22, 0.195), moss=0.42, rows=5, seed=7)
-G.gen_stone("stone_dark", base=(0.265, 0.25, 0.225), mortar=(0.185, 0.175, 0.16), moss=0.46, rows=5, seed=27)
+G.gen_stone("stone_wall", base=(0.54, 0.47, 0.37), mortar=(0.18, 0.19, 0.21), moss=0.28, rows=4, seed=7)
+G.gen_stone("stone_dark", base=(0.34, 0.38, 0.44), mortar=(0.12, 0.14, 0.18), moss=0.24, rows=4, seed=27)
 G.gen_trim("stone_trim")
 G.gen_cobble()
 G.gen_wood("wood_planks")
-G.gen_wood("wood_crate", base=(0.40, 0.295, 0.18), dark=(0.19, 0.125, 0.072), seed=57, planks=5)
+G.gen_wood("wood_crate", base=(0.50, 0.34, 0.19), dark=(0.22, 0.14, 0.08), seed=57, planks=4)
 G.gen_straw()
 G.gen_shingles()
 hero = {"stone_wall", "stone_dark", "stone_trim", "cobble", "wood_planks", "wood_crate", "roof_shingles", "straw"}

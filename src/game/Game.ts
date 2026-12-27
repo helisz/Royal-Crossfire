@@ -714,9 +714,22 @@ export class Game implements ZombieHost, DestinyHost {
     this.effects = new Effects(this.world.scene);
     this.effects.setGore(this.settings.gore);
     this.renderer.setClearColor('#586d82', 1);
+    let createdStylePost = false;
+    if (this.world.mapId === 'de-castle' && !this.postFX) {
+      // Castle always runs the light stylized grade + ink-outline pass, even on Low.
+      this.postFX = new PostFX(
+        this.renderer,
+        this.world.scene,
+        this.camera,
+        this.viewModel.scene,
+        this.viewModel.camera,
+      );
+      createdStylePost = true;
+    }
     this.postFX?.setWorld(this.world.scene);
     this.applyShadowQuality();
     this.syncEnvironment();
+    if (createdStylePost) this.resize();
     if (!this.worldCache.has(key)) this.warmSceneForRender(this.world.scene);
   }
 
@@ -1977,8 +1990,8 @@ export class Game implements ZombieHost, DestinyHost {
     this.camera.updateProjectionMatrix();
     this.viewModel.setAspect(width / height);
     this.viewModel.setViewHeight(height);
-    if (this.usePostFX) {
-      this.postFX?.setSize(width, height, pixelRatio);
+    if (this.postFX && (this.usePostFX || this.world.mapId === 'de-castle')) {
+      this.postFX.setSize(width, height, pixelRatio);
     }
     this.holoOutline?.resize(width, height);
   }
@@ -2013,8 +2026,9 @@ export class Game implements ZombieHost, DestinyHost {
     // (auto default remains off on Low via resolveGraphicsOptions).
     const postEnabled = next.postProcessing;
     this.usePostFX = postEnabled || needsPostAALayer || needsPostNoAALayer;
+    const styleCastle = this.world.mapId === 'de-castle';
 
-    if (this.usePostFX && !this.postFX) {
+    if ((this.usePostFX || styleCastle) && !this.postFX) {
       this.postFX = new PostFX(
         this.renderer,
         this.world.scene,
@@ -2027,6 +2041,7 @@ export class Game implements ZombieHost, DestinyHost {
     this.postFX?.setOptions({
       postProcessing: postEnabled,
       antiAlias: next.antiAlias,
+      stylePass: styleCastle,
     });
     this.applyShadowQuality();
     if (force || next.tier !== prev.tier) {
@@ -2082,18 +2097,32 @@ export class Game implements ZombieHost, DestinyHost {
       mapId === 'italian-town' ||
       mapId === 'de-castle';
     const isCastle = mapId === 'de-castle';
-    // Castle gets IBL even on touch Low: its PBR stone/foliage otherwise renders flat and chalky.
-    const envAllowed = this.graphics !== 'low' || isCastle;
-    this.renderer.toneMappingExposure = isCastle ? 1.02 : 1.16;
+    // Stylized castle uses hand-painted toon materials + baked AO instead of HDRI IBL,
+    // saving an HDR fetch, PMREM generation and per-pixel environment sampling.
+    const envAllowed = this.graphics !== 'low' && !isCastle;
+    this.renderer.toneMappingExposure = isCastle ? 1.04 : 1.16;
     if (isCastle) {
       this.castleSunGlare = 0;
       this.castleSunBlocked = false;
       this.castleSunCheckAt = 0;
-      this.castleExposure = 1.02;
+      this.castleExposure = 1.04;
     }
+    // setMapStyle first so castleStyle is known before setOptions configures RenderPass vs N8AO.
     this.postFX?.setMapStyle(mapId);
+    this.postFX?.setOptions({
+      postProcessing: this.gfx.postProcessing,
+      antiAlias: this.gfx.antiAlias,
+      stylePass: isCastle,
+    });
     this.postFX?.setColorGrading(isTdmMap);
     this.viewModel.setEnvironmentTone(mapId);
+    if (isCastle) {
+      scene.environment = null;
+      scene.environmentIntensity = 1;
+      this.viewModel.scene.environment = null;
+      this.world.setLowTierLighting(false);
+      return;
+    }
     // The first-person viewmodel always receives an environment map:
     // metallic gun surfaces otherwise go nearly black on Low tier / mobile GPUs.
     if (this.roomEnvironmentTexture) {
@@ -2139,11 +2168,11 @@ export class Game implements ZombieHost, DestinyHost {
         const target = pmrem.fromEquirectangular(hdrTexture);
         pmrem.dispose();
         this.envTargets.set(mapId, target);
-        if (this.world.mapId === mapId && (this.graphics !== 'low' || mapId === 'de-castle')) {
+        if (this.world.mapId === mapId && this.graphics !== 'low') {
           this.world.scene.environment = target.texture;
           this.world.scene.environmentIntensity = ENVIRONMENT_INTENSITY[mapId];
           this.viewModel.scene.environment = target.texture;
-          this.viewModel.scene.environmentIntensity = mapId === 'de-castle' ? 0.64 : 0.78;
+          this.viewModel.scene.environmentIntensity = 0.78;
         }
       })
       .catch(() => {
@@ -2832,7 +2861,7 @@ export class Game implements ZombieHost, DestinyHost {
     }
     this.castleSunGlare += (target - this.castleSunGlare) * (1 - Math.exp(-7 * dt));
     if (target === 0 && this.castleSunGlare < 0.002) this.castleSunGlare = 0;
-    const exposureTarget = 1.02 - 0.055 * this.castleSunGlare;
+    const exposureTarget = 1.04 - 0.055 * this.castleSunGlare;
     this.castleExposure += (exposureTarget - this.castleExposure) * (1 - Math.exp(-2.4 * dt));
     this.renderer.toneMappingExposure = this.castleExposure;
     return this.castleSunGlare;
@@ -2906,7 +2935,7 @@ export class Game implements ZombieHost, DestinyHost {
       !sniperScoped &&
       !inZombieShop &&
       !this.isDestinyOverlayOpen();
-    if (this.usePostFX && this.postFX) {
+    if (this.postFX && (this.usePostFX || this.world.mapId === 'de-castle')) {
       this.postFX.render(showViewModel);
     } else {
       this.renderer.clear();

@@ -4,6 +4,7 @@ import { createMuzzleFlash, type MuzzleFlashInstance } from './muzzleFlash.js';
 import { createFlashbang, createFragGrenade, type ThrowableModel } from './throwableModels.js';
 import type { MapId, ThrowableId, WeaponId, WeaponType } from './types';
 import { buildGunModel, type GunParts } from './weaponModels';
+import { stylizeObject } from './stylized';
 import { preloadHawkmoonModel } from './hawkmoonModel';
 import { onWeaponGlbModelsReady, preloadWeaponGlbModels, WEAPON_GLB_IDS } from './weaponGlbModels';
 import {
@@ -413,8 +414,9 @@ export class ViewModel {
 
   constructor(initialTeam: 'blue' | 'red' = 'blue') {
     this.team = initialTeam;
-    this.scene.add(new THREE.AmbientLight('#b5cae0', 0.34));
-    this.hemiLight = new THREE.HemisphereLight('#bfd6ec', '#475664', 0.82);
+    // Stylized toon weapons: low flat fill, stronger key/rim contrast.
+    this.scene.add(new THREE.AmbientLight('#b5cae0', 0.22));
+    this.hemiLight = new THREE.HemisphereLight('#bfd6ec', '#475664', 0.54);
     this.scene.add(this.hemiLight);
     this.keyLight = new THREE.DirectionalLight('#fff4e2', 2.15);
     this.keyLight.position.set(1.2, 2.4, 1.8);
@@ -528,6 +530,7 @@ export class ViewModel {
   private createWeaponView(id: WeaponId, team: 'blue' | 'red'): WeaponView {
     const type = weaponTypeOf(id);
     const group = buildGunModel(id, { firstPerson: true, team, mapId: this.mapId });
+    stylizeObject(group, { rim: { color: '#ffe2ba', strength: 0.26, key: 'weapon', saturation: 1.26, contrast: 1.1 } });
     const castleSmg = group.userData.glbVariant === 'castle';
     const pose = BASE_POSE[type];
     const hip = WEAPON_HIP_OVERRIDES[id];

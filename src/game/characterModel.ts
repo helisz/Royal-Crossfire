@@ -16,6 +16,7 @@ import {
   type CapeMotion,
 } from './exigentCharacter';
 import { buildGunModel, type GunParts } from './weaponModels';
+import { stylizeObject } from './stylized';
 import {
   buildRealisticBotArm,
   buildRealisticBotHead,
@@ -601,6 +602,7 @@ export function createBotRig(
   torso.add(weaponPivot);
 
   const gun = buildGunModel(weaponId, { firstPerson: false, team });
+  stylizeObject(gun, { rim: { color: '#ffd9a8', strength: 0.2, key: 'botgun', saturation: 1.22, contrast: 1.08 } });
   gun.position.set(...hold.aimPos);
   gun.scale.setScalar(hold.scale);
   weaponPivot.add(gun);

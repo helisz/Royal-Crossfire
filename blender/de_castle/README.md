@@ -72,6 +72,24 @@
 - **自适应画质**：`castleVariantFor()` 不再强制所有触屏用移动版；高档平板/高分屏手机（`hardwareConcurrency>=6`、`deviceMemory>=4`、原生分辨率≥1800px）即使 graphics=auto/low 也使用桌面 GLB + 2K 骑士盔甲；低端手机保留移动版。`high` 档始终桌面版。
 - 新增实拍：`renders/after_courtyard.png`、`after_asite.png`、`after_north_wall.png`。
 
+## 2026-12-27 美术方向：Illustrated Arcade（A+E 手绘风格化街机）
+
+- **核心变化**：从写实 PBR 全量切换为「手绘涂装 + 4 阶 Toon 明暗 + 墨线描边 + 选择性发光」的插画街机风。
+- **城堡材质**：
+  - 所有 PBR 材质转换为 `MeshToonMaterial`（保留 albedo / emissive / 顶点 AO），去掉法线/ORM/HDRI 环境采样；
+  - 贴图重制为手绘大色块：暖砂岩 + 冷板岩砖、彩色鹅卵石带顶部受光边与冷色缝隙、饱和暖木/黄铜、深青苔藓与蓝灰墨线；
+  - 4×4 大块墙面砖、2 行墙裙/线脚，形状更大更概括，避免写实细碎噪点；
+  - 冷暖对比光照：金色斜阳主光 + 冷蓝天光 + 暖地面反弹 + 暖色轮廓补光；蓝至暖金渐变手绘感天空与更轻的暖雾；
+  - 移除城堡 HDRI/PMREM 与 N8AO，改用烘焙顶点 AO + 局部点光/火把精灵 + 选择性发光泛光；
+  - 后处理加入亮度梯度墨线描边（ColorGrade 内置 ink 边缘）、更高饱和/暗角/冷暖分离调色。
+- **低配也保留风格**：de-castle 在 Low 档也会走轻量后处理（仅渲染 + 视图模型 + 调色墨线 + 锐化），帧率实测仍为 60 FPS。
+- **全局共享资产**：
+  - 第一人称 / Bot 武器与手臂转换为带暖色 Fresnel 轮廓光的 Toon 材质，并提升配色对比；
+  - 骑士盔甲 / Exigent 角色全部 Toon 化，保留队伍色重映射与轮廓光，手提涂装感增强。
+- **验证**：typecheck、146 项测试、build 通过；城堡 Low 移动路径 / High 桌面路径 / Ice Arena 均 60 FPS、0 报错；城堡不再请求 HDRI/PMREM。
+- 实拍：`renders/after3_style_courtyard.png`、`after3_style_asite.png`、`after3_style_postern.png`、`after3_style_arches.png`、`after3_style_knights.png`、`after3_style_mobile_low.png`、`after3_style_high.png`。
+- 资产：桌面 GLB ≈10.45MB / 141,028 tris；移动 ≈7.40MB / 99,532 tris；HD ≈11.75MB / 2K 贴图（贴图已重制为手绘风格）。
+
 ## 2026-12-27 路线 / 地板 / 性能 / 光影升级
 
 - **新路线（分担出生点出口）**：

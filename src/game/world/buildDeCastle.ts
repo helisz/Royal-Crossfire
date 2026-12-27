@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { stylizeObject } from '../stylized';
 
 /** Two texture-budget variants of the DE_CASTLE GLB (same geometry/layout, different texture res + foliage LOD). */
 export type CastleVariant = 'mobile' | 'desktop';
@@ -45,18 +46,25 @@ export function preloadCastleGltf(variant: CastleVariant): Promise<GLTF> {
         if (mesh.geometry) mesh.geometry.userData.shared = true;
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         for (const mat of mats) {
-          const sm = mat as THREE.MeshStandardMaterial;
-          if (sm && sm.isMeshStandardMaterial) {
-            // Keep the authored PBR look; the castle is exempt from the palette override pass.
-            sm.userData.authoredCastle = true;
-            sm.envMapIntensity = Math.max(sm.envMapIntensity ?? 1, 1.0);
-            // Baked vertex-color AO (COLOR_0) multiplies albedo for cheap contact shading.
-            if (mesh.geometry?.hasAttribute('color')) {
-              sm.vertexColors = true;
-            }
-            // Many castle props are double-sided; only front faces need to enter the shadow pass.
-            sm.shadowSide = THREE.FrontSide;
-            sm.needsUpdate = true;
+          if (mat && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+            mat.userData.authoredCastle = true;
+          }
+        }
+      });
+      // Illustrated Arcade style: convert all castle PBR materials to hand-painted toon
+      // shading (base map + vertex AO + toon ramp); drop HDRI/normal/ORM sampling cost.
+      stylizeObject(gltf.scene);
+      gltf.scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const mat of mats) {
+          if (!mat) continue;
+          const toon = mat as THREE.MeshToonMaterial;
+          if (toon.isMeshToonMaterial) {
+            if (mesh.geometry?.hasAttribute('color')) toon.vertexColors = true;
+            toon.shadowSide = THREE.FrontSide;
+            toon.needsUpdate = true;
           }
         }
       });
@@ -97,8 +105,8 @@ export function addCastleVisuals(scene: THREE.Scene, variant: CastleVariant): bo
     mesh.frustumCulled = true;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const mat of mats) {
-      const sm = mat as THREE.MeshStandardMaterial;
-      if (sm && sm.isMeshStandardMaterial && mesh.geometry?.hasAttribute('color') && !sm.vertexColors) {
+      const sm = mat as THREE.MeshToonMaterial;
+      if (sm && sm.isMeshToonMaterial && mesh.geometry?.hasAttribute('color') && !sm.vertexColors) {
         sm.vertexColors = true;
         sm.needsUpdate = true;
       }

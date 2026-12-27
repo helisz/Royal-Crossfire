@@ -25,6 +25,8 @@ const COLOR_GRADE_SHADER = {
     uKnee: { value: 0.85 },
     uKneeStrength: { value: 0.38 },
     uShadowLift: { value: 0.012 },
+    uInkStrength: { value: 0.1 },
+    uTexelSize: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -42,7 +44,13 @@ const COLOR_GRADE_SHADER = {
     uniform float uKnee;
     uniform float uKneeStrength;
     uniform float uShadowLift;
+    uniform float uInkStrength;
+    uniform vec2 uTexelSize;
     varying vec2 vUv;
+
+    float lumaAt(vec2 uv) {
+      return dot(texture2D(tDiffuse, uv).rgb, vec3(0.2126, 0.7152, 0.0722));
+    }
 
     void main() {
       vec4 texel = texture2D(tDiffuse, vUv);
@@ -68,6 +76,16 @@ const COLOR_GRADE_SHADER = {
       // Restrained cinematic saturation.
       float finalLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(finalLuma), col, uSaturation);
+
+      // Illustrated ink edges: luminance gradient darkens contours/texture lines.
+      float lC = dot(max(texture2D(tDiffuse, vUv).rgb, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
+      float lN = lumaAt(vUv + vec2(0.0, -uTexelSize.y));
+      float lS = lumaAt(vUv + vec2(0.0, uTexelSize.y));
+      float lE = lumaAt(vUv + vec2(uTexelSize.x, 0.0));
+      float lW = lumaAt(vUv - vec2(uTexelSize.x, 0.0));
+      float edge = abs(lN - lS) + abs(lE - lW);
+      float ink = smoothstep(0.045, 0.28, edge) * uInkStrength;
+      col = mix(col, col * 0.14 + vec3(0.022, 0.026, 0.04), ink);
 
       // Ultra-light edge vignette to anchor focus on the reticle.
       vec2 centered = vUv - 0.5;
@@ -401,6 +419,7 @@ export class PostFX {
   private postProcessingEnabled = false;
   private gradingEnabled = false;
   private castleStyle = false;
+  private stylePass = false;
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
@@ -461,7 +480,7 @@ export class PostFX {
 
   setColorGrading(enabled: boolean): void {
     this.gradingEnabled = enabled;
-    this.colorGradePass.enabled = this.postProcessingEnabled && enabled;
+    this.colorGradePass.enabled = (this.postProcessingEnabled && enabled) || (this.stylePass && this.castleStyle);
   }
 
   /** Per-map look preset; de-castle gets richer AO, golden-hour grading and soft bloom. */
@@ -470,36 +489,42 @@ export class PostFX {
     this.castleStyle = castle;
     this.bloomPass.enabled = this.postProcessingEnabled && !castle;
     this.selectiveBloomPass.enabled = this.postProcessingEnabled && castle;
-    this.selectiveBloomPass.intensity = 0.6;
-    this.aoPass.configuration.intensity = castle ? 1.38 : 1.15;
-    this.aoPass.configuration.aoRadius = castle ? 1.28 : 1.05;
-    this.aoPass.configuration.color.set(castle ? '#141d27' : '#1d2733');
-    this.bloomPass.threshold = castle ? 4.2 : 1.7;
-    this.bloomPass.strength = castle ? 0.26 : 0.16;
-    this.bloomPass.radius = castle ? 0.46 : 0.34;
+    this.selectiveBloomPass.intensity = 0.65;
+    // Stylized castle relies on baked vertex AO + ink outlines, not N8AO.
+    this.aoPass.enabled = this.postProcessingEnabled && !castle;
+    this.aoPass.configuration.intensity = 1.15;
+    this.aoPass.configuration.aoRadius = 1.05;
+    this.aoPass.configuration.color.set('#1d2733');
+    this.bloomPass.threshold = 1.7;
+    this.bloomPass.strength = 0.16;
+    this.bloomPass.radius = 0.34;
     const u = this.colorGradePass.uniforms;
-    u.uSaturation.value = castle ? 1.03 : 0.93;
-    u.uVignette.value = castle ? 0.13 : 0.09;
-    u.uKnee.value = castle ? 0.86 : 0.85;
-    u.uKneeStrength.value = castle ? 0.42 : 0.38;
-    u.uShadowLift.value = castle ? 0.016 : 0.012;
-    (u.uShadowTint.value as THREE.Color).set(castle ? '#eaf1fb' : '#eef4fa');
-    (u.uHighlightTint.value as THREE.Color).set(castle ? '#fff0da' : '#fff7eb');
+    u.uSaturation.value = castle ? 1.06 : 0.93;
+    u.uVignette.value = castle ? 0.16 : 0.09;
+    u.uKnee.value = castle ? 0.82 : 0.85;
+    u.uKneeStrength.value = castle ? 0.5 : 0.38;
+    u.uShadowLift.value = castle ? 0.02 : 0.012;
+    u.uInkStrength.value = castle ? 0.26 : 0.06;
+    (u.uShadowTint.value as THREE.Color).set(castle ? '#9fc8e8' : '#eef4fa');
+    (u.uHighlightTint.value as THREE.Color).set(castle ? '#ffe1b0' : '#fff7eb');
     this.sharpenPass.uniforms.uSharpness.value = castle ? 0.34 : 0.42;
   }
 
-  setOptions(opts: { postProcessing: boolean; antiAlias: boolean }): void {
+  setOptions(opts: { postProcessing: boolean; antiAlias: boolean; stylePass?: boolean }): void {
     this.postProcessingEnabled = opts.postProcessing;
-    this.renderPass.enabled = !opts.postProcessing;
-    this.aoPass.enabled = opts.postProcessing;
-    // Castle uses additive glow sprites/halos instead of screen bloom: the low-res
-    // stone/banner albedo under strong sunlight clips into large bloom blobs.
-    this.bloomPass.enabled = opts.postProcessing && !this.castleStyle;
-    this.selectiveBloomPass.enabled = opts.postProcessing && this.castleStyle;
-    this.colorGradePass.enabled = opts.postProcessing && this.gradingEnabled;
+    this.stylePass = !!opts.stylePass;
+    const full = opts.postProcessing;
+    const style = this.stylePass && this.castleStyle;
+    // N8AOPass renders the world when enabled; enabling RenderPass instead when AO is off.
+    this.renderPass.enabled = !full || style;
+    this.aoPass.enabled = full && !this.castleStyle;
+    // Castle uses selective emissive bloom + additive halos instead of global bloom.
+    this.bloomPass.enabled = full && !this.castleStyle;
+    this.selectiveBloomPass.enabled = full && this.castleStyle;
+    this.colorGradePass.enabled = (full && this.gradingEnabled) || style;
     // Hardware 4x MSAA keeps silhouettes crisp without SMAA's slight softening; fall back to SMAA on WebGL1.
     this.smaaPass.enabled = opts.antiAlias && !this.msaaActive;
-    this.sharpenPass.enabled = opts.postProcessing;
+    this.sharpenPass.enabled = full || style;
   }
 
   setSize(width: number, height: number, pixelRatio: number): void {
@@ -509,6 +534,7 @@ export class PostFX {
     const pw = Math.max(1, width * pixelRatio);
     const ph = Math.max(1, height * pixelRatio);
     (this.sharpenPass.uniforms.uTexelSize.value as THREE.Vector2).set(1 / pw, 1 / ph);
+    (this.colorGradePass.uniforms.uTexelSize.value as THREE.Vector2).set(1 / pw, 1 / ph);
   }
 
   render(showViewModel: boolean): void {

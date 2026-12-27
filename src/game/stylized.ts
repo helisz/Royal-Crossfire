@@ -1,0 +1,139 @@
+import * as THREE from 'three';
+
+/**
+ * Shared art-direction helpers for the "Illustrated Arcade" stylized look:
+ * - MeshToonMaterial with a 4-band occlusion ramp (replaces expensive PBR/HDRI shading)
+ * - hand-painted albedo-driven shading, keeping baked vertex AO / team recolour maps
+ * - cheap Fresnel rim injection for weapons and characters
+ */
+
+let gradientTex: THREE.DataTexture | null = null;
+
+/** 4-band nearest toon ramp (dark -> lit) shared by every stylized material. */
+export function toonGradientMap(): THREE.DataTexture {
+  if (gradientTex) return gradientTex;
+  const steps = [0.32, 0.58, 0.82, 1.0];
+  const data = new Uint8Array(steps.length * 4);
+  for (let i = 0; i < steps.length; i++) {
+    const v = Math.round(steps[i] * 255);
+    data[i * 4] = v;
+    data[i * 4 + 1] = v;
+    data[i * 4 + 2] = v;
+    data[i * 4 + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, steps.length, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.needsUpdate = true;
+  gradientTex = tex;
+  return tex;
+}
+
+const convertedCache = new WeakMap<THREE.Material, THREE.Material>();
+
+/**
+ * Convert a PBR material into a toon material, preserving base colour map, emissive
+ * maps, team colour, vertex colours, transparency and sidedness. Normal/ORM maps are
+ * dropped deliberately: hand-painted colour + banded lighting is both cheaper and
+ * more coherent for the Illustrated Arcade style.
+ */
+export function toToonMaterial(source: THREE.Material): THREE.Material {
+  const pbr = source as THREE.MeshStandardMaterial;
+  if (!pbr || !pbr.isMeshStandardMaterial) return source;
+  const cached = convertedCache.get(source);
+  if (cached) return cached;
+
+  const toon = new THREE.MeshToonMaterial({
+    name: pbr.name,
+    color: pbr.color ? pbr.color.clone() : new THREE.Color(1, 1, 1),
+    map: pbr.map ?? null,
+    gradientMap: toonGradientMap(),
+    emissive: pbr.emissive ? pbr.emissive.clone() : new THREE.Color(0, 0, 0),
+    emissiveMap: pbr.emissiveMap ?? null,
+    emissiveIntensity: pbr.emissiveIntensity ?? 1,
+    transparent: pbr.transparent,
+    opacity: pbr.opacity,
+    alphaTest: pbr.alphaTest,
+    alphaHash: pbr.alphaHash,
+    side: pbr.side,
+    vertexColors: pbr.vertexColors,
+    depthWrite: pbr.depthWrite,
+    depthTest: pbr.depthTest,
+    blending: pbr.blending,
+    fog: pbr.fog,
+    toneMapped: pbr.toneMapped,
+  });
+  toon.userData = { ...pbr.userData };
+  convertedCache.set(source, toon);
+  return toon;
+}
+
+export interface StylizeOptions {
+  /** Optional warm Fresnel rim + colour punch applied to converted materials (weapons etc.). */
+  rim?: { color: string; strength: number; key?: string; saturation?: number; contrast?: number };
+  skip?: (mesh: THREE.Mesh) => boolean;
+}
+
+/** Convert every PBR mesh under root (geometry references are untouched). */
+export function stylizeObject(root: THREE.Object3D, opts: StylizeOptions = {}): void {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    if (opts.skip?.(mesh)) return;
+    const convert = (mat: THREE.Material) => {
+      if (!(mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) return mat;
+      const toon = toToonMaterial(mat) as THREE.MeshToonMaterial;
+      if (opts.rim && toon.isMeshToonMaterial) {
+        applyToonRim(
+          toon,
+          opts.rim.color,
+          opts.rim.strength,
+          opts.rim.key ?? 'default',
+          opts.rim.saturation ?? 1.2,
+          opts.rim.contrast ?? 1.06,
+        );
+      }
+      return toon;
+    };
+    if (Array.isArray(mesh.material)) {
+      mesh.material = mesh.material.map(convert);
+    } else if (mesh.material) {
+      mesh.material = convert(mesh.material);
+    }
+  });
+}
+
+/** Add a cheap additive Fresnel rim to a MeshToonMaterial via shader injection. */
+export function applyToonRim(
+  mat: THREE.MeshToonMaterial,
+  color: string | THREE.Color,
+  strength: number,
+  key = 'default',
+  saturation = 1.18,
+  contrast = 1.05,
+): void {
+  const rimColor = color instanceof THREE.Color ? color.clone() : new THREE.Color(color);
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uToonRimColor = { value: rimColor };
+    shader.uniforms.uToonRimStrength = { value: strength };
+    shader.uniforms.uToonSat = { value: saturation };
+    shader.uniforms.uToonContrast = { value: contrast };
+    shader.fragmentShader =
+      'uniform vec3 uToonRimColor;\nuniform float uToonRimStrength;\nuniform float uToonSat;\nuniform float uToonContrast;\n' +
+      shader.fragmentShader.replace(
+        'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
+        `vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;
+         float toonRimNdv = clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
+         float toonRim = pow(1.0 - toonRimNdv, 2.1);
+         float toonLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+         outgoingLight = mix(vec3(toonLuma), outgoingLight, uToonSat);
+         outgoingLight = max((outgoingLight - 0.16) * uToonContrast + 0.16, 0.0);
+         outgoingLight += uToonRimColor * toonRim * uToonRimStrength;`,
+      );
+  };
+  mat.customProgramCacheKey = () =>
+    `illustrated-toon-rim-${key}-${strength.toFixed(2)}-${saturation.toFixed(2)}-${contrast.toFixed(2)}-${rimColor.getHexString()}`;
+  mat.needsUpdate = true;
+}

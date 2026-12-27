@@ -75,8 +75,27 @@ def save_normal(name, height, strength=2.0):
     Image.fromarray(img, "RGB").save(os.path.join(OUT, name))
 
 
+def painterly_finish(rgb, seed=17):
+    """Hand-painted stylized pass: broad brush patches, richer saturation and gentle
+    6-step paint banding (keeps a clean illustrated read under toon shading)."""
+    res = rgb.shape[0]
+    col = np.array(rgb, dtype=np.float64)
+    brush = fbm(res, 5, 3, 911 + seed)
+    col *= (0.90 + 0.20 * brush)[..., None]
+    luma = col @ np.array([0.299, 0.587, 0.114])
+    col = luma[..., None] + (col - luma[..., None]) * 1.07
+    col = (col - 0.5) * 1.09 + 0.53
+    col = np.clip(col, 0, 1)
+    q = np.round(col * 5.0) / 5.0
+    col = col * 0.78 + q * 0.22
+    return np.clip(col, 0, 1)
+
+
 def save_color(name, rgb):
-    img = (np.clip(rgb, 0, 1) * 255).astype(np.uint8)
+    out = rgb
+    if not ("glass" in name or "window" in name):
+        out = painterly_finish(rgb, sum(ord(c) for c in name) % 997)
+    img = (np.clip(out, 0, 1) * 255).astype(np.uint8)
     Image.fromarray(img, "RGB").save(os.path.join(OUT, name))
 
 
@@ -92,71 +111,65 @@ def height_to_ao_like(h, radius=6):
 # 1. Ashlar stone masonry (warm grey). Tile = 2.6m with 4 rows x ~3.5 blocks.
 # ---------------------------------------------------------------------------
 def gen_stone(name, base=(0.50, 0.47, 0.42), mortar=(0.30, 0.28, 0.25), moss=0.25,
-              trim_mix=0.0, rows=5, seed=7, block_round=0.05):
+              trim_mix=0.0, rows=4, seed=7, block_round=0.05):
+    """Chunky hand-painted ashlar masonry: big blocks, two-tone painted bevels,
+    dark cool joints and bold moss patches; micro-noise kept low for toon lighting."""
     res = RES
     y, x = np.mgrid[0:res, 0:res].astype(np.float64)
     yy = y / res
     xx = x / res
     row = np.floor(yy * rows).astype(int)
-    local_y = yy * rows - row  # 0..1 within row
-    # stagger per row
+    local_y = yy * rows - row
     stagger = (row % 2) * 0.5
     ncols = max(4, rows)
-    bx = (xx * ncols + stagger)
-    col = np.floor(bx).astype(int) % ncols
+    bx = xx * ncols + stagger
+    col_i = np.floor(bx).astype(int) % ncols
     local_x = bx - np.floor(bx)
-    # random per-block id, deterministic hash
-    bid = (row * 57 + col * 131 + seed * 17) % 997
+    bid = (row * 57 + col_i * 131 + seed * 17) % 997
     block_rand = (np.sin(bid * 12.9898) * 43758.5453) % 1.0
     block_rand2 = (np.sin((bid + 7) * 78.233) * 12543.21) % 1.0
-    # mortar / edge distance
     edge_x = np.minimum(local_x, 1 - local_x)
     edge_y = np.minimum(local_y, 1 - local_y)
     dx = edge_x / ncols
     dy = edge_y / rows
     dist = np.minimum(dx, dy)
-    # chipped / recessed joints: narrow, warped mortar instead of fat black grout
-    chip = (fbm(res, 22, 3, seed + 21) - 0.5) * 0.012
+    chip = (fbm(res, 16, 2, seed + 21) - 0.5) * 0.010
     dist_w = dist + chip * smoothstep(0.0, 0.05, dist) * 0.5
-    height = smoothstep(0.0012, block_round * 0.78, dist_w)
-    # chisel surface noise
-    n1 = fbm(res, 8, 5, seed + 1)
-    n2 = fbm(res, 32, 4, seed + 2)
-    n3 = fbm(res, 96, 2, seed + 3)
-    height = height * (0.76 + 0.24 * n1) + 0.16 * (n2 - 0.5) * smoothstep(0.008, 0.04, dist) + 0.05 * (n3 - 0.5)
+    height = smoothstep(0.0015, block_round * 0.66, dist_w)
+    # broad chisel forms + a tiny painted grain
+    n1 = fbm(res, 6, 4, seed + 1)
+    n2 = fbm(res, 24, 3, seed + 2)
+    height = height * (0.80 + 0.20 * n1) + 0.10 * (n2 - 0.5) * smoothstep(0.012, 0.05, dist)
     height = np.clip(height, 0, 1)
-    # color: more per-block variation, softer joints
+
     base = np.array(base)
     mortar = np.array(mortar)
-    tint = 0.78 + 0.42 * block_rand
-    warm = 1.0 + (block_rand2 - 0.5) * 0.16
-    col_rgb = base[None, None, :] * tint[..., None] * np.stack([warm, 1 + (block_rand2 - 0.5) * 0.05, 1 - (block_rand2 - 0.5) * 0.1], -1)
-    col_rgb *= (0.74 + 0.50 * n1)[..., None]
-    col_rgb *= (0.84 + 0.32 * n2)[..., None]
-    col_rgb *= (0.92 + 0.16 * n3)[..., None]
-    m = smoothstep(0.0008, 0.020, dist_w)
-    joint_col = mortar[None, None, :] * (0.72 + 0.48 * n2)[..., None]
-    col_rgb = joint_col * (1 - m[..., None]) + col_rgb * m[..., None]
-    # worn/chipped bevel highlight near block edges
-    bevel = smoothstep(0.012, 0.030, dist) * (1.0 - smoothstep(0.032, 0.070, dist))
-    col_rgb *= (0.86 + 0.14 * height[..., None]) * (1.0 + 0.10 * bevel[..., None])
-    # large-scale grime banding (damp stains, soot)
-    grime = fbm(res, 3, 4, seed + 8)
-    col_rgb *= (0.78 + 0.36 * grime)[..., None]
-    # moss / weather streaks in random patches
+    # per-block warm/cool variation
+    tint = 0.88 + 0.26 * block_rand
+    warm = 0.93 + 0.16 * block_rand2
+    block_col = base[None, None, :] * tint[..., None] * np.stack([warm, 0.96 + 0.08 * block_rand2, 1.05 - 0.12 * block_rand2], -1)
+    block_col *= (0.86 + 0.28 * n1)[..., None]
+    block_col *= (0.92 + 0.16 * n2)[..., None]
+    # painted bevel light from top-left (local image coords: low x/low y = lit side)
+    lit = 1.08 - 0.18 * local_x - 0.16 * local_y
+    block_col *= lit[..., None]
+    m = smoothstep(0.0015, 0.018, dist_w)
+    joint_col = mortar[None, None, :] * (0.82 + 0.34 * n2)[..., None]
+    col = joint_col * (1 - m[..., None]) + block_col * m[..., None]
+    # crisp painted edge highlight / inner shade (gives illustrated relief)
+    hi = smoothstep(0.010, 0.028, dist) * (1 - smoothstep(0.030, 0.060, dist))
+    col *= 1.0 + 0.12 * hi[..., None] * (1 - 0.5 * np.minimum(local_x, local_y) * 2)[..., None]
+    col *= 0.82 + 0.24 * height[..., None]
+    # bold moss / weather patches
     patches = fbm(res, 3, 4, seed + 9)
-    moss_mask = smoothstep(0.56, 0.80, patches) * moss
-    moss_col = np.array([0.25, 0.31, 0.18])
-    streak = periodic_value_noise(res, 48, seed + 15) * periodic_value_noise(res, 6, seed + 16)
-    col_rgb = col_rgb * (1 - moss_mask[..., None] * 0.68) + moss_col * moss_mask[..., None] * 0.68
-    col_rgb *= (1 - 0.22 * smoothstep(0.55, 0.88, streak))[..., None]
+    moss_mask = smoothstep(0.58, 0.80, patches) * moss
+    moss_col = np.array([0.22, 0.34, 0.24])
+    col = col * (1 - moss_mask[..., None] * 0.72) + moss_col * moss_mask[..., None] * 0.72
     if trim_mix > 0:
-        light = np.array([0.62, 0.59, 0.53])
-        col_rgb = col_rgb * (1 - trim_mix) + light[None, None, :] * (0.85 + 0.3 * n1)[..., None] * trim_mix
-    save_color(name + "_base.png", col_rgb)
-    save_normal(name + "_normal.png", height, 1.45)
-    rough = np.clip(0.72 + 0.25 * (1 - height) + 0.08 * (n2 - 0.5), 0, 1)
-    Image.fromarray((rough * 255).astype(np.uint8), "L").save(os.path.join(OUT, name + "_rough.png"))
+        light = np.array([0.66, 0.55, 0.38])
+        col = col * (1 - trim_mix) + light[None, None, :] * (0.85 + 0.3 * n1)[..., None] * trim_mix
+    save_color(name + "_base.png", col)
+    save_normal(name + "_normal.png", height, 1.4)
     print("saved", name)
 
 
@@ -164,16 +177,17 @@ def gen_stone(name, base=(0.50, 0.47, 0.42), mortar=(0.30, 0.28, 0.25), moss=0.2
 # 2. Cobblestone courtyard paving
 # ---------------------------------------------------------------------------
 def gen_cobble(name="cobble", seed=31):
-    """Small irregular weathered cobblestones (tile ~ 2.2m, ~9x7 stones -> ~25cm)."""
+    """Hand-painted courtyard cobbles: warm sandstone / slate / ochre stones with
+    bold top-left highlights, cool shadow edges and deep blue-grey joints."""
     res = RES
     y, x = np.mgrid[0:res, 0:res].astype(np.float64)
     u = x / res
     v = y / res
-    rows, cols = 9, 7
-    warpx = fbm(res, 9, 3, seed + 1) - 0.5
-    warpy = fbm(res, 9, 3, seed + 2) - 0.5
-    uu = (u + 0.028 * warpx) % 1.0
-    vv = (v + 0.028 * warpy) % 1.0
+    rows, cols = 8, 6
+    warpx = fbm(res, 8, 3, seed + 1) - 0.5
+    warpy = fbm(res, 8, 3, seed + 2) - 0.5
+    uu = (u + 0.024 * warpx) % 1.0
+    vv = (v + 0.024 * warpy) % 1.0
     row_f = vv * rows
     ri = np.floor(row_f).astype(int) % rows
     ly = row_f - np.floor(row_f)
@@ -187,49 +201,47 @@ def gen_cobble(name="cobble", seed=31):
     dx = np.minimum(lx, 1 - lx) / cols
     dy = np.minimum(ly, 1 - ly) / rows
     dist = np.minimum(dx, dy)
-    n1 = fbm(res, 18, 4, seed + 3)
-    n2 = fbm(res, 64, 3, seed + 4)
-    n3 = periodic_value_noise(res, 128, seed + 5)
-    # rounded, worn stone edges; narrow dirt joints
-    height = smoothstep(0.0008, 0.011, dist)
-    height = height * (0.84 + 0.16 * n1) + 0.09 * (n2 - 0.5) * smoothstep(0.006, 0.025, dist) + 0.03 * (n3 - 0.5)
+    n1 = fbm(res, 14, 3, seed + 3)
+    n2 = fbm(res, 48, 2, seed + 4)
+    height = smoothstep(0.0015, 0.013, dist)
+    height = height * (0.86 + 0.14 * n1) + 0.06 * (n2 - 0.5) * smoothstep(0.01, 0.03, dist)
+    # warm sand / ochre / terracotta / cool slate palette
     palettes = np.array([
-        [0.38, 0.355, 0.325],
-        [0.43, 0.40, 0.36],
-        [0.33, 0.315, 0.295],
-        [0.40, 0.37, 0.33],
-        [0.36, 0.345, 0.335],
+        [0.52, 0.45, 0.36],
+        [0.57, 0.48, 0.36],
+        [0.47, 0.45, 0.41],
+        [0.42, 0.44, 0.47],
+        [0.51, 0.49, 0.44],
+        [0.55, 0.43, 0.34],
         [0.45, 0.41, 0.35],
-        [0.34, 0.33, 0.32],
     ])
     pidx = (br * len(palettes)).astype(int) % len(palettes)
     stone_col = palettes[pidx]
-    stone_col = stone_col * (0.86 + 0.28 * br2)[..., None] * (0.82 + 0.36 * n1)[..., None] * (0.92 + 0.16 * n2)[..., None] * (0.95 + 0.10 * n3)[..., None]
-    joint = np.array([0.205, 0.185, 0.155])[None, None, :] * (0.72 + 0.55 * n1)[..., None]
-    m = smoothstep(0.0006, 0.012, dist)
+    stone_col = stone_col * (0.91 + 0.18 * br2)[..., None] * (0.92 + 0.16 * n1)[..., None]
+    lit = 1.07 - 0.20 * lx - 0.18 * ly
+    stone_col = stone_col * lit[..., None]
+    joint = np.array([0.16, 0.17, 0.19])[None, None, :] * (0.88 + 0.28 * n1)[..., None]
+    m = smoothstep(0.0012, 0.015, dist)
     col = joint * (1 - m[..., None]) + stone_col * m[..., None]
-    col *= (0.82 + 0.18 * height[..., None])
-    # bevel worn highlight
-    wear = smoothstep(0.008, 0.022, dist) * (1 - smoothstep(0.024, 0.045, dist))
-    col *= (1.0 + 0.08 * wear[..., None])
-    # cracks / pits
-    crack = smoothstep(0.68, 0.80, fbm(res, 14, 4, seed + 9))
-    col *= (1 - 0.16 * crack[..., None])
-    # dirt + moss in damp patches and joints
+    # crisp bevel highlight on the lit top-left edge
+    wear = smoothstep(0.009, 0.024, dist) * (1 - smoothstep(0.026, 0.05, dist))
+    col *= 1.0 + 0.10 * wear[..., None] * (1 - 0.6 * ly)[..., None]
+    col *= 0.84 + 0.22 * height[..., None]
+    # bold teal/olive moss and warm dust patches
     patches = fbm(res, 4, 4, seed + 11)
-    moss = smoothstep(0.60, 0.82, patches) * 0.22 * (1 - m * 0.25)
-    col = col * (1 - moss[..., None] * 0.55) + np.array([0.26, 0.31, 0.18]) * moss[..., None] * 0.55
-    dirt = smoothstep(0.56, 0.82, fbm(res, 5, 3, seed + 13)) * 0.30 * (1 - m * 0.5)
-    col = col * (1 - dirt[..., None] * 0.5) + np.array([0.24, 0.20, 0.15]) * dirt[..., None] * 0.5
+    moss = smoothstep(0.62, 0.84, patches) * 0.2 * (1 - m * 0.25)
+    col = col * (1 - moss[..., None] * 0.55) + np.array([0.22, 0.34, 0.24]) * moss[..., None] * 0.55
+    dust = smoothstep(0.64, 0.88, fbm(res, 5, 3, seed + 13)) * 0.22 * (1 - m * 0.5)
+    col = col * (1 - dust[..., None] * 0.5) + np.array([0.58, 0.43, 0.28]) * dust[..., None] * 0.5
     save_color(name + "_base.png", col)
-    save_normal(name + "_normal.png", height, 1.6)
+    save_normal(name + "_normal.png", height, 1.4)
     print("saved", name)
 
 
 # ---------------------------------------------------------------------------
 # 3. Wooden planks (vertical planks)
 # ---------------------------------------------------------------------------
-def gen_wood(name="wood_planks", base=(0.33, 0.235, 0.15), seed=51, planks=7, dark=(0.155, 0.10, 0.06)):
+def gen_wood(name="wood_planks", base=(0.42, 0.29, 0.17), seed=51, planks=6, dark=(0.19, 0.12, 0.07)):
     res = RES
     y, x = np.mgrid[0:res, 0:res].astype(np.float64)
     u = x / res
@@ -261,8 +273,10 @@ def gen_wood(name="wood_planks", base=(0.33, 0.235, 0.15), seed=51, planks=7, da
     col = base[None, None, :] * tint[..., None]
     col[..., 0] *= 0.9 + 0.25 * hue
     col[..., 2] *= 0.85 + 0.2 * (1 - hue)
-    col *= (0.70 + 0.52 * streak)[..., None] * (0.86 + 0.28 * fine)[..., None]
-    col *= (0.90 + 0.20 * np.random.default_rng(seed + 9).random((res // 4, res // 4)).repeat(4, 0).repeat(4, 1)[:res, :res])[..., None]
+    col *= (0.74 + 0.46 * streak)[..., None] * (0.92 + 0.16 * fine)[..., None]
+    # painted highlight on the left edge of each board + dark seam
+    col *= (0.92 + 0.16 * smoothstep(0.0, 0.18, lx))[..., None]
+    col *= (0.55 + 0.45 * gap)[..., None]
     # knots
     knots = ((prng3[pi] > 0.7).astype(float)) * 0.0  # keep simple, occasional dark spots
     col = dark[None, None, :] * (0.6 + 0.8 * fine)[..., None] * (1 - gap[..., None] * 0.85) + col * (gap[..., None] * 0.85)
@@ -444,8 +458,8 @@ def gen_iron(name="iron", seed=131):
 # 8. Light limestone trim (smooth larger blocks)
 # ---------------------------------------------------------------------------
 def gen_trim(name="stone_trim"):
-    gen_stone(name, base=(0.44, 0.41, 0.36), mortar=(0.26, 0.24, 0.21), moss=0.22,
-              trim_mix=0.0, rows=3, seed=201, block_round=0.04)
+    gen_stone(name, base=(0.68, 0.58, 0.42), mortar=(0.22, 0.20, 0.18), moss=0.14,
+              trim_mix=0.0, rows=2, seed=201, block_round=0.035)
 
 
 
@@ -621,11 +635,11 @@ def gen_foliage(name, base=(0.060, 0.115, 0.038), accent=(0.115, 0.19, 0.060),
 
 
 if __name__ == "__main__":
-    gen_stone("stone_wall", base=(0.345, 0.325, 0.285), mortar=(0.235, 0.22, 0.195), moss=0.42, rows=5, seed=7)
-    gen_stone("stone_dark", base=(0.265, 0.25, 0.225), mortar=(0.185, 0.175, 0.16), moss=0.46, rows=5, seed=27)
+    gen_stone("stone_wall", base=(0.54, 0.47, 0.37), mortar=(0.18, 0.19, 0.21), moss=0.28, rows=4, seed=7)
+    gen_stone("stone_dark", base=(0.34, 0.38, 0.44), mortar=(0.12, 0.14, 0.18), moss=0.24, rows=4, seed=27)
     gen_cobble()
     gen_wood("wood_planks")
-    gen_wood("wood_crate", base=(0.40, 0.295, 0.18), dark=(0.19, 0.125, 0.072), seed=57, planks=5)
+    gen_wood("wood_crate", base=(0.50, 0.34, 0.19), dark=(0.22, 0.14, 0.08), seed=57, planks=4)
     gen_straw()
     gen_shingles()
     gen_dirt()

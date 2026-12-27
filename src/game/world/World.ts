@@ -338,7 +338,7 @@ export class World {
     } else if (mapId === 'de-castle') {
       this.spawns = CASTLE_TEAM_SPAWNS;
       this.scene.background = new THREE.Color('#93acc4');
-      this.scene.fog = new THREE.FogExp2(0xb4bfc4, 0.0044);
+      this.scene.fog = new THREE.FogExp2(0xd6cab8, 0.0028);
       this.setupCastleLights();
       this.buildSky();
       this.buildCastleColliders();
@@ -476,12 +476,13 @@ export class World {
    */
   private setupCastleLights(): void {
     const lowDetail = getGeometryDetail() === 'low';
-    const ambient = new THREE.AmbientLight('#8ea6bd', lowDetail ? 0.17 : 0.2);
+    // Illustrated Arcade palette: cool blue sky fill + warm sandstone bounce + golden key.
+    const ambient = new THREE.AmbientLight('#9bb5d2', lowDetail ? 0.36 : 0.42);
     this.scene.add(ambient);
-    const hemi = new THREE.HemisphereLight('#b9d5ef', '#6e5b45', lowDetail ? 0.46 : 0.56);
+    const hemi = new THREE.HemisphereLight('#c2e4ff', '#b98a60', lowDetail ? 0.78 : 0.9);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight('#ffd3a0', 3.05);
+    const sun = new THREE.DirectionalLight('#ffe0b0', 3.15);
     sun.position.set(-13, 22, 20);
     sun.target.position.set(0, 0, 0);
     sun.castShadow = true;
@@ -501,10 +502,10 @@ export class World {
     sun.shadow.normalBias = 0.028;
     this.scene.add(sun, sun.target);
 
-    const fill = new THREE.DirectionalLight('#7ea6d8', 0.46);
+    const fill = new THREE.DirectionalLight('#8fc0f5', 0.5);
     fill.position.set(26, 15, -20);
     this.scene.add(fill);
-    const rim = new THREE.DirectionalLight('#ffc28f', 0.28);
+    const rim = new THREE.DirectionalLight('#ffc896', 0.34);
     rim.position.set(16, 11, -24);
     this.scene.add(rim);
 
@@ -847,13 +848,13 @@ export class World {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color(isCastle ? '#22517f' : isShipment ? '#2a3b4e' : '#1e334a') },
-        horizonColor: { value: new THREE.Color(isCastle ? '#c8c0b2' : isShipment ? '#758899' : '#7f96aa') },
-        lowColor: { value: new THREE.Color(isCastle ? '#8d989e' : isShipment ? '#647686' : '#6c8296') },
+        topColor: { value: new THREE.Color(isCastle ? '#1f5f9c' : isShipment ? '#2a3b4e' : '#1e334a') },
+        horizonColor: { value: new THREE.Color(isCastle ? '#f4c98f' : isShipment ? '#758899' : '#7f96aa') },
+        lowColor: { value: new THREE.Color(isCastle ? '#d9a77a' : isShipment ? '#647686' : '#6c8296') },
         sunDir: { value: sunDir },
-        sunColor: { value: new THREE.Color(isCastle ? '#ffcc95' : isShipment ? '#ffe8cf' : '#ffecd2') },
-        cloudAmount: { value: isCastle ? 0.66 : 0 },
-        cloudColor: { value: new THREE.Color(isCastle ? '#f3e7d6' : '#ffffff') },
+        sunColor: { value: new THREE.Color(isCastle ? '#ffd48a' : isShipment ? '#ffe8cf' : '#ffecd2') },
+        cloudAmount: { value: isCastle ? 0.72 : 0 },
+        cloudColor: { value: new THREE.Color(isCastle ? '#fff1d6' : '#ffffff') },
       },
       vertexShader: SKY_VERT,
       fragmentShader: SKY_FRAG,
