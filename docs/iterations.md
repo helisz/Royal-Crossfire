@@ -259,3 +259,11 @@ User feedback after v1.0 drove one combined iteration:
   - AIM (`.touch-btn--fire`) keeps full `--fire-size` (72–96px) and shifts left (~50px at 844×390: right edge 830→780).
   - FIRE (`.touch-btn--aim`), RELOAD and JUMP are half AIM's diameter (`max(44px, AIM/2)`), positioned left / top / right of AIM on an orbit of AIM/2 + satellite/2 + 2px; custom-layout defaults (`touchLayout.ts`) and tests updated to mirror CSS; `scripts/ui-audit.mjs` updated to validate minimap visibility, orbit geometry, half-size satellites and ≥44px targets.
 - Verified touch 844×390 (AIM 96px, satellites 48px, orbit 74px; map 84px top-left; FPS 51×32 bottom-left; feed 130px wide) and desktop 1280×720 (feed 92px item); 156 tests + UI audit pass.
+
+
+## Phase 22 — Pause/death CHANGE CLASS parchment & RESPAWN emphasis
+
+- Both pause-menu and death-overlay CHANGE CLASS buttons now use the parchment secondary style (`--parchment-bg` / ink text / brass+ink hard ring) instead of the team-red primary fill; hover keeps parchment with a brass outline, active uses parchment-shade.
+- Death overlay `.death-actions` column width `clamp(150px, 18vw, 220px)`; both CHANGE CLASS and RESPAWN NOW are forced to `width:100%` with no 160px min-width, so widths match exactly (220px at 1280×720).
+- RESPAWN NOW is taller: 56px height/min-height vs CHANGE CLASS 44px (was both 38px), keeping it the clear primary action.
+- Verified headless Chrome: pause CHANGE CLASS parchment 210×42; death CHANGE CLASS 220×44 parchment, RESPAWN NOW 220×56 red; 156 tests and UI audit pass.

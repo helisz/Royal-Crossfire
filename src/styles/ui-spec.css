@@ -4117,3 +4117,75 @@
 .ui-layer .touch-btn--aim .touch-btn-label--fire {
   font-size: clamp(0.6875rem, 1.35vw, 0.8125rem) !important;
 }
+
+/* --- Pause / death CHANGE CLASS: parchment (not red), matched widths ----- */
+.ui-layer .ui-pause-panel .ui-pause-class-btn,
+.ui-layer .ui-pause-panel .ui-pause-class-btn:hover:not(:disabled),
+.ui-layer .ui-pause-panel .ui-pause-class-btn:active:not(:disabled) {
+  background: var(--parchment-bg) !important;
+  color: var(--ink-line) !important;
+  border-color: var(--ink-line) !important;
+  text-shadow: none !important;
+  box-shadow:
+    inset 0 0 0 2px var(--brass-main),
+    inset 0 0 0 3.5px var(--ink-line),
+    2px 2px 0 var(--ink-line) !important;
+}
+
+.ui-layer .ui-pause-panel .ui-pause-class-btn:hover:not(:disabled) {
+  outline: 2px solid var(--brass-main) !important;
+  outline-offset: 2px;
+}
+
+.ui-layer .ui-pause-panel .ui-pause-class-btn:active:not(:disabled) {
+  background: var(--parchment-shade) !important;
+  transform: translate(2px, 2px) !important;
+}
+
+.ui-layer .hud-root .death-overlay .death-actions {
+  width: clamp(150px, 18vw, 220px);
+  gap: 10px;
+}
+
+.ui-layer .hud-root .death-overlay .death-actions .ui-btn,
+.ui-layer .hud-root .death-overlay .death-actions .death-class-btn,
+.ui-layer .hud-root .death-overlay .death-actions .death-respawn-btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  padding: 0 14px !important;
+}
+
+.ui-layer .hud-root .death-overlay .death-actions .death-class-btn,
+.ui-layer .hud-root .death-overlay .death-actions .death-class-btn:hover,
+.ui-layer .hud-root .death-overlay .death-actions .death-class-btn:active:not(:disabled) {
+  height: 44px !important;
+  min-height: 44px !important;
+  background: var(--parchment-bg) !important;
+  color: var(--ink-line) !important;
+  border: 2px solid var(--ink-line) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--brass-main),
+    inset 0 0 0 3.5px var(--ink-line),
+    2px 2px 0 var(--ink-line) !important;
+  font-family: var(--font-hud) !important;
+  font-size: var(--type-button) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-shadow: none !important;
+}
+
+.ui-layer .hud-root .death-overlay .death-actions .death-class-btn:hover {
+  outline: 2px solid var(--brass-main) !important;
+  outline-offset: 2px;
+}
+
+.ui-layer .hud-root .death-overlay .death-actions .death-class-btn:active:not(:disabled) {
+  background: var(--parchment-shade) !important;
+  transform: translate(2px, 2px) !important;
+}
+
+.ui-layer .hud-root .death-overlay .death-actions .death-respawn-btn {
+  height: 56px !important;
+  min-height: 56px !important;
+}

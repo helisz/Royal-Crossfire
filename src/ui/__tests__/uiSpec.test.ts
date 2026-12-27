@@ -304,5 +304,10 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(uiCss).toContain('--sat-gap: 2px;');
     expect(uiCss).toContain('width: 24px !important;');
     expect(read('src/game/touchLayout.ts')).toContain("return Math.max(44, touchAimSize(width) * 0.5);");
+    // pause/death CHANGE CLASS is parchment, death buttons share width, RESPAWN NOW is taller
+    expect(uiCss).toContain('.ui-layer .hud-root .death-overlay .death-actions .death-class-btn,');
+    expect(uiCss).toContain('height: 44px !important;');
+    expect(uiCss).toContain('height: 56px !important;');
+    expect(uiCss).toContain('.ui-layer .ui-pause-panel .ui-pause-class-btn,');
   });
 });
