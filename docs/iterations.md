@@ -303,3 +303,17 @@ User feedback after v1.0 drove one combined iteration:
   - Defined `--ui-vh: calc(100dvh / var(--ui-scale, 1))` and `--ui-vw` on `.ui-layer`; converted UI shell fit constraints (menus, modals, overlays, pause panel, class panel, results/shop/HUD/touch/zombie legacy panels) to use them, and ensured modal bodies/settings/pause columns/class details/overlays scroll when content exceeds the effective viewport.
   - `.ui-menu--title` now scrolls and places `.ui-version` in flow; logo/title/tagline/PLAY compact via `--ui-vh` so full title UI + version fits at 1264×560/200% (and 844×390/200%) with scroll fallback for extreme cases.
   - Verified headless Chrome at 140/150/200%: title fits (`brand` ends 369 ≤ 390, `version` 377 ≤ 390 at 844×390×2; 696 ≤ 720 at 1280×720×2), settings/how-to modals fit (480px tall, body scrolls to bottom), pause main scrolls to RESUME, results/class details/deploy scroll reach bottom; 156 tests + UI audit pass.
+
+
+## Phase 27 — Remove ground railing/chevaux props from Castle Defense
+
+- Removed from `blender/de_castle/build_castle.py`:
+  - all 8 `cheval_de_frise` ground barricades (with their 8 `cheval` colliders),
+  - both ground-level `fence_row` props on the outer banks (`z0=0.05`, with their 2 `fence` colliders),
+  - the Main Gate bridgehead wooden barricade (`x≈-21.6, y≈4.45..6.75`, visual-only/no collider).
+- Kept the north rampart `fence_row` at `z=WALK_Z=4.6` (wall-walk railing, not inside/ground clutter) and bridge rails.
+- Rebuilt desktop (`de_castle.blend`) and mobile (`de_castle_mobile.blend`) scenes via Blender MCP, exported WebP GLBs, ran castle repaint (`repaint_glb`) + finalize (strip normal/ORM, 16 `T_DeCastle_*_BaseColor` images):
+  - desktop `public/maps/de_castle.glb`: 9,599,308 bytes / 141,258 tris
+  - mobile `public/maps/de_castle_mobile.glb`: 7,020,208 bytes / 99,762 tris
+  - colliders 338 → 328; `colliders.json` and `src/game/world/castleColliders.ts` regenerated.
+- Added `castleMap.test.ts` regressions: no `cheval` colliders, no ground-level `fence` colliders (only rampart fence remains). 156 tests + UI audit pass.

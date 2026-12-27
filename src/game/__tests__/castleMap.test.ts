@@ -55,6 +55,10 @@ describe('DE Castle map data', () => {
     // Indoor B-hall wooden barricade removed; central courtyard pool added.
     expect(names.has('b_barricade')).toBe(false);
     expect(names.has('courtyard_pool')).toBe(true);
+    // All ground-level railings / chevaux-de-frise removed; only the high rampart fence remains.
+    expect(names.has('cheval')).toBe(false);
+    expect(CASTLE_COLLIDERS.some((c) => c.name === 'fence' && c.minY < 2)).toBe(false);
+    expect(CASTLE_COLLIDERS.filter((c) => c.name === 'fence').every((c) => c.minY >= 4.6)).toBe(true);
   });
 
   it('returns expected walkable heights (moat, bridges, ramps, rampart, stairs, A platform)', () => {

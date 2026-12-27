@@ -25,7 +25,7 @@ from bl_geo import (box, box_b, cyl, cyl_axis, uv_sphere, slab, prism_xz, prism_
                     beam, wall_box, plane_pt, arrow_slit, tower_slit,
                     heraldic_banner, shield_plaque, pennant, stained_window,
                     rose_window_glass, ivy_patch, ivy_tower, fence_row,
-                    cheval_de_frise, ladder, brazier, rock, rubble_pile, ruined_wall, col_bl)
+                    ladder, brazier, rock, rubble_pile, ruined_wall, col_bl)
 
 T0 = time.time()
 
@@ -410,12 +410,6 @@ torch(18.0, -2.26, 2.6, ox=0, oy=1, energy=62)
 torch(18.0, 0.26, 2.6, ox=0, oy=-1, energy=62)
 torch(-17.75, 11.55, 2.7, ox=0, oy=1, energy=60)
 torch(-17.75, 13.65, 2.7, ox=0, oy=-1, energy=60)
-
-# wooden barricade at the Main Gate bridgehead
-for yy in (4.55, 5.25, 5.95, 6.65):
-    box_b(-21.62, -21.48, yy - 0.07, yy + 0.07, 0.0, 1.15, "wood_planks")
-for zz in (0.42, 0.92):
-    box_b(-21.68, -21.42, 4.45, 6.75, zz, zz + 0.16, "wood_planks")
 
 # ---------------------------------------------------------------------------
 # 4. Interior dividing walls
@@ -1009,17 +1003,7 @@ ivy_tower(-OUT, -OUT, 2.55, math.radians(188), math.radians(260), -1.5, 2.8, see
 ivy_tower(OUT, -OUT, 2.55, math.radians(288), math.radians(352), -1.5, 2.6, seed=53, count=40)
 ivy_tower(19.2, 1.35, 1.25, math.radians(-30), math.radians(60), -1.5, 2.2, seed=54, count=20)
 
-# ---- chevaux-de-frise, fences, ladders ----
-cheval_de_frise(-0.9, -22.4, yaw=0.14, length=2.0)
-cheval_de_frise(4.9, -22.4, yaw=-0.14, length=2.0)
-cheval_de_frise(-15.3, 1.9, yaw=1.56, length=2.2)
-cheval_de_frise(-6.4, -3.4, yaw=1.36, length=2.0)
-cheval_de_frise(7.6, 3.2, yaw=1.5, length=2.0)
-cheval_de_frise(6.9, 12.7, yaw=1.5, length=2.0)
-cheval_de_frise(10.65, 5.1, yaw=1.5, length=2.0)
-cheval_de_frise(23.2, -2.7, yaw=0.15, length=1.6)
-fence_row(-24.72, 17.8, -24.72, 20.8, z0=0.05, h=1.0, seed=1)
-fence_row(24.75, -24.6, 24.75, -22.6, z0=0.05, h=1.0, seed=3)
+# ---- ladders & rampart fence (all ground-level railings/chevaux removed) ----
 fence_row(15.6, 18.0, 16.4, 18.0, z0=WALK_Z, h=0.85, seed=4)
 
 ladder((8.75, 15.25, 0.0), (8.42, 15.72, 3.08), width=0.5, rungs=9)

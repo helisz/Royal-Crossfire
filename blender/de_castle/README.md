@@ -258,3 +258,14 @@ gltf.scene.traverse((obj) => {
 - 删除 B 拱顶大厅中央的木栅栏（`b_barricade`，含碰撞）；大厅木箱木桶移到四周墙角和墙边，避开北门/东门。
 - 中庭院（Middle，17.2m 宽）正中央新增圆形石砌水池：外径 5.76m（约庭院宽度 1/3），带分段石栏、压顶和深色水面；圆形碰撞 `pool`（半径 2.94m）阻止玩家/Bot/寻路进入，附加 `courtyard_pool` 射线碰撞和最小地图圆形标记。
 - Middle / Well / A 三个庭院的木箱、木桶全部移到墙边和墙角，保留拱门、楼梯、水井、A 水池、高台台阶与脚手架通道。
+
+
+## 2026-12-27 去掉地面栏杆 / 拒马类物件
+
+- 删除全部 8 个地面 `cheval_de_frise`（拒马/木栅栏）及其碰撞盒。
+- 删除 2 个地面 `fence_row`（西岸、东岸外围木栏杆）及其碰撞盒；保留北城墙走道 `z=4.6` 上的 `fence_row`。
+- 删除主城门桥头（`x≈-21.6, y≈4.45..6.75, z=0..1.15`）的木栅栏/木栏视觉件（原本无碰撞）。
+- 重建桌面/移动场景并重新走完 GLB 流程：`repaint-textures.py` 重绘贴图 + `finalize-glb-textures.py` 剥离 normal/ORM → 16 张 `T_DeCastle_*_BaseColor`。
+  - 桌面：`public/maps/de_castle.glb` ≈9.6MB / 141,258 tris；移动：`public/maps/de_castle_mobile.glb` ≈7.0MB / 99,762 tris。
+  - 碰撞盒 338 → 328（仅删除 8 个 `cheval` + 2 个地面 `fence`；主门木栏原本无碰撞），`colliders.json` / `castleColliders.ts` 同步更新。
+  - `castleMap.test.ts` 增加断言：无 `cheval`，`fence` 只剩 `minY >= 4.6` 的城墙走道栏杆。
