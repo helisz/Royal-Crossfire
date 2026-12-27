@@ -228,5 +228,20 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(vm).toContain('w.parts.bolt.rotation.z += lift * SNIPER_BOLT_LIFT');
     expect(read('src/game/Game.ts')).toContain('setSniperBoltHandler');
     expect(read('src/game/audio.ts')).toContain('weaponBolt()');
+    // medieval-steampunk sound bank: convolution reverb, distinct weapon specs, casing drops, explosive split
+    const audio = read('src/game/audio.ts');
+    expect(audio).toContain('function reverbBus(');
+    expect(audio).toContain('function makeReverbImpulse(');
+    expect(audio).toContain('casing_pistol');
+    expect(audio).toContain('casing_smg');
+    expect(audio).toContain('casing_shotgun');
+    expect(audio).toContain('casing_lmg');
+    expect(audio).toContain('casing_sniper');
+    expect(audio).toContain('scheduleCasingDrop');
+    expect(audio).toMatch(/weapon_pistol:[\s\S]*?duration: 0\.72/);
+    expect(audio).toMatch(/weapon_shotgun:[\s\S]*?duration: 1\.25/);
+    expect(audio).toMatch(/weapon_sniper:[\s\S]*?duration: 1\.8/);
+    expect(audio).toMatch(/explosion:[\s\S]*?duration: 1\.9/);
+    expect(audio).toMatch(/flashbang:[\s\S]*?duration: 1\.15/);
   });
 });

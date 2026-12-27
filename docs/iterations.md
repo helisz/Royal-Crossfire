@@ -178,3 +178,17 @@ User feedback after v1.0 drove one combined iteration:
 - The rifle lifts/rolls subtly to keep the bolt handle readable; bolt timer keeps advancing even while scoped or switching, and resets on weapon switch/reload/menu reset.
 - Added two-part player bolt sound (`AudioManager.weaponBolt`, mechanical lift/pull + lock click) triggered once per cycle via `ViewModel.setSniperBoltHandler`.
 - Bots already had sniper bolt animation + sound; first-person now matches.
+
+
+## Phase 13 — Medieval-steampunk sound redesign
+
+- Added offline-synthesis helpers: `metalRing` (inharmonic brass/steel partials), `makeReverbImpulse` + `reverbBus` (convolution reverb with sparse early reflections and filtered noise decay) and `steamChuff` (pressurized steam vent).
+- All five weapon reports rebuilt with distinct character, layered transients, mechanical details and per-weapon reverb lengths/wet mix:
+  - P-9: sharp brass hand-cannon crack, powder bark, brass cylinder ring, lock click, compact 0.85 s reverb
+  - Rattler: lighter spring-repeater crack, ratchet click, valve tick, short 0.62 s tail
+  - Rustbore 12: black-powder bombard with double sub-bass boom, vented smoke/steam, heavy recoil knock, 1.45 s courtyard tail
+  - M250 Butcher: pneumatic steam-valve chuff + thick low thud + brass chain clank, 1.0 s tail
+  - Longshot 90: supersonic crack + long rolling report with discrete slap-back echo layers inside a 2.2 s tail
+- Added five distinct spent casing drop cues (`casing_pistol/smg/shotgun/lmg/sniper`) with 4–5 metallic bounces, per-shot random timing/pitch and quiet spatialized drops for nearby bots.
+- Frag grenade and flashbang redesigned separately: frag = detonator snap + sub boom + steam hiss + shrapnel/masonry rain with long tail; flashbang = razor-bright high crack + canister ring/shimmer + airy hiss with minimal low end.
+- Voice pools raised to 44 (2D) / 32 (3D) for long tails; browser prewarm verified all 12 new buffers render with no errors; `npm test` 152 passed; UI audit passed.
