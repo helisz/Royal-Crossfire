@@ -322,19 +322,27 @@ async function main() {
     if (!layout.minimap) fail(`${tag} missing top-left minimap`);
     else if (layout.minimap.x > 40 || layout.minimap.y > 40) fail(`${tag} minimap not top-left: ${JSON.stringify(layout.minimap)}`);
     if (layout.minimap && layout.feed && layout.feed.h > 0 && layout.feed.y < layout.minimap.bottom) fail(`${tag} kill feed overlaps minimap`);
-    if (layout.aim && layout.aim.right > w - 40) fail(`${tag} AIM should shift left: right=${layout.aim.right} vw=${w}`);
+    if (layout.aim && layout.aim.right > w - 8) fail(`${tag} AIM right margin too tight: ${JSON.stringify(layout.aim)}`);
     if (layout.aim && layout.aim.w < 88) fail(`${tag} AIM too small: ${layout.aim.w}`);
     if (layout.aim && layout.fire && layout.reload && layout.jump) {
       const cx = (r) => r.x + r.w / 2;
       const cy = (r) => r.y + r.h / 2;
-      const orbit = layout.aim.w / 2 + layout.fire.w / 2 + 2;
       for (const key of ['fire', 'reload', 'jump']) {
         const b = layout[key];
         if (Math.abs(b.w - layout.aim.w / 2) > 2 || Math.abs(b.h - layout.aim.h / 2) > 2) {
           fail(`${tag} ${key} should be half AIM: ${b.w}×${b.h} vs AIM ${layout.aim.w}`);
         }
-        const d = Math.hypot(cx(b) - cx(layout.aim), cy(b) - cy(layout.aim));
-        if (Math.abs(d - orbit) > 3) fail(`${tag} ${key} orbit radius ${d.toFixed(1)} != ${orbit.toFixed(1)}`);
+      }
+      const ac = [cx(layout.aim), cy(layout.aim)];
+      const jc = [cx(layout.jump), cy(layout.jump)];
+      const rc = [cx(layout.reload), cy(layout.reload)];
+      const fc = [cx(layout.fire), cy(layout.fire)];
+      if (Math.abs(jc[0] - ac[0]) > layout.aim.w * 0.2) fail(`${tag} JUMP not centred above AIM`);
+      if (jc[1] > ac[1] - layout.aim.h) fail(`${tag} JUMP not above AIM`);
+      if (!(rc[0] < ac[0] && rc[1] < ac[1])) fail(`${tag} RELOAD not upper-left of AIM`);
+      if (!(fc[0] < ac[0] && fc[0] < rc[0] && fc[1] > rc[1] && fc[1] > ac[1])) fail(`${tag} FIRE not lower-left of AIM`);
+      if (layout.aim.right < layout.fire.right || layout.aim.right < layout.reload.right || layout.aim.right < layout.jump.right) {
+        fail(`${tag} AIM is not the rightmost button`);
       }
     }
     for (const key of ['fire', 'aim', 'reload', 'jump', 'swap', 'ammo', 'dock', 'health', 'score', 'classBtn', 'pause', 'fullscreen', 'minimap']) {

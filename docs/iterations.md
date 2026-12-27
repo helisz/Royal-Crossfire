@@ -354,3 +354,18 @@ User feedback after v1.0 drove one combined iteration:
   - `.deploy-intro-count`: `color: var(--team-red)` with `3px 3px 0 var(--ink-line)` hard shadow (red countdown numeral).
   - `.deploy-intro-meta`, `.deploy-intro-sep`: `color: var(--parchment-bg)` (light paper), `font-family: var(--font-display)` (Cinzel title font), weight 700, wide tracking, `2px 2px 0 var(--ink-line)` hard shadow; separator opacity 0.9; crown/skull SVG parchment with 1px ink drop-shadow.
 - Verified in-game at countdown 3: meta computed `rgb(239, 229, 206)` / Cinzel, numeral `rgb(166, 58, 50)` / red; palette-clean; 164 tests + UI audit pass.
+
+
+## Phase 32 — Touch action cluster matches reference image + half-size labels
+
+- Rebuilt `.touch-action-cluster` arrangement to match the supplied tactile reference:
+  - AIM (`.touch-btn--fire`): full-size, anchored bottom-right safe corner.
+  - JUMP: above AIM, horizontally centred on AIM (`right` offset `(aim-sat)/2`, `bottom` `1.74×aim − sat/2`).
+  - RELOAD: upper-left of AIM (`right` `1.46×aim − sat/2`, `bottom` `1.37×aim − sat/2`).
+  - FIRE: lower-left of AIM (`right` `1.677×aim − sat/2`, `bottom` `0.316×aim − sat/2`).
+  - Cluster box anchored at safe corner +4px, size `(1.677×aim + sat/2)` × `(1.74×aim + sat/2)`; SWAP/dock unchanged.
+- Halved touch action label font sizes (later ui-spec overrides win):
+  - RELOAD / JUMP / FIRE: `clamp(0.3125rem, 0.6vw, 0.375rem)` (from 0.625–0.75rem).
+  - AIM: `clamp(0.375rem, 0.75vw, 0.475rem)` (from 0.75–0.95rem).
+- Updated `src/game/touchLayout.ts` default positions + `touchLayout.test.ts` formulas/arrangement checks; updated `scripts/ui-audit.mjs` from radial-orbit assertions to reference-arrangement assertions (AIM rightmost/bottom-right, JUMP above centred, RELOAD upper-left, FIRE lower-left) while keeping half-AIM satellite sizes and safe-margin checks.
+- Verified 844×390: AIM 96×96 at (730,278); JUMP 48×48 at (754,183); RELOAD 48×48 at (662,218); FIRE 48×48 at (641,320); labels 6.33px / 5.06px / 5.70px; UI audit passes at 1024×438, 667×375, 844×390; 164 tests pass.

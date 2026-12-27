@@ -38,24 +38,20 @@ describe('touch button layout preferences', () => {
       expect(pos.right).toBeGreaterThanOrEqual(viewport.safe.right + 4);
       expect(pos.bottom).toBeGreaterThanOrEqual(viewport.safe.bottom + 4);
     }
-    // AIM is full size and shifted left; FIRE/RELOAD/JUMP are half size orbiting it.
+    // Reference layout: AIM bottom-right; JUMP above AIM; RELOAD upper-left; FIRE lower-left.
     const aimSize = Math.min(96, Math.max(72, viewport.width * 0.14));
     const satSize = Math.max(44, aimSize * 0.5);
-    const satGap = 2;
-    const clusterW = aimSize + satSize * 2 + satGap * 2;
-    const clusterH = aimSize + satSize + satGap;
+    const halfSat = satSize / 2;
     const safeRight = Math.max(14, viewport.safe.right) + 4;
     const safeBottom = Math.max(12, viewport.safe.bottom) + 4;
-    expect(positions.aim.right).toBe(Math.round(safeRight + satSize + satGap));
+    expect(positions.aim.right).toBe(Math.round(safeRight));
     expect(positions.aim.bottom).toBe(Math.round(safeBottom));
-    expect(positions.fire.right).toBe(Math.round(safeRight + aimSize + satSize + satGap * 2));
-    expect(positions.fire.bottom).toBe(Math.round(safeBottom + (aimSize - satSize) / 2));
-    expect(positions.jump.right).toBe(Math.round(safeRight));
-    expect(positions.jump.bottom).toBe(Math.round(safeBottom + (aimSize - satSize) / 2));
-    expect(positions.reload.right).toBe(Math.round(safeRight + clusterW / 2 - satSize / 2));
-    expect(positions.reload.bottom).toBe(Math.round(safeBottom + clusterH - satSize));
-    // Orbit radius = AIM/2 + satellite/2 + 2px.
-    const orbit = aimSize / 2 + satSize / 2 + satGap;
+    expect(positions.jump.right).toBe(Math.round(safeRight + (aimSize - satSize) / 2));
+    expect(positions.jump.bottom).toBe(Math.round(safeBottom + aimSize * 1.74 - halfSat));
+    expect(positions.reload.right).toBe(Math.round(safeRight + aimSize * 1.46 - halfSat));
+    expect(positions.reload.bottom).toBe(Math.round(safeBottom + aimSize * 1.37 - halfSat));
+    expect(positions.fire.right).toBe(Math.round(safeRight + aimSize * 1.677 - halfSat));
+    expect(positions.fire.bottom).toBe(Math.round(safeBottom + aimSize * 0.316 - halfSat));
     const center = (id: 'aim' | 'fire' | 'reload' | 'jump') => {
       const box = touchControlBoxSize(id, viewport);
       const p = positions[id];
@@ -65,10 +61,18 @@ describe('touch button layout preferences', () => {
       };
     };
     const ac = center('aim');
-    for (const id of ['fire', 'reload', 'jump'] as const) {
-      const c = center(id);
-      expect(Math.hypot(c.x - ac.x, c.y - ac.y)).toBeCloseTo(orbit, 1);
-    }
+    const jc = center('jump');
+    const rc = center('reload');
+    const fc = center('fire');
+    expect(Math.abs(jc.x - ac.x)).toBeLessThan(1);
+    expect(jc.y).toBeLessThan(ac.y - aimSize);
+    expect(rc.x).toBeLessThan(ac.x);
+    expect(rc.y).toBeLessThan(ac.y);
+    expect(fc.x).toBeLessThan(ac.x);
+    expect(fc.x).toBeLessThan(rc.x);
+    expect(rc.y).toBeLessThan(fc.y);
+    expect(ac.x).toBeGreaterThan(fc.x);
+    expect(fc.y).toBeGreaterThan(ac.y);
   });
 
   it('uses saved right/bottom offsets and clamps them inside the viewport', () => {
@@ -86,10 +90,8 @@ describe('touch button layout preferences', () => {
     const clamped = clampTouchControlPosition('aim', { right: 9999, bottom: -30 }, viewport);
     expect(clamped.right).toBeLessThan(viewport.width);
     expect(clamped.bottom).toBe(viewport.safe.bottom + 4);
-    const aimSize = Math.min(96, Math.max(72, viewport.width * 0.14));
-    const satSize = Math.max(44, aimSize * 0.5);
     const def = defaultTouchControlPosition('aim', viewport);
-    expect(def.right).toBeCloseTo(Math.max(14, viewport.safe.right) + 4 + satSize + 2, 5);
+    expect(def.right).toBeCloseTo(Math.max(14, viewport.safe.right) + 4, 5);
     expect(def.bottom).toBeCloseTo(Math.max(12, viewport.safe.bottom) + 4, 5);
   });
 

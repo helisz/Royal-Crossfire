@@ -303,6 +303,15 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(uiCss).toContain('--sat-size: max(44px, calc(var(--fire-size) * 0.5));');
     expect(uiCss).toContain('--sat-gap: 2px;');
     expect(uiCss).toContain('width: 24px !important;');
+    // reference 4-button cluster: AIM bottom-right, JUMP above, RELOAD upper-left, FIRE lower-left
+    expect(uiCss).toContain('width: calc(var(--aim-size) * 1.677 + var(--sat-size) / 2) !important;');
+    expect(uiCss).toContain('height: calc(var(--aim-size) * 1.74 + var(--sat-size) / 2) !important;');
+    expect(uiCss).toContain('right: calc(var(--aim-size) * 1.46 - var(--sat-size) / 2) !important;');
+    expect(uiCss).toContain('bottom: calc(var(--aim-size) * 0.316 - var(--sat-size) / 2) !important;');
+    // touch action labels halved
+    expect(uiCss).toContain('font-size: clamp(0.3125rem, 0.6vw, 0.375rem) !important;');
+    expect(uiCss).toContain('font-size: clamp(0.34375rem, 0.675vw, 0.40625rem) !important;');
+    expect(uiCss).toContain('font-size: clamp(0.375rem, 0.75vw, 0.475rem) !important;');
     expect(read('src/game/touchLayout.ts')).toContain("return Math.max(44, touchAimSize(width) * 0.5);");
     // pause/death CHANGE CLASS is parchment, death buttons share width, RESPAWN NOW is taller
     expect(uiCss).toContain('.ui-layer .hud-root .death-overlay .death-actions .death-class-btn,');

@@ -108,10 +108,11 @@ export function touchControlBoxSize(
 }
 
 /**
- * Default layout derived from the touch CSS:
- * AIM is the big bottom-anchored button (full size, shifted left from the corner);
- * FIRE (left), RELOAD (top), and JUMP (right) orbit it at
- * radius = AIM/2 + satellite/2 + 2px.
+ * Default layout matching the tactile reference image:
+ * AIM is the big bottom-right button; JUMP sits above AIM (same centre x);
+ * RELOAD sits upper-left of AIM and FIRE sits lower-left of AIM. Offsets are
+ * proportional to AIM's diameter (reference ratios: JUMP 1.24 up, RELOAD 0.96
+ * left / 0.87 up, FIRE 1.177 left / 0.184 down).
  */
 export function defaultTouchControlPosition(
   id: TouchControlId,
@@ -124,32 +125,30 @@ export function defaultTouchControlPosition(
   const safeBottom = Math.max(12, safe.bottom) + 4;
   const aimSize = touchAimSize(viewport.width);
   const satSize = touchSatelliteSize(viewport.width);
-  const satGap = 2;
-  const clusterW = aimSize + satSize * 2 + satGap * 2;
-  const clusterH = aimSize + satSize + satGap;
+  const halfSat = satSize / 2;
   if (id === 'aim') {
-    // AIM box right offset = safeRight + satellite width + gap (moved left from the corner).
-    return { right: safeRight + satSize + satGap, bottom: safeBottom };
+    // AIM is anchored to the bottom-right safe corner.
+    return { right: Math.round(safeRight), bottom: Math.round(safeBottom) };
   }
   if (id === 'fire') {
-    // Left satellite.
+    // Lower-left of AIM (slightly above AIM's bottom edge).
     return {
-      right: safeRight + aimSize + satSize + satGap * 2,
-      bottom: safeBottom + (aimSize - satSize) / 2,
-    };
-  }
-  if (id === 'jump') {
-    // Right satellite.
-    return {
-      right: safeRight,
-      bottom: safeBottom + (aimSize - satSize) / 2,
+      right: Math.round(safeRight + aimSize * 1.677 - halfSat),
+      bottom: Math.round(safeBottom + aimSize * 0.316 - halfSat),
     };
   }
   if (id === 'reload') {
-    // Top satellite, centred above AIM.
+    // Upper-left of AIM.
     return {
-      right: safeRight + clusterW / 2 - satSize / 2,
-      bottom: safeBottom + clusterH - satSize,
+      right: Math.round(safeRight + aimSize * 1.46 - halfSat),
+      bottom: Math.round(safeBottom + aimSize * 1.37 - halfSat),
+    };
+  }
+  if (id === 'jump') {
+    // Above AIM, horizontally centred on AIM.
+    return {
+      right: Math.round(safeRight + (aimSize - satSize) / 2),
+      bottom: Math.round(safeBottom + aimSize * 1.74 - halfSat),
     };
   }
   if (id === 'swap') {
