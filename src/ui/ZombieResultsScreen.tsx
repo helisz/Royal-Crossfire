@@ -1,5 +1,6 @@
 import { formatTime } from '../game/config';
 import type { ZombieRunResult } from '../game/types';
+import { LOGO_MARK_URL } from './brand';
 
 interface ZombieResultsScreenProps {
   result: ZombieRunResult;
@@ -17,6 +18,7 @@ export function ZombieResultsScreen({ result, onPlayAgain, onMenu }: ZombieResul
     >
       <div className="ui-panel ui-results">
         <div className="ui-result-head">
+          <img className="ui-result-crest" src={LOGO_MARK_URL} alt="" draggable={false} />
           <h2 className="ui-result-title typo-title-hero">RUN OVER</h2>
           <p className="ui-result-line typo-body">The house keeps its dead.</p>
         </div>

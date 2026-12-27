@@ -1199,7 +1199,7 @@
 
 .ui-layer .cs-weapon-icon img,
 .ui-layer img[src*='/guns/'] {
-  filter: brightness(0.32) sepia(0.85) saturate(1.6) contrast(1.3);
+  filter: none !important;
 }
 
 .ui-layer .cs-weapon-stats span {
@@ -2304,7 +2304,7 @@
   max-height: 60% !important;
   object-fit: contain;
   color: var(--ink-line) !important;
-  filter: brightness(0.32) sepia(0.85) saturate(1.6) contrast(1.3);
+  filter: none !important;
 }
 
 .ui-layer .hud-root .weapon-slot .slot-name {
@@ -3474,4 +3474,121 @@
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
+}
+
+
+/* --- Optional polish: results/shop crest + compact landscape deploy --- */
+
+.ui-layer .ui-result-crest {
+  display: block;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 4px;
+  object-fit: contain;
+  filter: none !important;
+}
+
+.ui-layer .ui-shop-head {
+  position: relative;
+}
+
+.ui-layer .ui-shop-head .ui-shop-crest {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .ui-layer .ui-menu--deploy {
+    overflow-y: hidden !important;
+    padding-bottom: var(--safe-bottom) !important;
+  }
+  .ui-layer .ui-menu--deploy .ui-map-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 62px) !important;
+    align-items: start !important;
+  }
+  .ui-layer .ui-menu--deploy .ui-map-column {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .ui-layer .ui-menu--deploy .ui-column-title {
+    margin-bottom: 4px !important;
+    font-size: 0.75rem !important;
+  }
+  .ui-layer .ui-menu--deploy .ui-maps {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+  .ui-layer .ui-menu--deploy .ui-map {
+    min-height: 0 !important;
+    padding: 6px 8px !important;
+  }
+  .ui-layer .ui-menu--deploy .ui-map-title {
+    margin: 0 !important;
+    font-size: 1rem !important;
+    line-height: 1.1 !important;
+  }
+  .ui-layer .ui-menu--deploy .ui-map-line {
+    display: block;
+    max-height: 1.25em;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.6875rem !important;
+    line-height: 1.2 !important;
+  }
+  .ui-layer .ui-menu--deploy .ui-options-column {
+    width: 100% !important;
+    max-height: 100%;
+    overflow-y: auto;
+    padding-right: 4px;
+    justify-self: stretch !important;
+  }
+  .ui-layer .ui-menu--deploy .ui-deploy-cta {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin-bottom: 2px;
+  }
+  .ui-layer .ui-menu--deploy .ui-options {
+    gap: 4px !important;
+    padding: 8px !important;
+  }
+}
+
+
+/* Shared ActionButton primitive aliases (backed by the same .ui-btn geometry). */
+.ui-layer .action-button {
+  height: var(--size-secondary-h);
+  min-height: var(--size-secondary-h);
+  min-width: 0;
+  padding: 0 16px;
+  border: 2px solid var(--ink-line);
+  border-radius: 4px;
+  box-shadow: var(--ring-plaque);
+  font-family: var(--font-hud);
+  font-size: var(--type-button);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-layer .action-button--primary {
+  height: var(--size-cta-h);
+  min-height: var(--size-cta-h);
+  min-width: 160px;
+  padding: 0 24px;
 }

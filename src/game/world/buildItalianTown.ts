@@ -682,6 +682,10 @@ export function buildItalianTown(
         lowColor: { value: new THREE.Color('#d8c7a6') },
         sunDir: { value: new THREE.Vector3(32, 26, 22).normalize() },
         sunColor: { value: new THREE.Color('#ffdfa8') },
+        cloudAmount: { value: 0.78 },
+        cloudColor: { value: new THREE.Color('#fff8e8') },
+        cloudShade: { value: new THREE.Color('#d4c3a6') },
+        cloudInk: { value: new THREE.Color('#6b543e') },
       },
       vertexShader: /* glsl */ `
         varying vec3 vWorldDir;
@@ -697,13 +701,90 @@ export function buildItalianTown(
         uniform vec3 lowColor;
         uniform vec3 sunDir;
         uniform vec3 sunColor;
+        uniform float cloudAmount;
+        uniform vec3 cloudColor;
+        uniform vec3 cloudShade;
+        uniform vec3 cloudInk;
         varying vec3 vWorldDir;
+
+        float skyHash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+        float skyNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = skyHash(i);
+          float b = skyHash(i + vec2(1.0, 0.0));
+          float c = skyHash(i + vec2(0.0, 1.0));
+          float d = skyHash(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+        float cloudCluster(vec2 p, float density) {
+          vec2 base = floor(p);
+          float best = -1.0;
+          for (int j = -1; j <= 1; j++) {
+            for (int i = -1; i <= 1; i++) {
+              vec2 cell = base + vec2(float(i), float(j));
+              float pick = skyHash(cell + vec2(17.3, 9.1));
+              if (pick > density) continue;
+              vec2 center = cell + vec2(
+                0.24 + 0.5 * skyHash(cell + vec2(3.1, 5.7)),
+                0.38 + 0.24 * skyHash(cell + vec2(8.4, 2.2))
+              );
+              float scale = 0.62 + 0.38 * skyHash(cell + vec2(6.2, 4.4));
+              float ang = (skyHash(cell + vec2(1.9, 8.8)) - 0.5) * 0.3;
+              float ca = cos(ang);
+              float sa = sin(ang);
+              vec2 q = p - center;
+              q = vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y);
+              float wobble = (skyNoise(p * 4.6 + cell * 1.7) - 0.5) * 0.085;
+              float d = -1.0;
+              for (int k = 0; k < 5; k++) {
+                float fk = float(k);
+                float ox = (fk - 2.0) * 0.34;
+                float arch = 1.0 - abs(fk - 2.0) * 0.18;
+                vec2 lobe = q - vec2(ox, (arch - 0.82) * 0.15) * scale;
+                float rx = (0.33 + 0.06 * skyHash(cell + vec2(fk, 2.7))) * scale * (0.88 + 0.2 * arch);
+                float ry = (0.24 + 0.17 * arch) * scale;
+                d = max(d, 1.0 - length(lobe / vec2(rx, ry)) + wobble);
+              }
+              best = max(best, d);
+            }
+          }
+          return best;
+        }
+
         void main() {
           vec3 dir = normalize(vWorldDir);
           float h = dir.y;
           vec3 col = mix(horizonColor, topColor, smoothstep(0.0, 0.58, h));
           col = mix(lowColor, col, smoothstep(-0.22, 0.02, h));
-          float sunDot = max(dot(dir, normalize(sunDir)), 0.0);
+          vec3 sunDirN = normalize(sunDir);
+          float sunSide = smoothstep(-0.25, 0.8, dot(dir, sunDirN));
+          if (cloudAmount > 0.001 && h > 0.004) {
+            vec2 cuv = dir.xz / (max(h, 0.0) + 0.36);
+            float d = cloudCluster(cuv * 1.08, mix(0.22, 0.5, cloudAmount));
+            float mask = smoothstep(-0.012, 0.012, d);
+            float inside = smoothstep(0.0, 0.32, d);
+            float outline = 1.0 - smoothstep(0.02, 0.055, abs(d));
+            float band = smoothstep(0.08, 0.27, h) * (1.0 - smoothstep(0.76, 0.97, h));
+            vec3 shade = mix(cloudColor, cloudShade, 0.58);
+            shade = mix(shade, cloudColor, sunSide * 0.35);
+            vec3 fill = mix(shade, cloudColor, inside);
+            float a = band * cloudAmount;
+            col = mix(col, fill, mask * a);
+            col = mix(col, cloudInk, outline * a * 0.88);
+            float d2 = cloudCluster(cuv * 1.85 + vec2(4.2, 7.7), mix(0.2, 0.42, cloudAmount * 0.9));
+            float mask2 = smoothstep(-0.01, 0.01, d2);
+            float inside2 = smoothstep(0.0, 0.32, d2);
+            float outline2 = 1.0 - smoothstep(0.018, 0.048, abs(d2));
+            float band2 = smoothstep(0.16, 0.35, h) * (1.0 - smoothstep(0.6, 0.86, h));
+            vec3 fill2 = mix(mix(cloudShade, cloudColor, 0.3), cloudColor, inside2);
+            col = mix(col, fill2, mask2 * band2 * cloudAmount * 0.72);
+            col = mix(col, cloudInk, outline2 * band2 * cloudAmount * 0.42);
+          }
+          float sunDot = max(dot(dir, sunDirN), 0.0);
           float wideGlow = pow(sunDot, 7.0) * 0.18;
           float tightGlow = pow(sunDot, 96.0) * 0.25;
           float horizonMask = smoothstep(-0.1, 0.12, h);
@@ -716,6 +797,8 @@ export function buildItalianTown(
     }),
   );
   const sky = new THREE.Mesh(new THREE.SphereGeometry(320, 24, 12), skyMat);
+  sky.name = 'sky';
+  sky.userData.isSky = true;
   sky.renderOrder = -100;
   sky.frustumCulled = false;
   scene.add(sky);

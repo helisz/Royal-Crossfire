@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="36.3 26.4 439.4 219.7" width="1024" height="512">
+<g fill="none" stroke="#2B241E" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+
+<!-- top sight ring -->
+<rect x="214" y="48" width="70" height="46" rx="8" fill="#B89455" stroke-width="8"/>
+<rect x="228" y="60" width="42" height="26" rx="4" fill="#EFE5CE" stroke-width="6"/>
+<!-- wooden stock -->
+<path d="M54 116 L140 96 L152 166 L76 188 L58 176 Z" fill="#7A4B2A" stroke-width="9"/>
+<path d="M54 116 L70 122 L84 180 L58 176 Z" fill="#8C6C38" stroke-width="7"/>
+<path d="M96 128 L136 118 L142 152 L102 164 Z" fill="#5A3520" stroke-width="4"/>
+<line x1="92" y1="120" x2="112" y2="164" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="101" y1="120" x2="121" y2="164" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="110" y1="120" x2="130" y2="164" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="119" y1="120" x2="139" y2="164" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/>
+<!-- receiver -->
+<rect x="132" y="86" width="210" height="68" rx="10" fill="#8C99A1" stroke-width="10"/>
+<rect x="146" y="96" width="86" height="38" rx="5" fill="#B89455" stroke-width="6"/>
+<path d="M242 98 L322 98 L322 140 L242 140 Z" fill="#5D686E" stroke-width="6"/>
+<circle cx="172" cy="115" r="11" fill="#EFE5CE" stroke-width="5"/>
+<circle cx="172" cy="115" r="4" fill="#2B241E" stroke-width="0"/>
+<circle cx="286" cy="118" r="19" fill="#B89455" stroke-width="7"/>
+<circle cx="286" cy="118" r="9" fill="#8C6C38" stroke-width="5"/>
+<path d="M286 105 L286 118 L298 124" stroke="#EFE5CE" stroke-width="4"/>
+<circle cx="156" cy="142" r="5" fill="#B89455" stroke="#2B241E" stroke-width="4"/> <circle cx="214" cy="142" r="5" fill="#B89455" stroke="#2B241E" stroke-width="4"/> <circle cx="258" cy="142" r="5" fill="#B89455" stroke="#2B241E" stroke-width="4"/>
+<!-- barrel shroud + muzzle -->
+<rect x="336" y="96" width="102" height="34" rx="7" fill="#5D686E" stroke-width="8"/>
+<rect x="352" y="104" width="22" height="10" rx="5" fill="#2B241E" stroke-width="0"/><rect x="384" y="104" width="22" height="10" rx="5" fill="#2B241E" stroke-width="0"/><rect x="414" y="104" width="22" height="10" rx="5" fill="#2B241E" stroke-width="0"/>
+<rect x="418" y="86" width="40" height="54" rx="8" fill="#B89455" stroke-width="9"/>
+<path d="M430 96 L446 96 M430 130 L446 130" stroke="#EFE5CE" stroke-width="4"/>
+<!-- magazine -->
+<path d="M232 152 L274 152 L268 224 L224 214 Z" fill="#5D686E" stroke-width="9"/>
+<path d="M230 196 L270 202 L268 224 L224 214 Z" fill="#B89455" stroke-width="7"/>
+<line x1="240" y1="164" x2="258" y2="194" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="249" y1="164" x2="267" y2="194" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="258" y1="164" x2="276" y2="194" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/>
+<!-- pistol grip -->
+<path d="M160 150 L206 150 L188 214 L144 204 Z" fill="#7A4B2A" stroke-width="8"/>
+<line x1="158" y1="164" x2="174" y2="200" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="167" y1="164" x2="183" y2="200" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/><line x1="176" y1="164" x2="192" y2="200" stroke="#2B241E" stroke-width="3" stroke-linecap="round" fill="none"/>
+<!-- trigger guard -->
+<path d="M196 152 C188 184 236 190 242 154" fill="#EFE5CE" stroke-width="7"/>
+<path d="M214 152 C214 170 226 172 230 154" fill="#5D686E" stroke-width="5"/>
+<!-- bolt / detail -->
+<path d="M316 88 L328 70 L340 76 L332 96 Z" fill="#D8B574" stroke-width="6"/>
+<path d="M152 78 L202 74" stroke="#EFE5CE" stroke-width="4" opacity="0.7"/>
+
+</g>
+</svg>

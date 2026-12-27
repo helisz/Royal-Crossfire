@@ -1,4 +1,5 @@
 import { formatTime } from '../game/config';
+import { LOGO_MARK_URL } from './brand';
 import type { MatchResult } from '../game/types';
 import { ScoreboardTable } from './ScoreboardTable';
 import { CrownIcon } from './icons';
@@ -31,6 +32,7 @@ export function ResultsScreen({ result, onPlayAgain, onMenu, onChangeMap }: Resu
       <div className="ui-panel ui-results">
         <div className="ui-result-top">
           <div className="ui-result-head">
+            <img className="ui-result-crest" src={LOGO_MARK_URL} alt="" draggable={false} />
             <h2 className="ui-result-title typo-title-hero">{copy.title}</h2>
             <p className="ui-result-line typo-body">{copy.line}</p>
           </div>

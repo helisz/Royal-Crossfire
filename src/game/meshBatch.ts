@@ -129,6 +129,11 @@ export function mergeGroupByMaterial(
           continue;
         }
         const mat = mesh.material as THREE.Material;
+        // Shader-driven environment meshes (sky dome, custom FX) must stay unmerged
+        // and untouched — merging/outline-tagging them hides the sky via applyTierToObject.
+        if ((mat as THREE.Material & { isShaderMaterial?: boolean }).isShaderMaterial) {
+          continue;
+        }
         _relMatrix.multiplyMatrices(_invRoot, mesh.matrixWorld);
         const geo = normalizeForMerge(mesh.geometry, _relMatrix);
         if (!geo) continue;

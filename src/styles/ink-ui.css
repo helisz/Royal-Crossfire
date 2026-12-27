@@ -1146,7 +1146,7 @@
 
 .ui-layer .cs-weapon-icon img,
 .ui-layer img[src*='/guns/'] {
-  filter: brightness(0.32) sepia(0.85) saturate(1.6) contrast(1.3);
+  filter: none !important;
 }
 
 .ui-layer .class-select-back {

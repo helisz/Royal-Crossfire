@@ -1,6 +1,6 @@
 # Royal Crossfire — Requirements (v1.1, confirmed)
 
-> Historical baseline: this document records the v1.1 requirements/scope. Current game identity, maps, weapons, modes and illustrated UI are documented in [README.md](../README.md).
+> Historical baseline: this document records the v1.1 requirements/scope. Current game identity, maps, weapons, modes, illustrated UI, repainted GLB textures, ink-line cloud sky, SVG weapon icons and the rebuilt Android APK are documented in [README.md](../README.md) and [iterations.md](./iterations.md).
 
 Status: **confirmed and implemented** (single-player browser FPS, desktop + touch).  
 Game title: Royal Crossfire.  

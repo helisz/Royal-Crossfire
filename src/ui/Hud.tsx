@@ -88,8 +88,16 @@ const DAMAGE_ARC_PATH = buildDamageArcPath();
 
 function KillSkullBadge({ headshot }: { headshot: boolean; streak: number }) {
   const accent = headshot ? '#A63A32' : '#B89455';
-  const rim = '#EFE5CE';
-  const skullFill = headshot ? '#A63A32' : '#EFE5CE';
+  const rays = [
+    '44,2 49,25 44,31 39,25',
+    '44,86 49,63 44,57 39,63',
+    '2,44 25,39 31,44 25,49',
+    '86,44 63,39 57,44 63,49',
+    '12,12 31,24 33,31 26,33',
+    '76,12 57,24 55,31 62,33',
+    '12,76 31,64 33,57 26,55',
+    '76,76 57,64 55,57 62,55',
+  ];
   return (
     <svg
       className="kill-badge-svg"
@@ -99,60 +107,40 @@ function KillSkullBadge({ headshot }: { headshot: boolean; streak: number }) {
       aria-hidden="true"
       focusable="false"
     >
-      <defs>
-        <radialGradient id="kb-core" cx="50%" cy="44%" r="54%">
-          <stop offset="0%" stopColor={accent} stopOpacity="0.38" />
-          <stop offset="68%" stopColor="#2B241E" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#2B241E" stopOpacity="1" />
-        </radialGradient>
-      </defs>
-      {/* Crossed angular flare spikes (CF-style combat star) */}
-      <g fill={accent} opacity="0.92">
-        <polygon points="44,3 48,17 44,14 40,17" />
-        <polygon points="44,85 48,71 44,74 40,71" />
-        <polygon points="3,44 17,40 14,44 17,48" />
-        <polygon points="85,44 71,40 74,44 71,48" />
-        <polygon points="14,14 26,21 21,26" opacity="0.72" />
-        <polygon points="74,14 67,26 62,21" opacity="0.72" />
-        <polygon points="14,74 21,62 26,67" opacity="0.72" />
-        <polygon points="74,74 62,67 67,62" opacity="0.72" />
+      {/* Flat ink-and-brass sunburst rays behind the medallion */}
+      <g fill={accent} stroke="#2B241E" strokeWidth="1.8" strokeLinejoin="round">
+        {rays.map((points) => (
+          <polygon key={points} points={points} />
+        ))}
       </g>
-      {/* Outer emblem ring */}
-      <circle cx="44" cy="44" r="30" fill="url(#kb-core)" stroke={accent} strokeWidth="2.6" />
-      <circle cx="44" cy="44" r="25.5" fill="none" stroke={rim} strokeOpacity="0.45" strokeWidth="1.1" strokeDasharray="5 3" />
-      {/* Headshot golden crown / target reticle */}
+      {/* Riveted parchment medallion */}
+      <circle cx="44" cy="44" r="29" fill={accent} stroke="#2B241E" strokeWidth="3" />
+      <circle cx="44" cy="44" r="23.5" fill="#D6BE96" stroke="#2B241E" strokeWidth="2.2" />
+      <circle cx="44" cy="44" r="23.5" fill="none" stroke="#B89455" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.85" />
       {headshot && (
         <path
-          d="M32 23l5 5 7-8 7 8 5-5-2.5 8.5h-19z"
+          d="M31.5 22.5l5.5 5.2 7-8.2 7 8.2 5.5-5.2-2.2 9.4H33.7z"
           fill="#B89455"
           stroke="#2B241E"
-          strokeWidth="1.2"
+          strokeWidth="1.8"
           strokeLinejoin="round"
         />
       )}
-      {/* Prominent stylized CF skull */}
+      {/* Hand-inked skull */}
       <g className="kill-skull-group" transform={headshot ? 'translate(0, 3)' : 'translate(0, 0)'}>
         <path
-          d="M44 23c-10.2 0-17 6.8-17 15.8 0 5.4 2.4 9.2 5.6 11.8v4.8c0 2.3 1.8 4.1 4.1 4.1h1.7v4h11.2v-4h1.7c2.3 0 4.1-1.8 4.1-4.1v-4.8c3.2-2.6 5.6-6.4 5.6-11.8 0-9-6.8-15.8-17-15.8z"
-          fill={skullFill}
+          d="M44 25c-9.4 0-15.6 6.2-15.6 14.4 0 4.8 2.1 8.4 5.1 10.8v4.2c0 2.1 1.7 3.8 3.8 3.8h1.6v3.6h10.2v-3.6h1.6c2.1 0 3.8-1.7 3.8-3.8v-4.2c3-2.4 5.1-6 5.1-10.8C59.6 31.2 53.4 25 44 25z"
+          fill="#EFE5CE"
           stroke="#2B241E"
-          strokeWidth="2.1"
+          strokeWidth="2.6"
           strokeLinejoin="round"
         />
-        {/* Angry brow & glowing eye sockets */}
-        <path d="M31.5 36.2l9.2 3.1-2.2 5.4-7.4-2.2z" fill="#2B241E" />
-        <path d="M56.5 36.2l-9.2 3.1 2.2 5.4 7.4-2.2z" fill="#2B241E" />
-        <circle cx="36.8" cy="40.5" r="2.2" fill={accent} />
-        <circle cx="51.2" cy="40.5" r="2.2" fill={accent} />
-        {/* Nasal cavity */}
-        <path d="M44 45.2l-2.5 5.4h5z" fill="#2B241E" />
-        {/* Jaw teeth grooves */}
-        <path
-          d="M38.5 55.6v7.4M42.2 55.6v7.4M45.8 55.6v7.4M49.5 55.6v7.4"
-          stroke="#2B241E"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
+        <path d="M32.6 37.4l8.6 2.8-2 5-7-2.1z" fill="#2B241E" />
+        <path d="M55.4 37.4l-8.6 2.8 2 5 7-2.1z" fill="#2B241E" />
+        <circle cx="36.8" cy="41.4" r="1.8" fill={accent} />
+        <circle cx="51.2" cy="41.4" r="1.8" fill={accent} />
+        <path d="M44 46l-2.4 5h4.8z" fill="#2B241E" />
+        <path d="M38.8 55.4v6.8M42.3 55.4v6.8M45.7 55.4v6.8M49.2 55.4v6.8" stroke="#2B241E" strokeWidth="1.9" strokeLinecap="round" />
       </g>
     </svg>
   );

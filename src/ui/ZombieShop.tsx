@@ -3,6 +3,7 @@ import type { GameSnapshot, WeaponId } from '../game/types';
 import { ZOMBIE_SHOP, getZombieReserveAmmo } from '../game/zombieData';
 import { WeaponIcon } from './icons';
 import { CoinIcon } from './uiIcons';
+import { LOGO_MARK_URL } from './brand';
 
 interface ZombieShopProps {
   snapshot: GameSnapshot;
@@ -33,6 +34,7 @@ export function ZombieShop({ snapshot, onBuyWeapon, onBuyAmmo, onStartNextWave }
     <div className="ui-overlay ui-overlay--shop" role="dialog" aria-modal="true" aria-label="Between-wave shop">
       <div className="ui-panel ui-shop">
         <header className="ui-shop-head">
+          <img className="ui-shop-crest" src={LOGO_MARK_URL} alt="" draggable={false} />
           <span className="ui-shop-wave">WAVE {zombie.wave}</span>
           <div className="ui-shop-points" aria-label={points + ' points'}>
             <CoinIcon size={17} />

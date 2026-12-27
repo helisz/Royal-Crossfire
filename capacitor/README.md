@@ -11,7 +11,7 @@ A thin Android wrapper around the Royal Crossfire live build, built with Capacit
 | Version | 1.1.1 (versionCode 2) |
 | Requirements | Android 7.0+ (API 24), a current Android System WebView with WebGL 2, internet access |
 
-The APK is also committed in this directory as `royal-crossfire-android.apk`, with `royal-crossfire-android.apk.sha256` for integrity checks. GitHub Pages publishes it at `/capacitor/royal-crossfire-android.apk`; see [Publishing](#publishing). The committed binary carries the pre-rebrand native metadata until rebuilt; the web game it loads is always the latest deployment.
+The APK is also committed in this directory as `royal-crossfire-android.apk`, with `royal-crossfire-android.apk.sha256` for integrity checks. GitHub Pages publishes it at `/capacitor/royal-crossfire-android.apk`; see [Publishing](#publishing). The committed binary was rebuilt on 2026-12-27 as a signed release with the Royal Crossfire label, package id `io.github.helisz.royalcrossfire`, version 1.1.1 (versionCode 2), new parchment/brass launcher icons and splash screens (8.53 MiB, SHA-256 `6bcb41bc9e38302442d03a3073e28ffe42ce69f6bb52df052f7af4b6d2e47afa`). The web game it loads is always the latest deployment.
 
 ## What is in here
 
@@ -123,11 +123,12 @@ The README link is `https://helisz.github.io/Royal-Crossfire/capacitor/royal-cro
 
 ## Verification and limits
 
-Checked locally during the 1.1.1 build (native rebrand build to repeat with the new package id and keystore):
+Checked locally during the 1.1.1 native rebuild (2026-12-27, Temurin JDK 21 + Android SDK 36):
 
-- Gradle `assembleRelease` succeeds; `apksigner verify --verbose --print-certs` reports a valid APK Signature Scheme v2 signature for `CN=Royal Crossfire`.
-- `aapt2 dump badging` is expected to report package `io.github.helisz.royalcrossfire`, version `1.1.1` (code 2), minSdk 24, targetSdk 36, app label `Royal Crossfire`; manifest inspection confirms `sensorLandscape`, `appCategory=game`, `resizeableActivity=false`, HTTPS-only traffic, and permission to use only `INTERNET` and `VIBRATE` (plus AndroidX's internal signature permission).
-- **Rebrand status:** all web UI, docs, package metadata, Android project sources and artifact names now use Royal Crossfire. The committed `royal-crossfire-android.apk` is the previously signed binary renamed during the rebrand; it remains a working live-URL shell, but rebuilding it with `npm run build:apk` on a machine with the Android SDK is required to embed the new app label, package id and parchment/brass launcher and splash artwork.
+- Gradle `assembleRelease` succeeded (125 tasks, 56 s); `apksigner verify --verbose --print-certs` reports a valid APK Signature Scheme v2 signature for `CN=Royal Crossfire`, certificate SHA-256 `8A:EA:C2:E8:96:F0:77:5E:C3:AA:F2:70:24:EC:9F:A2:EF:97:B2:BC:BF:8A:68:0F:0F:48:2B:B2:16:63:A1:6F`.
+- `aapt2 dump badging` reports package `io.github.helisz.royalcrossfire`, version `1.1.1` (code 2), compileSdk/targetSdk 36, app label `Royal Crossfire`, launchable activity `io.github.helisz.royalcrossfire.MainActivity`; manifest inspection confirms `sensorLandscape`, `appCategory=game`, `resizeableActivity=false`, HTTPS-only traffic, and permission to use only `INTERNET` and `VIBRATE` (plus AndroidX's internal signature permission).
+- Launcher/adaptive-icon and light/dark splash resources were regenerated with `npx capacitor-assets generate --android` from the new parchment/brass masters in `assets/`; the rebuilt APK contains the updated `assets/public/` offline error page, fonts and crest, and no legacy `frostbite` strings in `classes.dex` or `resources.arsc`.
+- `royal-crossfire-android.apk` is the signed release built from this tree (8.53 MiB, SHA-256 `6bcb41bc9e38302442d03a3073e28ffe42ce69f6bb52df052f7af4b6d2e47afa`); `royal-crossfire-android.apk.sha256` matches.
 - The bundled `assets/capacitor.config.json` contains the fixed Pages URL and `error.html`; `www/error.html` and its fonts are inside the APK.
 - The offline/error page was rendered in Chrome at 844×390 with the game fonts and fits within the landscape viewport.
 - The two injected fullscreen-protection scripts were executed against the live Pages build in headless Chrome: the document-start script makes `requestFullscreen` undefined and prevents the menu button from rendering; the post-load fallback hides the existing `aria-label="Enter fullscreen"` button and removes its `has-fullscreen-btn` layout class. (Chrome browser test, not an Android WebView test.)

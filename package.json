@@ -3,13 +3,14 @@
   "private": true,
   "version": "1.1.0",
   "type": "module",
-  "description": "Royal Crossfire — an illustrated arena FPS built with React and three.js",
+  "description": "Royal Crossfire \u2014 an illustrated arena FPS built with React and three.js",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "audit:ui": "node scripts/ui-audit.mjs"
   },
   "dependencies": {
     "@fontsource/bangers": "^6.0.1",

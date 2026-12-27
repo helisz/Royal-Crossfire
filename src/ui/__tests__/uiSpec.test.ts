@@ -1,0 +1,163 @@
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = process.cwd();
+const read = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf8');
+
+function readGlbJson(rel: string): any {
+  const buf = readFileSync(resolve(ROOT, rel));
+  expect(buf.toString('ascii', 0, 4)).toBe('glTF');
+  const jsonLength = buf.readUInt32LE(12);
+  expect(buf.toString('ascii', 16, 20)).toBe('JSON');
+  return JSON.parse(buf.subarray(20, 20 + jsonLength).toString('utf8'));
+}
+
+function readPngSize(rel: string): [number, number] {
+  const buf = readFileSync(resolve(ROOT, rel));
+  expect(buf.toString('ascii', 1, 4)).toBe('PNG');
+  return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+}
+
+function stripCssComments(css: string) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+function expectNoBlurShadows(css: string, label: string) {
+  const clean = stripCssComments(css);
+  const decls = [...clean.matchAll(/(?:box-shadow|text-shadow)\s*:\s*([^;{}]+);/g)];
+  for (const [, value] of decls) {
+    for (const layer of value.split(/,(?![^(]*\))/)) {
+      if (layer.includes('var(') && !/\d+px/.test(layer)) continue;
+      const nums = [...layer.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+      if (nums.length >= 3) {
+        expect(nums[2], `${label}: blurred shadow "${layer.trim()}"`).toBe(0);
+      }
+    }
+  }
+}
+
+describe('Royal Crossfire locked UI palette & geometry spec', () => {
+  const base = read('src/styles/base.css');
+  const spec = read('src/styles/ui-spec.css');
+  const fonts = read('src/styles/font-system.css');
+
+  it('keeps the exact 8-token palette and maps legacy names to it', () => {
+    const palette: Record<string, string> = {
+      '--ink-line': '#2B241E',
+      '--parchment-bg': '#EFE5CE',
+      '--parchment-shade': '#D6BE96',
+      '--brass-main': '#B89455',
+      '--brass-dark': '#8C6C38',
+      '--team-blue': '#3B608C',
+      '--team-red': '#A63A32',
+      '--slate-muted': '#6F7C88',
+    };
+    for (const [token, hex] of Object.entries(palette)) {
+      expect(base).toMatch(new RegExp(`${token}\\s*:\\s*${hex}\\s*;`, 'i'));
+    }
+    expect(base).toMatch(/--ice-100\s*:\s*var\(--parchment-bg\)\s*;/);
+    expect(base).toMatch(/--ink-outline\s*:\s*var\(--ink-line\)\s*;/);
+    expect(base).toMatch(/--red\s*:\s*var\(--team-red\)\s*;/);
+    expect(base).toMatch(/--blue\s*:\s*var\(--team-blue\)\s*;/);
+  });
+
+  it('locks CTA, secondary, icon, topbar, touch and typography sizes', () => {
+    const tokens = [
+      '--size-cta-h: clamp(44px, 6.8vh, 56px);',
+      '--size-secondary-h: clamp(38px, 5.8vh, 48px);',
+      '--size-icon: 44px;',
+      '--size-topbar-h: clamp(44px, 7.5vh, 60px);',
+      '--type-hero: clamp(1.75rem, 4.2vw, 3rem);',
+      '--type-heading: clamp(1.125rem, 2.2vw, 1.5rem);',
+      '--type-body: clamp(0.875rem, 1.6vw, 1rem);',
+      '--type-button: clamp(0.8125rem, 1.5vw, 1rem);',
+    ];
+    for (const token of tokens) expect(base).toContain(token);
+    expect(spec).toContain('--fire-size: clamp(72px, 14vw, 96px);');
+    expect(spec).toContain('--btn-size: clamp(52px, 10vw, 68px);');
+    expect(spec).toContain('--btn-gap: 10px;');
+    for (const sel of ['.hud-plaque', '.slot-card', '.hud-btn-circle', '.hud-btn-fire', '.action-button']) {
+      expect(spec).toContain(sel);
+    }
+  });
+
+  it('never reintroduces neon colours, glass blur or blurred UI shadows', () => {
+    const combined = stripCssComments(spec + '\n' + fonts);
+    for (const neon of ['#00f0ff', '#e2ff00', '#ff2a85', '#0affff', '#ff00aa', '#f2fcff']) {
+      expect(combined.toLowerCase()).not.toContain(neon);
+    }
+    for (const [, value] of combined.matchAll(/(?:-webkit-)?backdrop-filter\s*:\s*([^;{}]+);/g)) {
+      expect(value.trim().toLowerCase().startsWith('none'), `backdrop-filter must be none (${value.trim()})`).toBe(true);
+    }
+    expectNoBlurShadows(spec, 'ui-spec.css');
+    expectNoBlurShadows(fonts, 'font-system.css');
+    // The only filter allowed on gun icons is none (artwork is authored in final colours).
+    expect(read('src/styles/ui-spec.css')).not.toContain('brightness(0.32)');
+    expect(read('src/styles/ink-ui.css')).not.toContain('brightness(0.32)');
+  });
+
+  it('ships hand-drawn SVG + rendered PNG weapon icons for all 5 guns', () => {
+    for (const weapon of ['pistol', 'smg', 'sniper', 'shotgun', 'lmg']) {
+      const svgPath = `public/guns/${weapon}.svg`;
+      const pngPath = `public/guns/${weapon}.png`;
+      expect(existsSync(resolve(ROOT, svgPath)), `${svgPath} exists`).toBe(true);
+      expect(existsSync(resolve(ROOT, pngPath)), `${pngPath} exists`).toBe(true);
+      const svg = read(svgPath);
+      expect(svg).toContain('#2B241E');
+      expect(svg).toContain('#B89455');
+      expect(svg).toMatch(/viewBox="[^"]+"/);
+      expect(readPngSize(pngPath)).toEqual([1024, 512]);
+      expect(readFileSync(resolve(ROOT, pngPath)).length).toBeGreaterThan(8000);
+    }
+  });
+
+  it('keeps every GLB repainted with embedded WebP base-colour maps', () => {
+    const expected: Record<string, string[]> = {
+      'public/maps/de_castle.glb': ['stone_wall_base', 'cobble_base', 'wood_planks_base', 'roof_shingles_base'],
+      'public/maps/de_castle_mobile.glb': ['stone_wall_base', 'cobble_base'],
+      'src/assets/models/armor_castle.glb': ['armor_base'],
+      'src/assets/models/armor_castle_hi.glb': ['armor_base'],
+      'src/assets/models/weapons/pistol_castle.glb': ['pistol_base'],
+      'src/assets/models/weapons/smg_castle.glb': ['bake_base'],
+      'src/assets/models/weapons/sniper_castle.glb': ['sniper_base'],
+      'src/assets/models/weapons/shotgun_castle.glb': ['shotgun_base'],
+      'src/assets/models/weapons/lmg_castle.glb': ['lmg_base'],
+    };
+    for (const [rel, names] of Object.entries(expected)) {
+      const gltf = readGlbJson(rel);
+      const images = (gltf.images ?? []).filter((img: any) => names.includes(img.name));
+      expect(images.map((img: any) => img.name).sort(), rel).toEqual([...names].sort());
+      for (const img of images) expect(img.mimeType, `${rel}:${img.name}`).toBe('image/webp');
+    }
+    expect(existsSync(resolve(ROOT, 'scripts/repaint-textures.py'))).toBe(true);
+    const script = read('scripts/repaint-textures.py');
+    expect(script).toContain('def repaint_glb');
+    expect(script).toContain('class Preset');
+  });
+
+  it('uses the cluster-based ink-line cloud sky and keeps ShaderMaterial skies visible', () => {
+    const world = read('src/game/world/World.ts');
+    expect(world).toContain('cloudCluster(');
+    expect(world).toContain('cloudInk');
+    expect(world).toContain("sky.name = 'sky'");
+    expect(read('src/game/world/buildItalianTown.ts')).toContain('cloudCluster(');
+    const batch = read('src/game/meshBatch.ts');
+    expect(batch).toContain('isShaderMaterial');
+    expect(batch).toMatch(/ShaderMaterial[\s\S]{0,220}continue/);
+  });
+
+  it('documents the art/UI/Android pipeline and matches the committed APK checksum', () => {
+    const readme = read('README.md');
+    expect(readme).toContain('scripts/repaint-textures.py');
+    expect(readme).toContain('public/guns');
+    expect(readme).toContain('ui-audit');
+    const apk = resolve(ROOT, 'capacitor/royal-crossfire-android.apk');
+    const sha = resolve(ROOT, 'capacitor/royal-crossfire-android.apk.sha256');
+    expect(existsSync(apk)).toBe(true);
+    expect(existsSync(sha)).toBe(true);
+    const digest = createHash('sha256').update(readFileSync(apk)).digest('hex');
+    expect(readFileSync(sha, 'utf8').trim().startsWith(digest)).toBe(true);
+  });
+});

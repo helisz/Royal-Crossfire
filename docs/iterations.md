@@ -125,3 +125,12 @@ User feedback after v1.0 drove one combined iteration:
 - No quality presets/performance toggle; DPR is capped, shadows use a fixed 2048 map.
 - Safari/Firefox are not part of the acceptance baseline; no gamepad support.
 - Additional maps, weapons, modes and networked play remain outside scope.
+
+## Phase 7 — Royal Crossfire art pipeline, ink-line sky, icons & native rebuild
+
+- **Repainted GLB textures (`scripts/repaint-textures.py`):** all castle base-colour atlases (desktop + mobile), knight armor atlases and the five steampunk weapon atlases were repainted with flat gouache ramps, ink contours, hatching and seamless paper grain, then re-packed as WebP inside the GLBs. Runtime castle colour grade was softened so the painted textures are not double-graded.
+- **Flat ink-line cumulus sky:** deterministic overlapping-lobe cloud clusters with flat cream fills, cool under-shade and sepia ink outlines now render on castle, ice arena, shipment and Italian Town skies. `meshBatch` skips `ShaderMaterial` meshes so the sky sphere survives batching/tier culling (previously the ice sky was hidden).
+- **Hand-drawn weapon icons:** five new ink/brass/steel/walnut SVG masters (`public/guns/*.svg`) rendered to 1024×512 transparent PNGs; old sepia image filters removed. Icons appear in the class loadout, HUD slots, kill feed, touch SWAP, results scoreboard and zombie shop.
+- **Native Android rebuild:** JDK 21 + Android SDK 36 installed locally in `/tmp`; `npx capacitor-assets generate --android` regenerated launcher/splash resources from new parchment/brass masters; `npm run build:apk` produced a signed 8.53 MiB release (`io.github.helisz.royalcrossfire`, version 1.1.1 code 2, SHA-256 `6bcb41bc9e38302442d03a3073e28ffe42ce69f6bb52df052f7af4b6d2e47afa`), verified with `apksigner` (v2, CN=Royal Crossfire) and `aapt2 dump badging`; legacy `frostbite` strings absent.
+- **Docs & automated regression:** README/capacitor/asset docs updated; `src/ui/__tests__/uiSpec.test.ts` added to Vitest; `scripts/ui-audit.mjs` + `npm run audit:ui` provide a repeatable headless-Chrome visual-contract audit (palette, shadows, filters, geometry, touch overlap/safe-area).
+- **Polish:** compact two-column landscape deploy screen with sticky DEPLOY CTA and independently scrollable options/map columns; crest added to result panels and zombie shop; kill badge redrawn as a flat ink/brass/red medallion skull with crown.

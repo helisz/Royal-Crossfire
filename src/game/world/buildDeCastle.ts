@@ -69,14 +69,14 @@ export function preloadCastleGltf(variant: CastleVariant): Promise<GLTF> {
             // lift the shadows and push it toward warm sandstone/cream before lighting.
             if (!toon.userData.inkGraded) {
               toon.userData.inkGraded = true;
-              toon.color.multiply(new THREE.Color().setRGB(1.04, 1.0, 0.94));
+              toon.color.multiply(new THREE.Color().setRGB(1.0, 1.0, 0.98));
               toon.onBeforeCompile = (shader) => {
                 shader.fragmentShader = shader.fragmentShader.replace(
                   '#include <map_fragment>',
                   `#include <map_fragment>
                   float inkGradeLuma = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
-                  diffuseColor.rgb = mix( vec3( inkGradeLuma ), diffuseColor.rgb, 0.84 );
-                  diffuseColor.rgb = diffuseColor.rgb * vec3( 1.34, 1.27, 1.1 ) + vec3( 0.085, 0.072, 0.045 );`,
+                  diffuseColor.rgb = mix( vec3( inkGradeLuma ), diffuseColor.rgb, 0.95 );
+                  diffuseColor.rgb = diffuseColor.rgb * vec3( 1.06, 1.025, 0.965 ) + vec3( 0.012, 0.01, 0.006 );`,
                 );
               };
               toon.customProgramCacheKey = () => 'castle-ink-parchment-grade';
