@@ -31,6 +31,14 @@ export interface MapMeta {
 
 export const MAPS: readonly MapMeta[] = [
   {
+    id: 'de-castle',
+    name: 'Castle Defense',
+    tag: 'Asymmetric · Castle',
+    blurb: 'A dry-moated stone castle links a vaulted B hall to a well courtyard and A-site ramparts.',
+    size: '50×50m',
+    mode: 'tdm',
+  },
+  {
     id: 'ice-arena',
     name: 'Ice Arena',
     tag: 'Symmetrical · 3 lanes',
@@ -52,14 +60,6 @@ export const MAPS: readonly MapMeta[] = [
     tag: 'Asymmetric · Coastal',
     blurb: 'A wide sunlit piazza connects the harbor quay to the castle ramps.',
     size: '72×48m',
-    mode: 'tdm',
-  },
-  {
-    id: 'de-castle',
-    name: 'Castle Defense',
-    tag: 'Asymmetric · Castle',
-    blurb: 'A dry-moated stone castle links a vaulted B hall to a well courtyard and A-site ramparts.',
-    size: '50×50m',
     mode: 'tdm',
   },
   {
@@ -147,6 +147,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   graphics: 'auto',
   autoFire: false,
   antiAlias: true,
+  inkOutlines: 'auto',
+  inkPaper: 'auto',
   shadows: 'auto',
   resolutionScale: 0,
   postProcessing: 'auto',
@@ -168,7 +170,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
 };
 
 export const DEFAULT_MATCH_CONFIG: MatchConfig = {
-  mapId: 'ice-arena',
+  mapId: 'de-castle',
   playerClass: DEFAULT_TDM_CLASS,
   playerTeam: 'blue',
   blueSize: 5,
@@ -582,6 +584,8 @@ export function sanitizeSettings(input: Partial<GameSettings> | null | undefined
         : DEFAULT_SETTINGS.graphics,
     autoFire: typeof raw.autoFire === 'boolean' ? raw.autoFire : DEFAULT_SETTINGS.autoFire,
     antiAlias: typeof raw.antiAlias === 'boolean' ? raw.antiAlias : DEFAULT_SETTINGS.antiAlias,
+    inkOutlines: tri(raw.inkOutlines, DEFAULT_SETTINGS.inkOutlines),
+    inkPaper: tri(raw.inkPaper, DEFAULT_SETTINGS.inkPaper),
     shadows,
     resolutionScale,
     postProcessing: tri(raw.postProcessing, DEFAULT_SETTINGS.postProcessing),

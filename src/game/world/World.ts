@@ -199,7 +199,7 @@ const SKY_FRAG = /* glsl */ `
       vec2 cuv = dir.xz / (max(h, 0.0) + 0.32);
       float c1 = skyFbm(cuv * 1.15 + vec2(1.7, 4.2));
       float c2 = skyFbm(cuv * 2.65 + vec2(8.3, 1.1));
-      float cloud = smoothstep(0.5, 0.8, c1 * 0.78 + c2 * 0.22);
+      float cloud = smoothstep(0.44, 0.7, c1 * 0.78 + c2 * 0.22);
       float band = smoothstep(0.02, 0.24, h) * (1.0 - smoothstep(0.58, 0.92, h));
       float sunSide = smoothstep(-0.25, 0.75, dot(dir, normalize(sunDir)));
       vec3 cloudLit = mix(cloudColor * 0.68, cloudColor, sunSide);
@@ -306,7 +306,7 @@ export class World {
     } else if (mapId === 'de-castle') {
       this.spawns = CASTLE_TEAM_SPAWNS;
       this.scene.background = new THREE.Color('#93acc4');
-      this.scene.fog = new THREE.FogExp2(0xd6cab8, 0.0028);
+      this.scene.fog = new THREE.Fog(0xeadfc6, 26, 112);
       this.setupCastleLights();
       this.buildSky();
       this.buildCastleColliders();
@@ -445,12 +445,12 @@ export class World {
   private setupCastleLights(): void {
     const lowDetail = getGeometryDetail() === 'low';
     // Illustrated Arcade palette: cool blue sky fill + warm sandstone bounce + golden key.
-    const ambient = new THREE.AmbientLight('#9bb5d2', lowDetail ? 0.36 : 0.42);
+    const ambient = new THREE.AmbientLight('#c0cfdd', lowDetail ? 0.46 : 0.55);
     this.scene.add(ambient);
-    const hemi = new THREE.HemisphereLight('#c2e4ff', '#b98a60', lowDetail ? 0.78 : 0.9);
+    const hemi = new THREE.HemisphereLight('#dbeaf6', '#b29a7b', lowDetail ? 0.9 : 1.05);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight('#ffe0b0', 3.15);
+    const sun = new THREE.DirectionalLight('#ffe9c8', 3.45);
     sun.position.set(-13, 22, 20);
     sun.target.position.set(0, 0, 0);
     sun.castShadow = true;
@@ -470,10 +470,10 @@ export class World {
     sun.shadow.normalBias = 0.028;
     this.scene.add(sun, sun.target);
 
-    const fill = new THREE.DirectionalLight('#8fc0f5', 0.5);
+    const fill = new THREE.DirectionalLight('#a9c8e4', 0.56);
     fill.position.set(26, 15, -20);
     this.scene.add(fill);
-    const rim = new THREE.DirectionalLight('#ffc896', 0.34);
+    const rim = new THREE.DirectionalLight('#ffd4a8', 0.3);
     rim.position.set(16, 11, -24);
     this.scene.add(rim);
 
@@ -816,13 +816,13 @@ export class World {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color(isCastle ? '#1f5f9c' : isShipment ? '#2a3b4e' : '#1e334a') },
-        horizonColor: { value: new THREE.Color(isCastle ? '#f4c98f' : isShipment ? '#758899' : '#7f96aa') },
-        lowColor: { value: new THREE.Color(isCastle ? '#d9a77a' : isShipment ? '#647686' : '#6c8296') },
+        topColor: { value: new THREE.Color(isCastle ? '#8eb6d2' : isShipment ? '#2a3b4e' : '#1e334a') },
+        horizonColor: { value: new THREE.Color(isCastle ? '#f1e4c6' : isShipment ? '#758899' : '#7f96aa') },
+        lowColor: { value: new THREE.Color(isCastle ? '#dcc8a4' : isShipment ? '#647686' : '#6c8296') },
         sunDir: { value: sunDir },
-        sunColor: { value: new THREE.Color(isCastle ? '#ffd48a' : isShipment ? '#ffe8cf' : '#ffecd2') },
-        cloudAmount: { value: isCastle ? 0.72 : 0 },
-        cloudColor: { value: new THREE.Color(isCastle ? '#fff1d6' : '#ffffff') },
+        sunColor: { value: new THREE.Color(isCastle ? '#ffe3b6' : isShipment ? '#ffe8cf' : '#ffecd2') },
+        cloudAmount: { value: isCastle ? 0.82 : 0 },
+        cloudColor: { value: new THREE.Color(isCastle ? '#fff8e8' : '#ffffff') },
       },
       vertexShader: SKY_VERT,
       fragmentShader: SKY_FRAG,

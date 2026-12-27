@@ -35,14 +35,14 @@ function buildCastleNav(): NavGrid {
 }
 
 describe('DE Castle map data', () => {
-  it('registers Castle Defense as the fourth TDM map (50x50m)', () => {
+  it('registers Castle Defense as the first TDM map (50x50m)', () => {
     const tdm = MAPS.filter((m) => m.mode === 'tdm');
     expect(tdm).toHaveLength(4);
     const castle = MAPS.find((m) => m.id === 'de-castle');
     expect(castle).toBeDefined();
     expect(castle?.mode).toBe('tdm');
     expect(castle?.size).toBe('50×50m');
-    expect(tdm[3].id).toBe('de-castle');
+    expect(tdm[0].id).toBe('de-castle');
   });
 
   it('exports a non-trivial collider layer', () => {

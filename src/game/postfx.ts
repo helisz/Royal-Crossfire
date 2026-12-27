@@ -26,6 +26,8 @@ const COLOR_GRADE_SHADER = {
     uKneeStrength: { value: 0.38 },
     uShadowLift: { value: 0.012 },
     uInkStrength: { value: 0.1 },
+    uHatchStrength: { value: 0 },
+    uPaperStrength: { value: 0 },
     uTexelSize: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
   },
   vertexShader: /* glsl */ `
@@ -45,11 +47,17 @@ const COLOR_GRADE_SHADER = {
     uniform float uKneeStrength;
     uniform float uShadowLift;
     uniform float uInkStrength;
+    uniform float uHatchStrength;
+    uniform float uPaperStrength;
     uniform vec2 uTexelSize;
     varying vec2 vUv;
 
     float lumaAt(vec2 uv) {
       return dot(texture2D(tDiffuse, uv).rgb, vec3(0.2126, 0.7152, 0.0722));
+    }
+
+    float paperHash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
     }
 
     void main() {
@@ -85,7 +93,34 @@ const COLOR_GRADE_SHADER = {
       float lW = lumaAt(vUv - vec2(uTexelSize.x, 0.0));
       float edge = abs(lN - lS) + abs(lE - lW);
       float ink = smoothstep(0.045, 0.28, edge) * uInkStrength;
-      col = mix(col, col * 0.14 + vec3(0.022, 0.026, 0.04), ink);
+      col = mix(col, col * 0.14 + vec3(0.075, 0.06, 0.045), ink);
+
+      // Hand-inked diagonal hatching in shadow/mid-tone regions. Screen-space pattern is
+      // stable and costs a few ALU ops inside the existing grade pass (no extra fullscreen pass).
+      if (uHatchStrength > 0.001) {
+        vec2 hp = gl_FragCoord.xy;
+        vec2 paperP = gl_FragCoord.xy;
+        float shadowMask = 1.0 - smoothstep(0.1, 0.48, finalLuma);
+        float deepMask = 1.0 - smoothstep(0.06, 0.34, finalLuma);
+        float diag1 = abs(fract((hp.x + hp.y) * 0.125) - 0.5) * 2.0;
+        float line1 = 1.0 - smoothstep(0.0, 0.12, diag1);
+        float diag2 = abs(fract((hp.x - hp.y) * 0.125) - 0.5) * 2.0;
+        float line2 = 1.0 - smoothstep(0.0, 0.12, diag2);
+        float hatch = max(line1, line2 * deepMask);
+        col *= 1.0 - hatch * shadowMask * uHatchStrength * 0.42;
+        // Fine stipple in the darkest crevices.
+        float stipple = step(0.88, paperHash(floor(paperP * 0.72)));
+        col *= 1.0 - stipple * deepMask * uHatchStrength * 0.1;
+      }
+
+      // Warm parchment grain + faint paper fibre mottling.
+      if (uPaperStrength > 0.001) {
+        vec2 pp = gl_FragCoord.xy;
+        float grain = (paperHash(pp) - 0.5) * 0.03;
+        float fibre = (sin(pp.x * 0.31 + pp.y * 0.07) + sin(pp.y * 0.47 - pp.x * 0.05)) * 0.006;
+        col += vec3(grain + fibre) * uPaperStrength;
+        col *= mix(vec3(1.0), vec3(1.028, 1.0, 0.95), uPaperStrength * 0.5);
+      }
 
       // Ultra-light edge vignette to anchor focus on the reticle.
       vec2 centered = vUv - 0.5;
@@ -483,6 +518,19 @@ export class PostFX {
     this.colorGradePass.enabled = (this.postProcessingEnabled && enabled) || (this.stylePass && this.castleStyle);
   }
 
+  /** Toggle the castle hand-drawn hatching / paper grain treatment independently of the preset. */
+  setInkStyle(opts: { hatch: boolean; paper: boolean; tier: 'high' | 'balanced' | 'low' }): void {
+    const u = this.colorGradePass.uniforms;
+    const castle = this.castleStyle;
+    const low = opts.tier === 'low';
+    u.uHatchStrength.value = castle && opts.hatch ? (low ? 0.26 : 0.36) : 0;
+    u.uPaperStrength.value = castle && opts.paper ? (low ? 0.22 : 0.34) : 0;
+    if (castle && this.stylePass) {
+      // Hatching/paper is part of the castle style pass even when generic post-processing is off.
+      this.colorGradePass.enabled = true;
+    }
+  }
+
   /** Per-map look preset; de-castle gets richer AO, golden-hour grading and soft bloom. */
   setMapStyle(mapId: MapId): void {
     const castle = mapId === 'de-castle';
@@ -499,15 +547,17 @@ export class PostFX {
     this.bloomPass.strength = 0.16;
     this.bloomPass.radius = 0.34;
     const u = this.colorGradePass.uniforms;
-    u.uSaturation.value = castle ? 1.06 : 0.93;
-    u.uVignette.value = castle ? 0.16 : 0.09;
-    u.uKnee.value = castle ? 0.82 : 0.85;
-    u.uKneeStrength.value = castle ? 0.5 : 0.38;
+    u.uSaturation.value = castle ? 1.0 : 0.93;
+    u.uVignette.value = castle ? 0.12 : 0.09;
+    u.uKnee.value = castle ? 0.86 : 0.85;
+    u.uKneeStrength.value = castle ? 0.42 : 0.38;
     u.uShadowLift.value = castle ? 0.02 : 0.012;
-    u.uInkStrength.value = castle ? 0.26 : 0.06;
-    (u.uShadowTint.value as THREE.Color).set(castle ? '#9fc8e8' : '#eef4fa');
-    (u.uHighlightTint.value as THREE.Color).set(castle ? '#ffe1b0' : '#fff7eb');
-    this.sharpenPass.uniforms.uSharpness.value = castle ? 0.34 : 0.42;
+    u.uInkStrength.value = castle ? 0.34 : 0.06;
+    (u.uShadowTint.value as THREE.Color).set(castle ? '#7d90a6' : '#eef4fa');
+    (u.uHighlightTint.value as THREE.Color).set(castle ? '#f5e4c2' : '#fff7eb');
+    u.uHatchStrength.value = castle ? 0.36 : 0;
+    u.uPaperStrength.value = castle ? 0.34 : 0;
+    this.sharpenPass.uniforms.uSharpness.value = castle ? 0.36 : 0.42;
   }
 
   setOptions(opts: { postProcessing: boolean; antiAlias: boolean; stylePass?: boolean }): void {

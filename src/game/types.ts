@@ -47,6 +47,10 @@ export interface GameSettings {
   graphics: GraphicsQuality;
   autoFire: boolean;
   antiAlias: boolean;
+  /** Hand-drawn sepia ink outlines around castle world/characters/weapons. */
+  inkOutlines: TriToggle;
+  /** Hand-drawn hatching + parchment paper grain in the castle style pass. */
+  inkPaper: TriToggle;
   shadows: ShadowQuality;
   /** 0 = auto (preset default), otherwise 0.6..1.5 explicit pixelRatio multiplier. */
   resolutionScale: number;

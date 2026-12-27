@@ -93,6 +93,7 @@ import {
   type CharacterBox,
 } from './physics';
 import { applyTierToObject, setRenderFlags } from './meshBatch';
+import { setInkOutlinesVisible } from './inkOutline';
 import { PostFX } from './postfx';
 import { ENVIRONMENT_INTENSITY, EnvironmentLibrary } from './environment';
 import { smoothSceneTextures } from './artKit';
@@ -312,7 +313,7 @@ export class Game implements ZombieHost {
   private castleSunGlare = 0;
   private castleSunBlocked = false;
   private castleSunCheckAt = 0;
-  private castleExposure = 1.02;
+  private castleExposure = 1.1;
   private projectiles: ProjectileState[] = [];
   private projectileSeq = 0;
   private marks = new Map<string, MarkState>();
@@ -431,6 +432,7 @@ export class Game implements ZombieHost {
   private readonly nativeMsaaActive: boolean;
   private gfx: ResolvedGraphicsOptions;
   private usePostFX = false;
+  private inkOutlinesEnabled = false;
   private fpsAccum = 0;
   private fpsFrames = 0;
   private fpsValue = 0;
@@ -547,6 +549,7 @@ export class Game implements ZombieHost {
     this.holoOutline.warmup(this.camera);
     this.viewModel.setAssetsRebuiltHandler(() => {
       if (this.phase !== 'playing') this.viewModel.prewarm(this.renderer);
+      this.applyInkStyleSettings();
     });
     this.viewModel.prewarm(this.renderer);
     this.syncEnvironment();
@@ -616,6 +619,7 @@ export class Game implements ZombieHost {
     this.touchAimAssist.reset();
     this.effects.setGore(this.settings.gore);
     this.refreshGraphics();
+    this.applyInkStyleSettings();
     if (this.phase !== 'playing') {
       // If paused or in the menu, show the new FOV immediately once simulation resumes.
       if (this.phase === 'menu') {
@@ -678,6 +682,7 @@ export class Game implements ZombieHost {
     this.postFX?.setWorld(this.world.scene);
     this.applyShadowQuality();
     this.syncEnvironment();
+    this.applyInkStyleSettings();
     if (createdStylePost) this.resize();
     if (!this.worldCache.has(key)) this.warmSceneForRender(this.world.scene);
   }
@@ -1514,6 +1519,26 @@ export class Game implements ZombieHost {
     this.holoOutline?.resize(width, height);
   }
 
+  /** Whether newly created castle knights/weapons should start with ink outlines visible. */
+  get inkOutlinesActive(): boolean {
+    return this.inkOutlinesEnabled;
+  }
+
+  /** Resolve the per-setting ink outline / hatching toggles and apply them to the active scenes. */
+  public applyInkStyleSettings(): void {
+    const isCastle = this.world.mapId === 'de-castle';
+    const autoOutlines = this.gfx.tier !== 'low';
+    const outlinesOn =
+      isCastle &&
+      (this.settings.inkOutlines === 'on' ||
+        (this.settings.inkOutlines === 'auto' && autoOutlines));
+    const paperOn = isCastle && this.settings.inkPaper !== 'off';
+    this.inkOutlinesEnabled = outlinesOn;
+    setInkOutlinesVisible(this.world.scene, outlinesOn);
+    setInkOutlinesVisible(this.viewModel.scene, outlinesOn);
+    this.postFX?.setInkStyle({ hatch: paperOn, paper: paperOn, tier: this.gfx.tier });
+  }
+
   private refreshGraphics(force = false): void {
     const prev = this.gfx;
     const next = resolveGraphicsOptions(this.settings, this.touchMode);
@@ -1618,12 +1643,12 @@ export class Game implements ZombieHost {
     // Stylized castle uses hand-painted toon materials + baked AO instead of HDRI IBL,
     // saving an HDR fetch, PMREM generation and per-pixel environment sampling.
     const envAllowed = this.graphics !== 'low' && !isCastle;
-    this.renderer.toneMappingExposure = isCastle ? 1.04 : 1.16;
+    this.renderer.toneMappingExposure = isCastle ? 1.1 : 1.16;
     if (isCastle) {
       this.castleSunGlare = 0;
       this.castleSunBlocked = false;
       this.castleSunCheckAt = 0;
-      this.castleExposure = 1.04;
+      this.castleExposure = 1.1;
     }
     // setMapStyle first so castleStyle is known before setOptions configures RenderPass vs N8AO.
     this.postFX?.setMapStyle(mapId);
@@ -2319,7 +2344,7 @@ export class Game implements ZombieHost {
     }
     this.castleSunGlare += (target - this.castleSunGlare) * (1 - Math.exp(-7 * dt));
     if (target === 0 && this.castleSunGlare < 0.002) this.castleSunGlare = 0;
-    const exposureTarget = 1.04 - 0.055 * this.castleSunGlare;
+    const exposureTarget = 1.1 - 0.055 * this.castleSunGlare;
     this.castleExposure += (exposureTarget - this.castleExposure) * (1 - Math.exp(-2.4 * dt));
     this.renderer.toneMappingExposure = this.castleExposure;
     return this.castleSunGlare;

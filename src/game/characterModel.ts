@@ -9,6 +9,7 @@ import {
 } from './exigentCharacter';
 import { buildGunModel, type GunParts } from './weaponModels';
 import { stylizeObject } from './stylized';
+import { addInkOutlines } from './inkOutline';
 import {
   BOT_SHIN_FOOT_LEN,
   BOT_THIGH_LEN,
@@ -352,7 +353,12 @@ function createStunStars(): { group: THREE.Group; stars: THREE.Mesh[] } {
   return { group, stars };
 }
 
-export function createBotRig(team: Team, weaponId: WeaponId): BotRig {
+export function createBotRig(
+  team: Team,
+  weaponId: WeaponId,
+  inkOutlines = false,
+  inkOutlineVisible = true,
+): BotRig {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -396,7 +402,18 @@ export function createBotRig(team: Team, weaponId: WeaponId): BotRig {
   const armLeft: ArticulatedArm = { upper: lUpper, fore: lFore, meshes: [] };
 
   const exigentVisual: ExigentCharacterInstance | null = createExigentCharacter(team);
-  if (exigentVisual) root.add(exigentVisual.root);
+  if (exigentVisual) {
+    if (inkOutlines) {
+      addInkOutlines(exigentVisual.root, {
+        width: 0.003,
+        maxWidth: 0.14,
+        color: '#2B241E',
+        visible: inkOutlineVisible,
+        skip: (mesh) => (mesh.name || '').toLowerCase().includes('fp_arms'),
+      });
+    }
+    root.add(exigentVisual.root);
+  }
 
   // ---- Weapon Mount + Muzzle Flash ----
   const hold = weaponHold(weaponId);
@@ -406,6 +423,9 @@ export function createBotRig(team: Team, weaponId: WeaponId): BotRig {
 
   const gun = buildGunModel(weaponId, { firstPerson: false });
   stylizeObject(gun, { rim: { color: '#ffd9a8', strength: 0.2, key: 'botgun', saturation: 1.22, contrast: 1.08 } });
+  if (inkOutlines) {
+    addInkOutlines(gun, { width: 0.0028, maxWidth: 0.12, color: '#2B241E', visible: inkOutlineVisible });
+  }
   gun.position.set(...hold.aimPos);
   gun.scale.setScalar(hold.scale);
   weaponPivot.add(gun);
@@ -633,7 +653,7 @@ export function createBotRig(team: Team, weaponId: WeaponId): BotRig {
   const shieldOriginals = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
   (exigentVisual ? exigentVisual.root : body).traverse((obj) => {
     const mesh = obj as THREE.Mesh;
-    if (!mesh.isMesh || shieldExclude.has(mesh) || obj.userData.exigentOutline) return;
+    if (!mesh.isMesh || shieldExclude.has(mesh) || obj.userData.exigentOutline || obj.userData.isInkOutline) return;
     shieldMeshes.push(mesh);
     shieldOriginals.set(mesh, mesh.material);
   });

@@ -9,10 +9,10 @@ import * as THREE from 'three';
 
 let gradientTex: THREE.DataTexture | null = null;
 
-/** 4-band nearest toon ramp (dark -> lit) shared by every stylized material. */
+/** 3-band nearest toon ramp (shadow -> mid -> light) shared by every stylized material. */
 export function toonGradientMap(): THREE.DataTexture {
   if (gradientTex) return gradientTex;
-  const steps = [0.32, 0.58, 0.82, 1.0];
+  const steps = [0.42, 0.74, 1.0];
   const data = new Uint8Array(steps.length * 4);
   for (let i = 0; i < steps.length; i++) {
     const v = Math.round(steps[i] * 255);

@@ -5,6 +5,7 @@ import { createFlashbang, createFragGrenade, type ThrowableModel } from './throw
 import type { MapId, ThrowableId, WeaponId, WeaponType } from './types';
 import { buildGunModel, type GunParts } from './weaponModels';
 import { stylizeObject } from './stylized';
+import { addInkOutlines } from './inkOutline';
 import {
   onWeaponGlbModelsReady,
   preloadWeaponGlbModels,
@@ -545,6 +546,9 @@ export class ViewModel {
     void team;
     const group = buildGunModel(id, { firstPerson: true });
     stylizeObject(group, { rim: { color: '#ffe2ba', strength: 0.26, key: 'weapon', saturation: 1.26, contrast: 1.1 } });
+    if (this.mapId === 'de-castle') {
+      addInkOutlines(group, { width: 0.0021, maxWidth: 0.012, color: '#2B241E' });
+    }
     const cfg = WEAPON_VIEW_CONFIG[id];
     const hipPos = cfg.hip.pos;
     const hipRot = cfg.hip.rot;
@@ -649,6 +653,9 @@ export class ViewModel {
     }
     const firstPersonArms = createFpArms(variant);
     if (!firstPersonArms) return;
+    if (this.mapId === 'de-castle') {
+      addInkOutlines(firstPersonArms.root, { width: 0.0021, maxWidth: 0.012, color: '#2B241E' });
+    }
     this.firstPersonArms = firstPersonArms;
     this.scene.add(firstPersonArms.root);
     this.assetsRebuiltHandler?.();
@@ -672,6 +679,7 @@ export class ViewModel {
 
   /** Shift first-person key/rim/hemi color temperature to blend guns naturally with the active map. */
   setEnvironmentTone(mapId: MapId): void {
+    const mapChanged = this.mapId !== mapId;
     this.mapId = mapId;
     if (mapId === 'ice-arena') {
       this.hemiLight.color.set('#b8d6f0');
@@ -715,6 +723,15 @@ export class ViewModel {
       this.scene.environmentRotation.set(0, 0, 0);
       this.castleFacing = 0;
       this.sunGlareGroup.visible = false;
+    }
+    if (mapChanged) {
+      // Per-map viewmodel styling (castle ink outlines) requires rebuilding weapon views.
+      if (this.firstPersonArms) {
+        this.firstPersonArms.dispose();
+        this.firstPersonArms = null;
+        this.firstPersonArmsVariant = null;
+      }
+      this.rebuildWeapons(this.team);
     }
   }
 

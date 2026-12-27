@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { stylizeObject } from '../stylized';
+import { addInkOutlines } from '../inkOutline';
 
 /** Two texture-budget variants of the DE_CASTLE GLB (same geometry/layout, different texture res + foliage LOD). */
 export type CastleVariant = 'mobile' | 'desktop';
@@ -64,6 +65,22 @@ export function preloadCastleGltf(variant: CastleVariant): Promise<GLTF> {
           if (toon.isMeshToonMaterial) {
             if (mesh.geometry?.hasAttribute('color')) toon.vertexColors = true;
             toon.shadowSide = THREE.FrontSide;
+            // Illustrated parchment grade: desaturate the authored grey PBR stone a little,
+            // lift the shadows and push it toward warm sandstone/cream before lighting.
+            if (!toon.userData.inkGraded) {
+              toon.userData.inkGraded = true;
+              toon.color.multiply(new THREE.Color().setRGB(1.04, 1.0, 0.94));
+              toon.onBeforeCompile = (shader) => {
+                shader.fragmentShader = shader.fragmentShader.replace(
+                  '#include <map_fragment>',
+                  `#include <map_fragment>
+                  float inkGradeLuma = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+                  diffuseColor.rgb = mix( vec3( inkGradeLuma ), diffuseColor.rgb, 0.84 );
+                  diffuseColor.rgb = diffuseColor.rgb * vec3( 1.34, 1.27, 1.1 ) + vec3( 0.085, 0.072, 0.045 );`,
+                );
+              };
+              toon.customProgramCacheKey = () => 'castle-ink-parchment-grade';
+            }
             toon.needsUpdate = true;
           }
         }
@@ -113,6 +130,19 @@ export function addCastleVisuals(scene: THREE.Scene, variant: CastleVariant): bo
     }
     // Debug wireframes / minimap data come from the generated collider layer, not the GLB meshes.
     mesh.userData.collisionType = 'VisualOnly';
+  });
+  // Hand-drawn sepia ink contour pass for the picture-book castle look. Emissive flames,
+  // glass, water, ground planes and foliage keep their clean silhouettes; architecture,
+  // crates, barrels, ironwork and cloth get the ink outline.
+  addInkOutlines(root, {
+    width: 0.003,
+    maxWidth: 0.17,
+    color: '#2B241E',
+    skip: (mesh) => {
+      const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      const ident = `${mesh.name ?? ''} ${(mat as THREE.Material | undefined)?.name ?? ''}`;
+      return !/DE_(stone|wood|iron|gold|roof|bark|cloth|straw|coal)/.test(ident);
+    },
   });
   scene.add(root);
   return true;
