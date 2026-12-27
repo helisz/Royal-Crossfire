@@ -221,5 +221,12 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     // pistol viewmodel 30% smaller + further forward + smaller ADS
     expect(read('src/game/viewmodel.ts')).toContain('hip: { pos: [0.205, -0.152, -0.68], rot: [0.02, 0.2, 0.03], scale: 0.826 }');
     expect(read('src/game/viewmodel.ts')).toContain('adsScale: 0.9');
+    // sniper auto bolt-cycle after firing + sound
+    const vm = read('src/game/viewmodel.ts');
+    expect(vm).toContain('SNIPER_BOLT_CYCLE');
+    expect(vm).toContain('w.boltTimer = SNIPER_BOLT_DURATION');
+    expect(vm).toContain('w.parts.bolt.rotation.z += lift * SNIPER_BOLT_LIFT');
+    expect(read('src/game/Game.ts')).toContain('setSniperBoltHandler');
+    expect(read('src/game/audio.ts')).toContain('weaponBolt()');
   });
 });

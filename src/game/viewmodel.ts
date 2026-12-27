@@ -71,6 +71,8 @@ interface WeaponView {
   kickYaw: number;
   triggerPulse: number;
   pumpTimer: number;
+  boltTimer: number;
+  boltSoundSent: boolean;
   idleSeed: number;
   parts: GunParts;
   rest: PartRest;
@@ -325,6 +327,12 @@ const FP_THROW_BACK_L: [number, number, number] = [-0.94, -0.28, 0.12];
 const FP_IDENTITY_QUAT = new THREE.Quaternion();
 
 const KICK_STRENGTH: Record<WeaponType, number> = { pistol: 0.78, smg: 0.4, sniper: 1.35, shotgun: 1.5, lmg: 0.85 };
+// CS-style bolt-action cycle after every sniper shot (finishes inside the 1.08 s follow-up window).
+const SNIPER_BOLT_DELAY = 0.14;
+const SNIPER_BOLT_CYCLE = 0.74;
+const SNIPER_BOLT_DURATION = SNIPER_BOLT_DELAY + SNIPER_BOLT_CYCLE;
+const SNIPER_BOLT_LIFT = 0.95;
+const SNIPER_BOLT_TRAVEL = 0.09;
 function weaponTypeOf(id: WeaponId): WeaponType {
   return WEAPONS[id]?.weaponType ?? (id as WeaponType);
 }
@@ -362,6 +370,7 @@ export class ViewModel {
   private mapId: MapId = 'ice-arena';
   private team: 'blue' | 'red' = 'blue';
   private onScopeFlash: ((info: { color: string; duration: number }) => void) | null = null;
+  private onSniperBolt: (() => void) | null = null;
   private throwProps: Record<ThrowableId, { model: ThrowableModel; pinRest: THREE.Vector3; leverRest: THREE.Euler }>;
   private throwAnim: { kind: ThrowableId; t: number; duration: number } | null = null;
   private swayX = 0;
@@ -532,6 +541,10 @@ export class ViewModel {
     this.onScopeFlash = handler;
   }
 
+  setSniperBoltHandler(handler: (() => void) | null): void {
+    this.onSniperBolt = handler;
+  }
+
   triggerThrow(kind: ThrowableId, duration = 0.42): void {
     this.throwAnim = { kind, t: 0, duration };
   }
@@ -595,6 +608,8 @@ export class ViewModel {
       kickYaw: 0,
       triggerPulse: 0,
       pumpTimer: 0,
+      boltTimer: 0,
+      boltSoundSent: false,
       idleSeed: Math.random() * 10,
       parts,
       rest,
@@ -882,6 +897,10 @@ export class ViewModel {
     if (weaponTypeOf(id) === 'shotgun') {
       w.pumpTimer = 0.56;
     }
+    if (weaponTypeOf(id) === 'sniper') {
+      w.boltTimer = SNIPER_BOLT_DURATION;
+      w.boltSoundSent = false;
+    }
     w.muzzleFlash.trigger(isADS);
   }
 
@@ -891,6 +910,8 @@ export class ViewModel {
       w.kickYaw = 0;
       w.triggerPulse = 0;
       w.pumpTimer = 0;
+      w.boltTimer = 0;
+      w.boltSoundSent = false;
       w.muzzleFlash.update(10);
     }
     this.throwAnim = null;
@@ -1459,6 +1480,21 @@ export class ViewModel {
       const isActive = state.visible && id === state.weaponId && !sniperScoped;
       w.group.visible = isActive;
 
+      let boltPhase = -1;
+      if (type === 'sniper' && w.boltTimer > 0) {
+        if (state.reloading || state.switchLower > 0.01) {
+          w.boltTimer = 0;
+        } else {
+          w.boltTimer = Math.max(0, w.boltTimer - dt);
+          const elapsed = SNIPER_BOLT_DURATION - w.boltTimer;
+          if (!w.boltSoundSent && elapsed >= SNIPER_BOLT_DELAY + 0.12) {
+            w.boltSoundSent = true;
+            this.onSniperBolt?.();
+          }
+          boltPhase = Math.min(1, Math.max(0, (elapsed - SNIPER_BOLT_DELAY) / SNIPER_BOLT_CYCLE));
+        }
+      }
+
       w.muzzleFlash.update(dt);
 
       w.kick *= Math.exp(-WEAPONS[id].recoilRecovery * 1.25 * dt);
@@ -1550,6 +1586,22 @@ export class ViewModel {
         y += slap;
         rx += slap * 1.4 - rack * 0.08;
         z += rack * 0.03;
+      } else if (type === 'sniper' && boltPhase >= 0 && boltPhase < 1) {
+        // CS-style bolt-action cycle: handle lifts, bolt pulls back, pushes forward, locks down.
+        const lift = smooth(boltPhase, 0.02, 0.18) - smooth(boltPhase, 0.80, 0.98);
+        const pull = smooth(boltPhase, 0.20, 0.48) - smooth(boltPhase, 0.58, 0.82);
+        if (w.parts.bolt && w.rest.bolt) {
+          w.parts.bolt.position.copy(w.rest.bolt.position);
+          w.parts.bolt.position.z += pull * SNIPER_BOLT_TRAVEL;
+          w.parts.bolt.rotation.copy(w.rest.bolt.rotation);
+          w.parts.bolt.rotation.z += lift * SNIPER_BOLT_LIFT;
+        }
+        // The rifle lifts and rolls slightly so the bolt handle stays readable in first person.
+        y += lift * 0.03 + pull * 0.018;
+        z += pull * 0.022;
+        rx += lift * 0.055 + pull * 0.035;
+        ry += -pull * 0.07;
+        rz += -lift * 0.16 - pull * 0.075;
       } else if (type === 'shotgun' && w.pumpTimer > 0) {
         // Per-shot shotgun pump-action cycle: left hand racks the orange forend back and forward.
         w.pumpTimer = Math.max(0, w.pumpTimer - dt);

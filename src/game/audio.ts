@@ -1182,6 +1182,12 @@ export class AudioManager {
     }
   }
 
+  /** First-person bolt-action cycle: lift/pull mechanical clack, then forward lock click. */
+  weaponBolt(): void {
+    this.play2d('switch_weapon', { gain: 0.55, rate: 0.82, detune: -30 });
+    this.play2d('reload_done', { gain: 0.32, rate: 1.14, delay: 0.24, detune: (Math.random() - 0.5) * 40 });
+  }
+
   switchWeapon(): void {
     this.play2d('switch_weapon', { gain: 0.8, detune: (Math.random() - 0.5) * 50 });
   }

@@ -170,3 +170,11 @@ User feedback after v1.0 drove one combined iteration:
 - Removed the underline below mode-selection titles (`.ui-page-title::after`) and the top-bar divider line (`.ui-topbar` border-bottom, `.ui-modal-head` border-bottom).
 - Widened the desktop pause action column to 224px so the larger PAUSED heading fits cleanly.
 - Verified 1280×720 mode/deploy/settings/pause and 667×375 mode/deploy; `npm test` 152 passed, build and UI audit pass.
+
+
+## Phase 12 — CS-style sniper bolt action
+
+- First-person Longshot sniper rifle now runs an automatic bolt cycle after every shot: 0.14 s recoil settle, then bolt handle lifts (`rotation.z += 0.95 rad`), bolt pulls back 0.09 m, pushes forward and locks down over 0.74 s (finishes inside the 1.08 s fire interval).
+- The rifle lifts/rolls subtly to keep the bolt handle readable; bolt timer keeps advancing even while scoped or switching, and resets on weapon switch/reload/menu reset.
+- Added two-part player bolt sound (`AudioManager.weaponBolt`, mechanical lift/pull + lock click) triggered once per cycle via `ViewModel.setSniperBoltHandler`.
+- Bots already had sniper bolt animation + sound; first-person now matches.

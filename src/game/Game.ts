@@ -479,6 +479,7 @@ export class Game implements ZombieHost {
     this.viewModel.setScopeFlashHandler((info) => {
       this.store.emit({ type: 'scope-flash', color: info.color, duration: info.duration });
     });
+    this.viewModel.setSniperBoltHandler(() => this.audio.weaponBolt());
     this.input = new InputManager(canvas);
     this.input.setLockChangeHandler(() => this.handlePauseKey());
     this.audio = audioEngine;
