@@ -48,6 +48,8 @@ export interface MuzzleFlashInstance {
   dispose(): void;
 }
 
+export function getComicFlashTexture(): THREE.DataTexture;
+
 export function createMuzzleFlash(
   weaponType: MuzzleFlashWeaponType,
   options?: MuzzleFlashOptions,

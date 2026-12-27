@@ -101,7 +101,7 @@ describe('game configuration', () => {
   it('sanitizes stored preferences and clamps values', () => {
     const s = sanitizeSettings({ sensitivity: 99, fov: 3, volume: 10, gore: false, graphics: 'ultra' as never });
     expect(s.sensitivity).toBe(3);
-    expect(s.fov).toBe(60);
+    expect(s.fov).toBe(45);
     expect(s.volume).toBe(1);
     expect(s.gore).toBe(false);
     expect(s.graphics).toBe('auto');
@@ -156,7 +156,7 @@ describe('game configuration', () => {
     const p = sanitizePreferences(null);
     expect(p.config.playerClass).toBe('assault');
     expect(p.config.blueSize).toBeGreaterThanOrEqual(1);
-    expect(p.settings.fov).toBeGreaterThanOrEqual(60);
+    expect(p.settings.fov).toBeGreaterThanOrEqual(45);
     expect(p.settings.autoFire).toBe(false);
   });
 

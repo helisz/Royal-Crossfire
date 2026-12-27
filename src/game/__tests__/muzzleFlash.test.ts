@@ -4,13 +4,13 @@ import { FLASH_CONFIGS, createMuzzleFlash } from '../muzzleFlash.js';
 describe('muzzleFlash (Borderlands cel-shaded)', () => {
   it('defines distinct configs for all 5 weapon types', () => {
     expect(Object.keys(FLASH_CONFIGS)).toEqual(['pistol', 'smg', 'shotgun', 'hmg', 'sniper']);
-    expect(FLASH_CONFIGS.pistol.duration).toBe(0.055);
-    expect(FLASH_CONFIGS.smg.duration).toBe(0.055);
-    expect(FLASH_CONFIGS.shotgun.duration).toBe(0.09);
-    expect(FLASH_CONFIGS.hmg.duration).toBe(0.065);
-    expect(FLASH_CONFIGS.hmg.adsDuration).toBe(0.05);
-    expect(FLASH_CONFIGS.sniper.color).toBe('#33F0FF');
-    expect(FLASH_CONFIGS.sniper.lightColor).toBe('#33F0FF');
+    expect(FLASH_CONFIGS.pistol.duration).toBe(0.045);
+    expect(FLASH_CONFIGS.smg.duration).toBe(0.045);
+    expect(FLASH_CONFIGS.shotgun.duration).toBe(0.07);
+    expect(FLASH_CONFIGS.hmg.duration).toBe(0.05);
+    expect(FLASH_CONFIGS.hmg.adsDuration).toBe(0.04);
+    expect(FLASH_CONFIGS.sniper.color).toBe('#B89455');
+    expect(FLASH_CONFIGS.sniper.lightColor).toBe('#B89455');
   });
 
   it('triggers, decays light linearly, and hides group after duration', () => {
@@ -56,7 +56,7 @@ describe('muzzleFlash (Borderlands cel-shaded)', () => {
     const meshRoot = offsetGroup.children[0];
     expect(meshRoot.visible).toBe(false);
     expect(onScopeFlash).toHaveBeenCalledWith({
-      color: '#33F0FF',
+      color: '#B89455',
       duration: FLASH_CONFIGS.sniper.adsDuration,
     });
     expect(flash.light?.intensity).toBeGreaterThan(0);
@@ -74,8 +74,8 @@ describe('muzzleFlash (Borderlands cel-shaded)', () => {
     const c = createMuzzleFlash('sniper', { variant: 'castle', onScopeFlash: onScopeCastle });
     b.trigger(true, { scopeIn: true });
     c.trigger(true, { scopeIn: true });
-    expect(onScopeBase).toHaveBeenCalledWith(expect.objectContaining({ color: '#33F0FF' }));
-    expect(onScopeCastle).toHaveBeenCalledWith(expect.objectContaining({ color: '#FFD27A' }));
+    expect(onScopeBase).toHaveBeenCalledWith(expect.objectContaining({ color: '#B89455' }));
+    expect(onScopeCastle).toHaveBeenCalledWith(expect.objectContaining({ color: '#EFE5CE' }));
     b.dispose();
     c.dispose();
   });

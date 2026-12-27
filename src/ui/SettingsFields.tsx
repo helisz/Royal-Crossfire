@@ -50,7 +50,7 @@ export function SettingsFields({
   const touchDevice = touchMode ?? detectTouchDevice();
   const resolved = resolveGraphicsOptions(settings, touchDevice);
 
-  const fovPresets = [60, 75, 90, 105, 120];
+  const fovPresets = [45, 60, 75, 90, 105];
   const qualityPresets = [
     { id: 'auto', label: 'Auto' },
     { id: 'high', label: 'High' },
@@ -96,11 +96,11 @@ export function SettingsFields({
               id={prefix + '-fov'}
               className="range-input"
               type="range"
-              min={60}
-              max={120}
+              min={45}
+              max={105}
               step={5}
               value={settings.fov}
-              style={fill(settings.fov, 60, 120)}
+              style={fill(settings.fov, 45, 105)}
               onChange={(e) => set('fov', Number(e.target.value))}
             />
             <output htmlFor={prefix + '-fov'}>{settings.fov}°</output>

@@ -201,7 +201,20 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(effects).toContain('spawnComicCallout');
     expect(effects).toContain('COMIC_WORDS');
     expect(effects).toContain('KA-BOOM!');
-    expect(model).toContain('heraldicBanner');
+    expect(model).not.toContain('heraldicBanner');
     expect(read('src/game/world/buildItalianTown.ts')).toContain("acid: '#B89455'");
+    // muzzle flash: hand-drawn comic sprite, brief, no lingering embers/smoke/heat
+    const flash = read('src/game/muzzleFlash.js');
+    expect(flash).toContain('getComicFlashTexture');
+    expect(flash).not.toContain('AdditiveBlending');
+    expect(flash).not.toContain('spawnEffects');
+    expect(read('src/game/__tests__/muzzleFlash.test.ts')).toContain("0.045");
+    // FOV 45..105, 120 removed, 45 preset added
+    expect(read('src/game/config.ts')).toContain('fov: clamp(Math.round(num(raw.fov, DEFAULT_SETTINGS.fov) / 5) * 5, 45, 105)');
+    expect(read('src/ui/SettingsFields.tsx')).toContain('const fovPresets = [45, 60, 75, 90, 105];');
+    expect(read('src/ui/SettingsFields.tsx')).not.toContain('fovPresets = [60, 75, 90, 105, 120]');
+    // pistol viewmodel 30% smaller + further forward + smaller ADS
+    expect(read('src/game/viewmodel.ts')).toContain('hip: { pos: [0.205, -0.152, -0.68], rot: [0.02, 0.2, 0.03], scale: 0.826 }');
+    expect(read('src/game/viewmodel.ts')).toContain('adsScale: 0.9');
   });
 });

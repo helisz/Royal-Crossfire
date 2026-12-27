@@ -140,7 +140,17 @@ User feedback after v1.0 drove one combined iteration:
 - **Texture pipeline v2:** hero repaint passes for knight armor (flat blue cloth, crisp lion, clean steel, muted leather) and SMG (walnut/brass/steel), warm-umber lower-weight ink on castle tiling maps, large-scale painted wash, mobile 512px texture budget; new `scripts/finalize-glb-textures.py` strips unused normal/ORM maps (45–62% of previous embedded texture bytes), repacks bufferViews safely, and normalises images to `T_*_BaseColor`. Docs: `docs/texture-pipeline.md`.
 - **Sky v2:** flat ink-line cumulus clouds now have sun-azimuth two-tone shading (lit cream / warm sand shade), thinner darker ink contour, richer cool zenith; `lowSky` single-layer 3-lobe LOD for touch/Low-tier maps (~6× fewer cloud lobe evaluations). Italian Town sky included; cloud shader duplicated safely in World.ts / buildItalianTown.ts.
 - **Icons v2:** deepened walnut and added unique red tells (sniper scope lens, pistol muzzle ring, shotgun shell); added simplified thick-line ≤48px glyphs under `public/guns/small/` and switched `WeaponIcon` automatically.
-- **World/art direction:** heraldic team/class back banners on knight rigs (assault pennant, support square, recon streamer), stronger palette-derived team rim; Italian Town neon colours remapped to brass/team-blue/team-red; results/shop crests; larger contrast between warm stone and cooler blue sky.
+- **World/art direction:** stronger palette-derived team rim; Italian Town neon colours remapped to brass/team-blue/team-red; results/shop crests; larger contrast between warm stone and cooler blue sky. (Knight back banners from the first pass were removed in the follow-up polish below.)
 - **Comic FX:** XIII-style onomatopoeia burst sprites (COMIC_WORDS / spawnComicCallout in effects.ts) at frag/flashbang blasts, palette blast spheres with ink rim shells, parchment core and umber/ink smoke.
 - **UI/gameplay fixes:** bright ink-shadowed death-overlay copy; class-tab hover = ink fill + bright parchment; high-visibility team-red action buttons (PLAY/DEPLOY/RESUME/CHANGE CLASS/RESPAWN NOW/PLAY AGAIN); clean parchment-off / brass-dark-on toggle without outer brown box; results board closes when PLAY AGAIN opens the class picker.
 - **Verification:** `npm test` 152 tests, `npm run audit:ui`, Blender MCP renders of finalized armor/SMG, desktop/touch screenshots, GitHub Pages deploy.
+
+
+## Phase 9 — Playtest polish (muzzle flash, FOV, pistol viewmodel, HUD banner)
+
+- **Muzzle flash redraw:** replaced layered cones + additive halo/embers/smoke/lingering heat with one brief hand-inked comic starburst sprite (parchment core, brass mid burst, team-red spikes, ink contour/creases/halftone); 45–75 ms durations; bot muzzle flashes share the same sprite; no lingering particles or additive glow.
+- **Removed knight back banners** (the board + class glyph/arrow shape from the previous pass); bots keep clean cape/armor silhouettes with team rim.
+- **FOV:** slider range and sanitizer now 45–105; presets `[45, 60, 75, 90, 105]` (120 removed, 45 added).
+- **Pistol viewmodel:** hip scale 1.18 → 0.826 (≈30% smaller), moved forward from z -0.55 to -0.68, ADS position adjusted and ADS scale 1.25 → 0.9 (smaller while aiming).
+- **HUD banners (`+75 HP` / `ADRENALINE` etc.):** smaller borderless bright parchment text with hard ink shadow; tone colours unified bright; small brass icon; no background plaque/border.
+- **Tests/docs:** config + muzzle flash specs updated; `npm test` 152 passed; UI audit passed; screenshots verified in headless Chrome.

@@ -2920,14 +2920,12 @@
 
 .ui-layer .ui-banner,
 .ui-layer .hud-root .hud-banner {
-  background: var(--parchment-bg) !important;
-  color: var(--ink-line) !important;
-  border: 2px solid var(--ink-line) !important;
-  border-radius: 4px !important;
-  box-shadow:
-    inset 0 0 0 2px var(--brass-main),
-    inset 0 0 0 3.5px var(--ink-line),
-    2px 2px 0 var(--ink-line) !important;
+  background: transparent !important;
+  color: var(--parchment-bg) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 4px 10px !important;
   clip-path: none !important;
   backdrop-filter: none !important;
 }
@@ -2942,31 +2940,31 @@
 .ui-layer .hud-root .hud-banner--warn .hud-banner-text,
 .ui-layer .hud-root .hud-banner--win .hud-banner-text,
 .ui-layer .hud-root .hud-banner--lose .hud-banner-text {
-  font-family: var(--font-display) !important;
-  font-weight: 900 !important;
-  font-size: var(--type-hero) !important;
+  font-family: var(--font-body) !important;
+  font-weight: 700 !important;
+  font-size: clamp(1.15rem, 2.2vw, 1.65rem) !important;
   letter-spacing: 0.04em !important;
   text-transform: uppercase;
-  color: var(--ink-line) !important;
-  text-shadow: 1px 1px 0 var(--brass-main) !important;
-}
-
-.ui-layer .hud-root .hud-banner--danger .hud-banner-text {
-  color: var(--team-red) !important;
+  color: var(--parchment-bg) !important;
+  text-shadow:
+    2px 2px 0 var(--ink-line),
+    0 0 0 var(--brass-main) !important;
 }
 
 .ui-layer .hud-root .hud-banner-sub {
   font-family: var(--font-hud) !important;
   font-weight: 700 !important;
   font-size: var(--type-hud) !important;
-  letter-spacing: 0.06em !important;
-  color: var(--ink-line) !important;
+  letter-spacing: 0.08em !important;
+  color: var(--brass-main) !important;
   text-transform: uppercase;
-  text-shadow: none !important;
+  text-shadow: 1.5px 1.5px 0 var(--ink-line) !important;
 }
 
 .ui-layer .hud-root .hud-banner-flake {
-  color: var(--ink-line) !important;
+  width: 20px !important;
+  height: 20px !important;
+  color: var(--brass-main) !important;
   filter: none !important;
 }
 

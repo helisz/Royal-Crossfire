@@ -232,9 +232,9 @@ const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
     },
   },
   pistol: {
-    hip: { pos: [0.225, -0.17, -0.55], rot: [0.02, 0.2, 0.03], scale: 1.18 },
-    ads: { pos: [0.0, -0.079, -0.62], rot: [0.01, 0.0, 0.0] },
-    adsScale: 1.25,
+    hip: { pos: [0.205, -0.152, -0.68], rot: [0.02, 0.2, 0.03], scale: 0.826 },
+    ads: { pos: [0.0, -0.036, -0.74], rot: [0.01, 0.0, 0.0] },
+    adsScale: 0.9,
     motion: {
       ...RELOAD_MOTION.pistol,
       pose: { x: -0.12, y: 0.25, z: -0.02, rx: 0.25, ry: -0.42, rz: -0.45 },
