@@ -75,7 +75,7 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
       '--type-button: clamp(0.8125rem, 1.5vw, 1rem);',
     ];
     for (const token of tokens) expect(base).toContain(token);
-    expect(spec).toContain('--fire-size: clamp(72px, 14vw, 96px);');
+    expect(spec).toContain('--fire-size: clamp(86.4px, 16.8vw, 115.2px);');
     expect(spec).toContain('--btn-size: clamp(52px, 10vw, 68px);');
     expect(spec).toContain('--btn-gap: 10px;');
     for (const sel of ['.hud-plaque', '.slot-card', '.hud-btn-circle', '.hud-btn-fire', '.action-button']) {
@@ -300,7 +300,11 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(hudSrc).toContain('{!zombieRun && <Minimap mapId={snapshot.mapId} blips={snapshot.radar} />}');
     expect(uiCss).toContain('.app.is-touch .ui-layer .hud-root .hud-minimap {');
     expect(uiCss).toContain('bottom: calc(var(--safe-bottom) + 8px) !important;');
-    expect(uiCss).toContain('--sat-size: max(44px, calc(var(--fire-size) * 0.5));');
+    expect(uiCss).toContain('--sat-size: max(66px, calc(var(--aim-size) * 0.625));');
+    expect(uiCss).toContain('--fire-size: clamp(86.4px, 16.8vw, 115.2px);');
+    expect(uiCss).toContain('background-image: none !important;');
+    expect(uiCss).toContain('.ui-layer .touch-controls .touch-btn::before,');
+    expect(read('src/styles/ink.css')).not.toContain('linear-gradient(180deg, #9bb7e6');
     expect(uiCss).toContain('--sat-gap: 2px;');
     expect(uiCss).toContain('width: 24px !important;');
     // reference 4-button cluster: AIM bottom-right, JUMP above, RELOAD upper-left, FIRE lower-left
@@ -312,7 +316,7 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(uiCss).toContain('font-size: clamp(0.3125rem, 0.6vw, 0.375rem) !important;');
     expect(uiCss).toContain('font-size: clamp(0.34375rem, 0.675vw, 0.40625rem) !important;');
     expect(uiCss).toContain('font-size: clamp(0.375rem, 0.75vw, 0.475rem) !important;');
-    expect(read('src/game/touchLayout.ts')).toContain("return Math.max(44, touchAimSize(width) * 0.5);");
+    expect(read('src/game/touchLayout.ts')).toContain("return Math.max(66, touchAimSize(width) * 0.625);");
     // pause/death CHANGE CLASS is parchment, death buttons share width, RESPAWN NOW is taller
     expect(uiCss).toContain('.ui-layer .hud-root .death-overlay .death-actions .death-class-btn,');
     expect(uiCss).toContain('height: 44px !important;');

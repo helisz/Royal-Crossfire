@@ -6,7 +6,7 @@
  *   - only the 8 palette tokens are rendered (colours, gradients, shadows, filters)
  *   - no blurred UI shadows / backdrop filters
  *   - cross-screen typography + CTA geometry
- *   - touch HUD layout: no overlaps, no reticle occlusion, >=44px targets, safe margins
+ *   - touch HUD layout: no overlaps, no reticle occlusion, >=34px targets (0.8× combat UI), safe margins
  *
  * Usage:
  *   npm run build && npm run audit:ui
@@ -330,8 +330,8 @@ async function main() {
       const cy = (r) => r.y + r.h / 2;
       for (const key of ['fire', 'reload', 'jump']) {
         const b = layout[key];
-        if (Math.abs(b.w - layout.aim.w / 2) > 2 || Math.abs(b.h - layout.aim.h / 2) > 2) {
-          fail(`${tag} ${key} should be half AIM: ${b.w}×${b.h} vs AIM ${layout.aim.w}`);
+        if (Math.abs(b.w - layout.aim.w * 0.625) > 2 || Math.abs(b.h - layout.aim.h * 0.625) > 2) {
+          fail(`${tag} ${key} should be 0.625× AIM: ${b.w}×${b.h} vs AIM ${layout.aim.w}`);
         }
       }
       const ac = [cx(layout.aim), cy(layout.aim)];

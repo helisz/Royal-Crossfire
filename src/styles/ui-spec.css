@@ -2095,11 +2095,13 @@
 
 .ui-layer .hud-root .hud-health .vitals-fill--shield {
   background: var(--team-blue) !important;
+  background-image: none !important;
 }
 
 .ui-layer .hud-root .hud-health .vitals-fill--health,
 .ui-layer .hud-root .hud-health .segmented-bar--health .segmented-seg i {
   background: var(--brass-main) !important;
+  background-image: none !important;
 }
 
 .ui-layer .hud-root .hud-health.is-low-hp .vitals-fill--health,
@@ -2107,6 +2109,7 @@
 .ui-layer .hud-root .hud-health.is-low-hp .segmented-bar--health .segmented-seg i,
 .ui-layer .hud-root .hud-health.is-danger .segmented-bar--health .segmented-seg i {
   background: var(--team-red) !important;
+  background-image: none !important;
 }
 
 .ui-layer .hud-root .hud-health .segmented-seg {
@@ -2435,6 +2438,22 @@
   height: 20px !important;
 }
 
+/* Touch vitals stay flat solids (no gradients); colors match the prior blue shield / red health. */
+.app.is-touch .ui-layer .hud-root .hud-health .vitals-fill--shield {
+  background: var(--team-blue) !important;
+  background-image: none !important;
+}
+
+.app.is-touch .ui-layer .hud-root .hud-health .vitals-fill--health,
+.app.is-touch .ui-layer .hud-root .hud-health .segmented-bar--health .segmented-seg i,
+.app.is-touch .ui-layer .hud-root .hud-health.is-low-hp .vitals-fill--health,
+.app.is-touch .ui-layer .hud-root .hud-health.is-danger .vitals-fill--health,
+.app.is-touch .ui-layer .hud-root .hud-health.is-low-hp .segmented-bar--health .segmented-seg i,
+.app.is-touch .ui-layer .hud-root .hud-health.is-danger .segmented-bar--health .segmented-seg i {
+  background: var(--team-red) !important;
+  background-image: none !important;
+}
+
 /* --- Touch HUD: circles, cluster, dock, pause/class/fullscreen ----------- */
 
 .app.is-touch .ui-layer .hud-root .hud-weapon {
@@ -2450,7 +2469,7 @@
 }
 
 .ui-layer .touch-controls {
-  --fire-size: clamp(72px, 14vw, 96px);
+  --fire-size: clamp(86.4px, 16.8vw, 115.2px);
   --btn-size: clamp(52px, 10vw, 68px);
   --btn-gap: 10px;
   --safe-top: max(12px, env(safe-area-inset-top, 0px));
@@ -4040,8 +4059,16 @@
    JUMP are half AIM's size and orbit it at radius (AIM/2 + satellite/2 + gap). */
 .ui-layer .touch-controls {
   --aim-size: var(--fire-size);
-  --sat-size: max(44px, calc(var(--fire-size) * 0.5));
+  --sat-size: max(66px, calc(var(--aim-size) * 0.625));
   --sat-gap: 2px;
+}
+
+/* Bottom-right touch action buttons: no four-dot (top/bottom/left/right) ornament. */
+.ui-layer .touch-controls .touch-btn::before,
+.ui-layer .touch-controls .hud-btn-circle::before {
+  display: none !important;
+  content: none !important;
+  background-image: none !important;
 }
 
 .ui-layer .touch-action-cluster {

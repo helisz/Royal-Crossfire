@@ -154,7 +154,8 @@
 }
 
 .ui-layer .hud-root .vitals-fill--shield {
-  background: linear-gradient(180deg, #9bb7e6, var(--herald-blue)) !important;
+  background: var(--team-blue) !important;
+  background-image: none !important;
   box-shadow: none !important;
 }
 
@@ -163,7 +164,8 @@
 }
 
 .ui-layer .hud-root .segmented-bar--health .segmented-seg i {
-  background: linear-gradient(180deg, #d16a5d, var(--herald-red)) !important;
+  background: var(--team-red) !important;
+  background-image: none !important;
 }
 
 /* --- Desktop weapon readout: inked cream numerals over the scene --------- */
@@ -700,13 +702,15 @@
 }
 
 .app.is-touch .ui-layer .hud-root .hud-health .vitals-fill--shield {
-  background: linear-gradient(180deg, #9bb7e6, var(--herald-blue)) !important;
+  background: var(--team-blue) !important;
+  background-image: none !important;
   box-shadow: none !important;
 }
 
 .app.is-touch .ui-layer .hud-root .hud-health .vitals-fill--health,
 .app.is-touch .ui-layer .hud-root .hud-health .segmented-bar--health .segmented-seg i {
-  background: linear-gradient(180deg, #d16a5d, var(--herald-red)) !important;
+  background: var(--team-red) !important;
+  background-image: none !important;
   box-shadow: none !important;
 }
 

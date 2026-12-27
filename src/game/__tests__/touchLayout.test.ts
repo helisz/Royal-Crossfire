@@ -39,8 +39,8 @@ describe('touch button layout preferences', () => {
       expect(pos.bottom).toBeGreaterThanOrEqual(viewport.safe.bottom + 4);
     }
     // Reference layout: AIM bottom-right; JUMP above AIM; RELOAD upper-left; FIRE lower-left.
-    const aimSize = Math.min(96, Math.max(72, viewport.width * 0.14));
-    const satSize = Math.max(44, aimSize * 0.5);
+    const aimSize = Math.min(115.2, Math.max(86.4, viewport.width * 0.168));
+    const satSize = Math.max(66, aimSize * 0.625);
     const halfSat = satSize / 2;
     const safeRight = Math.max(14, viewport.safe.right) + 4;
     const safeBottom = Math.max(12, viewport.safe.bottom) + 4;
@@ -132,13 +132,17 @@ describe('touch button layout preferences', () => {
     ).not.toThrow();
   });
 
-  it('sizes FIRE/RELOAD/JUMP at half of AIM (minimum 44px) for the radial cluster', () => {
+  it('sizes AIM at +20% and FIRE/RELOAD/JUMP at 0.625× AIM/50% larger satellites', () => {
     const aim = touchControlBoxSize('aim', viewport);
-    expect(aim.width).toBe(96);
+    expect(aim.width).toBe(115.2);
     for (const id of ['fire', 'reload', 'jump'] as const) {
       const box = touchControlBoxSize(id, viewport);
-      expect(box.width).toBe(48);
-      expect(box.width).toBeCloseTo(aim.width / 2, 5);
+      expect(box.width).toBe(72);
+      expect(box.width).toBeCloseTo(aim.width * 0.625, 5);
     }
+    // smaller phone width: clamps stay proportionally scaled (0.168 * 667 = 112.056, sat = 70.035)
+    const narrow = { width: 667, height: 375, safe: viewport.safe };
+    expect(touchControlBoxSize('aim', narrow).width).toBeCloseTo(112.056, 3);
+    expect(touchControlBoxSize('fire', narrow).width).toBeCloseTo(70.035, 3);
   });
 });

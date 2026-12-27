@@ -76,14 +76,14 @@ export function readTouchViewport(): TouchViewport {
   return { width, height, safe: readSafeAreaInsets() };
 }
 
-/** Touch AIM diameter from CSS (`--fire-size: clamp(72px, 14vw, 96px)`). */
+/** Touch AIM diameter from CSS (`--fire-size: clamp(86.4px, 16.8vw, 115.2px)`, +20%). */
 function touchAimSize(width: number): number {
-  return clamp(width * 0.14, 72, 96);
+  return clamp(width * 0.168, 86.4, 115.2);
 }
 
-/** FIRE / RELOAD / JUMP are half of AIM's diameter (never below the 44px touch target). */
+/** FIRE / RELOAD / JUMP are 0.625 of AIM (0.5 × 1.5 = +50% vs old satellites; min 66px). */
 function touchSatelliteSize(width: number): number {
-  return Math.max(44, touchAimSize(width) * 0.5);
+  return Math.max(66, touchAimSize(width) * 0.625);
 }
 
 /** Matches the CSS clamp()/media sizes so editor defaults and clamping line up with live buttons. */
