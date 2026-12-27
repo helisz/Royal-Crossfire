@@ -1,7 +1,9 @@
-# FROSTBITE — Requirements (v1.1, confirmed)
+# Royal Crossfire — Requirements (v1.1, confirmed)
+
+> Historical baseline: this document records the v1.1 requirements/scope. Current game identity, maps, weapons, modes and illustrated UI are documented in [README.md](../README.md).
 
 Status: **confirmed and implemented** (single-player browser FPS, desktop + touch).  
-Working title: FROSTBITE / Ice Arena.  
+Game title: Royal Crossfire.  
 Baseline confirmed in v1.0: **English UI**, **cartoon gore/blood enabled**, **all match/player settings configurable before starting**.  
 Iteration 2 additions: **mobile touch controls + fullscreen**, **default primary + auto-switch on empty magazine**, **moderate spread**, **FOV option + presets**, **CS2-style reload animations**, **localStorage persistence**, **iron-sight ADS for P-9/Rattler (no scope overlay)**, **3-second pre-match countdown**, **no-background loadout HUD**, **GitHub Pages deployment**.
 
@@ -47,7 +49,7 @@ All three weapons are carried simultaneously; magazine limited, reserve ammo unl
 
 ## 4. Map
 
-- One original map, **Frostbite**: 60 × 40 m playable area, mirrored layout.
+- One original map, **Ice Arena**: 60 × 40 m playable area, mirrored layout.
 - Two spawn pockets at ±Z, each protected by low snow bunkers.
 - Central raised ice plateau (1 m) with ramps north and south, a large ice bastion on top that blocks the direct spawn-to-spawn centre line, and tall ice walls flanking it.
 - Left/right flank lanes with wooden crate stacks, snow barriers, crystal pillars and outer-lane cover.
@@ -60,7 +62,7 @@ All three weapons are carried simultaneously; magazine limited, reserve ammo unl
 - **English UI** throughout; all copy and error messages are English.
 - Flow: main menu → setup/settings/how-to-play → deploy → 3 s countdown → HUD → pause/settings → results → play again or main menu.
 - **Pre-game setup:** squad sizes + presets (1v1/3v3/5v5/10v10), difficulty, kill limit (15/30/45/60), time limit (3/5/8/10 min).
-- **Settings (main menu + pause):** mouse sensitivity, **FOV 60–120° with 75/90/105/120 quick presets**, master volume, gore & blood toggle. All options — including squad setup and FOV — persist to `localStorage` under **`frostbite:prefs:v1`** and restore on reload.
+- **Settings (main menu + pause):** mouse sensitivity, **FOV 60–120° with 75/90/105/120 quick presets**, master volume, gore & blood toggle. All options — including squad setup and FOV — persist to `localStorage` under **`royal-crossfire:prefs:v1`** and restore on reload.
 - **HUD:** health, ammo/reserve, weapon name, dynamic crosshair, hit marker, scope overlay, team scores, timer, kill feed, kill/headshot popups, banners, death overlay with respawn countdown, hold-Tab scoreboard, and a 3-2-1 countdown overlay. The bottom-right loadout UI has **no panel background**; content uses deep text shadows, a bright weapon silhouette and higher-contrast weapon slots.
 - **Touch HUD:** compact health card at top-left with the no-background ammo readout beneath it (clear gap, no overlap), scores/time top center, pause top right, joystick bottom left, action cluster bottom right, FULLSCREEN centered at the bottom. Touch banners sit below the scoreboard. Desktop weapon slots and kill feed are hidden; rotate prompt covers portrait orientation.
 - **Pause:** resume (re-captures mouse on desktop; no pointer lock on touch), restart match, quit to menu, live settings.

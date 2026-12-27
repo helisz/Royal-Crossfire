@@ -1,11 +1,11 @@
 {
-  "name": "FROSTBITE",
-  "short_name": "FROSTBITE",
-  "description": "Fast, colorful cartoon arena FPS.",
+  "name": "Royal Crossfire",
+  "short_name": "Royal Crossfire",
+  "description": "Illustrated arena FPS: castle knights, steampunk guns, team deathmatch and zombie survival.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0A0C0F",
-  "theme_color": "#0A0C0F",
+  "background_color": "#efe5ce",
+  "theme_color": "#2b241e",
   "icons": [
     {
       "src": "./favicon-192.png",

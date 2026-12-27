@@ -1,12 +1,12 @@
-# FROSTBITE
+# Royal Crossfire
 
-*Winter does not forgive.*
+*Where crowns are forged in fire.*
 
 A single-player browser FPS built with React, TypeScript, three.js, and Vite. Two modes, five maps, five steampunk guns, three TDM classes, throwables and skills, desktop and touch controls, and a compact mobile-first interface. Every mode and map uses the castle knight characters and the five castle steampunk weapon models.
 
 **Live demo:** https://helisz.github.io/Royal-Crossfire/
 
-**Android APK:** https://helisz.github.io/Royal-Crossfire/capacitor/frostbite-android.apk
+**Android APK:** https://helisz.github.io/Royal-Crossfire/capacitor/royal-crossfire-android.apk
 
 ## 版本号发布约定
 
@@ -33,13 +33,15 @@ Other scripts: `npm run typecheck` and `npm test`.
 Force a control mode or expose debug state with URL switches:
 
 - `?touch=1` forces touch input; `?touch=0` forces desktop input.
-- `?debug=1` exposes the game and store on `window`.
+- `?debug=1` exposes the game and store on `window` as `__royalCrossfire` / `__royalCrossfireStore`.
 
 The production site is deployed by `.github/workflows/deploy.yml` on pushes to `main`. The Vite base is relative, so the build works from any subpath.
 
+**Branding notes:** the game is Royal Crossfire everywhere — title/crest, favicons, social thumbnail, docs, package metadata, Android shell sources and storage keys. Preference keys use the `royal-crossfire:` prefix, so saved settings from pre-rebrand builds reset once. The committed Android APK is the renamed live-URL shell and must be rebuilt with the Android SDK to embed the new native app label, package id and parchment/brass launcher/splash art.
+
 ## Match flow
 
-- **Title:** logo, "Winter does not forgive.", a centered **PLAY** button, and top-right fullscreen, settings, and help icons.
+- **Title:** Royal Crossfire crest, *"Where crowns are forged in fire."*, a centered **PLAY** button, and top-right fullscreen, settings, and help icons.
 - **Mode selection:** choose **TDM** or **ZOMBIE** from two mode cards.
 - **Map selection:** the left column is headed **MAP LIST** and contains only maps for the selected mode; the right column is headed **GAME OPTIONS** and holds one dark-blue frosted panel. TDM shows Difficulty, team-size rows, squad presets, and kill/time limits; Zombie shows Difficulty. TDM defaults to Normal, 5v5, 60 kills, and 5 minutes; its kill limits are 15/30/45/60/90/120, and **RESET DEFAULTS** at the bottom restores Normal, 5v5, 60 kills, and 5 minutes without changing the selected map. All options are visible at once.
 - **TDM class selection:** **DEPLOY**, **RESTART**, and **PLAY AGAIN** open the class picker before the countdown. It lists Assault, Support, and Recon with their guns, throwable, skill, cooldown, and a short description. Confirm to start the match; Back returns to the screen underneath. The chosen class is remembered.
@@ -261,9 +263,9 @@ Open settings from the title screen gear icon, or find them permanently expanded
 
 - Sensitivity, FOV (60–120°, with 75/90/105/120 presets), volume.
 - Graphics quality: Auto, High, Balanced, or Low. Auto chooses a tier for the device. High enables post-processing.
-- Auto fire and gore toggles. Auto fire is remembered separately for TDM and Zombie Survival under `frostbite:autofire:v1`, so switching modes restores that mode's own choice instead of sharing one switch.
+- Auto fire and gore toggles. Auto fire is remembered separately for TDM and Zombie Survival under `royal-crossfire:autofire:v1`, so switching modes restores that mode's own choice instead of sharing one switch.
 
-Preferences and match setup choices (mode, map, class, difficulty, team sizes, squad preset, kill limit, and time limit) persist in `localStorage` under `frostbite:prefs:v1`.
+Preferences and match setup choices (mode, map, class, difficulty, team sizes, squad preset, kill limit, and time limit) persist in `localStorage` under `royal-crossfire:prefs:v1`.
 
 ## Technical overview
 

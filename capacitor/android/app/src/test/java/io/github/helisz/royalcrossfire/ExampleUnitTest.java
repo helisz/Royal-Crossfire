@@ -1,4 +1,4 @@
-package io.github.helisz.frostbite;
+package io.github.helisz.royalcrossfire;
 
 import static org.junit.Assert.*;
 

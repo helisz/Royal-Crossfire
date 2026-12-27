@@ -1,4 +1,4 @@
-package io.github.helisz.frostbite;
+package io.github.helisz.royalcrossfire;
 
 import static org.junit.Assert.*;
 
@@ -21,6 +21,6 @@ public class ExampleInstrumentedTest {
         // Context of the app under test.
         Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-        assertEquals("io.github.helisz.frostbite", appContext.getPackageName());
+        assertEquals("io.github.helisz.royalcrossfire", appContext.getPackageName());
     }
 }

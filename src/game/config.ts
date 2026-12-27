@@ -17,8 +17,8 @@ import type {
 import type { VitalsConfig } from '../systems/VitalsSystem';
 import { DEFAULT_TDM_CLASS } from './classes';
 
-export const GAME_TITLE = 'FROSTBITE';
-export const GAME_SUBTITLE = 'ICE ARENA';
+export const GAME_TITLE = 'ROYAL CROSSFIRE';
+export const GAME_SUBTITLE = 'ARENA FPS';
 
 export interface MapMeta {
   id: MapId;
@@ -497,7 +497,7 @@ export const BOT_NAME_POOL = [
   'Walrus',
   'Mittens',
   'Snowcone',
-  'Frostbite',
+  'Cinder',
   'Avalanche',
   'Squall',
   'Iceberg',

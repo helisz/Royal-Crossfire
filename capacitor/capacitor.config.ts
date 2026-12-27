@@ -1,6 +1,6 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
-// FROSTBITE is shipped as a thin shell around its public GitHub Pages build.
+// Royal Crossfire is shipped as a thin shell around its public GitHub Pages build.
 // Game source: https://github.com/helisz/Royal-Crossfire
 // Live build:  https://helisz.github.io/Royal-Crossfire/
 //
@@ -10,13 +10,13 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const SITE_URL = 'https://helisz.github.io/Royal-Crossfire/';
 
 const config: CapacitorConfig = {
-  appId: 'io.github.helisz.frostbite',
-  appName: 'FROSTBITE',
+  appId: 'io.github.helisz.royalcrossfire',
+  appName: 'Royal Crossfire',
   webDir: 'www',
-  backgroundColor: '#0a0c0f',
+  backgroundColor: '#2b241e',
   loggingBehavior: 'none',
   android: {
-    backgroundColor: '#0a0c0f',
+    backgroundColor: '#2b241e',
     allowMixedContent: false,
     webContentsDebuggingEnabled: false,
   },

@@ -1,4 +1,4 @@
-# FROSTBITE — Iteration Plan & Delivery Status
+# Royal Crossfire — Iteration Plan & Delivery Status
 
 Delivery followed the agreed order: **make it run → make it fun → make it look right → make it stable → make it mobile and shareable**. Each phase produced a runnable increment. This document records what was delivered and the verification status through **v1.1**.
 
@@ -82,7 +82,7 @@ User feedback after v1.0 drove one combined iteration:
 - **Exit evidence:** desktop QA: spawn weapon `smg` with 30 rounds; SMG ADS scoped=true, FOV 78, no scope overlay, `is-ads` crosshair, vModel visible; sniper scoped=true, FOV ~26, overlay present, vModel hidden; empty SMG → Longshot; reload bar and viewmodel frames verified. Mobile QA covered the same ADS/scope/auto-switch paths.
 
 ### 6C — Presentation, countdown, FOV, persistence, deployment
-- **FOV:** option kept and expanded to **60–120°** with 75/90/105/120 presets. Saved with all settings in `frostbite:prefs:v1`; applied live to the main camera, confirmed to survive reload (105° test).
+- **FOV:** option kept and expanded to **60–120°** with 75/90/105/120 presets. Saved with all settings in `royal-crossfire:prefs:v1`; applied live to the main camera, confirmed to survive reload (105° test).
 - **localStorage:** settings and setup were already persisted; the note now explicitly states they are saved to localStorage; FOV preset change verified in storage and after page reload.
 - **3-second countdown:** `countdownRemaining` in `Game`; tick freezes the clock, player movement/combat and bots; camera look is allowed; HUD shows "SQUADS DEPLOY IN" + 3/2/1 with pulse animation and WebAudio beeps; countdown end emits FIGHT! and starts the match. Applied at every match start. Bot aggro grace moved to 1.25 s after FIGHT and player start shield to 1 s.
 - **Loadout HUD:** removed the bottom-right panel background/border/shadow/backdrop blur; increased text shadows, ammo size, weapon silhouette contrast and active slot styling. Touch uses a compact no-background version top-left.

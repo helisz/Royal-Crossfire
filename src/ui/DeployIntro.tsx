@@ -1,6 +1,6 @@
 import { MAPS, MATCH_COUNTDOWN } from '../game/config';
 import type { GameSnapshot } from '../game/types';
-import { SkullIcon, SnowflakeIcon } from './icons';
+import { CrownIcon, SkullIcon } from './icons';
 
 export function DeployIntro({ snapshot }: { snapshot: GameSnapshot }) {
   const map = MAPS.find((m) => m.id === snapshot.mapId) ?? MAPS[0];
@@ -18,7 +18,7 @@ export function DeployIntro({ snapshot }: { snapshot: GameSnapshot }) {
       <div className="deploy-intro-bg" style={{ opacity: Math.min(0.92, fade * 0.92) }} />
       <div className="deploy-intro-content" style={{ opacity: contentOpacity }}>
         <div className="deploy-intro-meta">
-          {mode === 'zombie' ? <SkullIcon size={18} /> : <SnowflakeIcon size={18} />}
+          {mode === 'zombie' ? <SkullIcon size={18} /> : <CrownIcon size={18} />}
           <span>{mode === 'zombie' ? 'ZOMBIE' : 'TDM'}</span>
           <span className="deploy-intro-sep">·</span>
           <span>{map.name}</span>

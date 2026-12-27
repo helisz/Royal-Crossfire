@@ -4,7 +4,7 @@ export type AutoFireMode = 'tdm' | 'zombie';
 export type AutoFireByMode = Record<AutoFireMode, boolean>;
 
 /** Separate key so TDM and Zombie Survival remember independent auto-fire choices. */
-export const AUTO_FIRE_STORAGE_KEY = 'frostbite:autofire:v1';
+export const AUTO_FIRE_STORAGE_KEY = 'royal-crossfire:autofire:v1';
 
 interface StorageLike {
   getItem(key: string): string | null;

@@ -43,10 +43,10 @@ import { ZombieShop } from './ui/ZombieShop';
 import { ZombieResultsScreen } from './ui/ZombieResultsScreen';
 import { WaveTransition } from './ui/WaveTransition';
 import { useFullscreen } from './ui/fullscreen';
-import { SnowflakeIcon } from './ui/icons';
+import { CrownIcon } from './ui/icons';
 import { LOGO_MARK_URL } from './ui/brand';
 
-const STORAGE_KEY = 'frostbite:prefs:v1';
+const STORAGE_KEY = 'royal-crossfire:prefs:v1';
 
 type PreClassSource = 'deploy' | 'restart' | 'again';
 interface WaveCurtainState {
@@ -134,8 +134,8 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 interface WebkitWindow {
-  __frostbite?: Game;
-  __frostbiteStore?: GameStore;
+  __royalCrossfire?: Game;
+  __royalCrossfireStore?: GameStore;
 }
 
 export default function App() {
@@ -239,11 +239,11 @@ export default function App() {
         import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug');
       if (debugHandle) {
         const w = window as unknown as WebkitWindow;
-        w.__frostbite = game;
-        w.__frostbiteStore = store;
+        w.__royalCrossfire = game;
+        w.__royalCrossfireStore = store;
       }
     } catch (error) {
-      console.error('FROSTBITE failed to start', error);
+      console.error('Royal Crossfire failed to start', error);
       setFatal(
         'The 3D renderer could not start. Use a recent Chrome or Edge browser with hardware acceleration enabled, then reload.',
       );
@@ -669,7 +669,7 @@ export default function App() {
     <div
       className={`app app--${phase}${isTouchUi ? ' is-touch' : ''}${gamepadUiActive ? ' is-gamepad' : ''}${showFullscreenBtn ? ' has-fullscreen-btn' : ''}${classMenu ? ' has-class-menu' : ''}`}
     >
-      <canvas ref={canvasRef} className="game-canvas" aria-label="FROSTBITE game world" />
+      <canvas ref={canvasRef} className="game-canvas" aria-label="Royal Crossfire game world" />
 
       <div
         className="ui-layer"
@@ -680,7 +680,7 @@ export default function App() {
         <div className={`boot-curtain${ready ? ' is-hidden' : ''}`} aria-hidden={ready}>
           <img className="boot-logo" src={LOGO_MARK_URL} alt="" draggable={false} />
           <div className="boot-wordmark">{GAME_TITLE}</div>
-          <div className="boot-line">Lacing up the ice...</div>
+          <div className="boot-line">Lighting the braziers...</div>
         </div>
       )}
 
@@ -688,7 +688,7 @@ export default function App() {
         <div className="map-loading-curtain" role="status" aria-live="polite">
           <div className="map-loading-card">
             <img className="map-loading-icon" src={LOGO_MARK_URL} alt="" draggable={false} />
-            <span className="map-loading-kicker">// LOADING SECTOR</span>
+            <span className="map-loading-kicker">// PREPARING THE GROUNDS</span>
             <strong className="map-loading-name">{mapLoading.name}</strong>
             {mapLoading.ready ? (
               <>
@@ -700,7 +700,7 @@ export default function App() {
                 >
                   ENTER MATCH
                 </button>
-                <span className="map-loading-sub">SECTOR READY // CLICK TO DEPLOY</span>
+                <span className="map-loading-sub">ARENA READY // CLICK TO DEPLOY</span>
               </>
             ) : (
               <>
@@ -721,7 +721,7 @@ export default function App() {
       {fatal && (
         <div className="fatal-screen" role="alert">
           <img className="fatal-logo" src={LOGO_MARK_URL} alt="" draggable={false} />
-          <h1>Whiteout.</h1>
+          <h1>Royal Crossfire</h1>
           <p>{fatal}</p>
         </div>
       )}
@@ -854,7 +854,7 @@ export default function App() {
 
       {!(phase === 'menu' || phase === 'paused' || phase === 'ended' || zombieShopOpen || countdownIntro) && (
         <div className="rotate-device" role="status">
-          <SnowflakeIcon size={38} />
+          <CrownIcon size={38} />
           <strong>ROTATE</strong>
         </div>
       )}

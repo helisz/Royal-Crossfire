@@ -11,7 +11,7 @@ import {
   HeadshotIcon,
   SkullIcon,
   SkillIcon,
-  SnowflakeIcon,
+  CrownIcon,
   TargetIcon,
   ThrowableIcon,
   WeaponIcon,
@@ -724,7 +724,7 @@ export function Hud({
           style={{ '--banner-duration': `${banner.duration}ms` } as CSSProperties}
           role="status"
         >
-          {zombieRun ? <SkullIcon className="hud-banner-flake" size={26} /> : <SnowflakeIcon className="hud-banner-flake" size={26} />}
+          {zombieRun ? <SkullIcon className="hud-banner-flake" size={26} /> : <CrownIcon className="hud-banner-flake" size={26} />}
           <span className="hud-banner-text">{banner.text}</span>
           {banner.sub && <span className="hud-banner-sub">{banner.sub}</span>}
         </div>

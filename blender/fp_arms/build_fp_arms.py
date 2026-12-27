@@ -1,4 +1,4 @@
-"""Build dedicated articulated first-person arms/hands for FROSTBITE.
+"""Build dedicated articulated first-person arms/hands for Royal Crossfire.
 
 Run with Blender headless:
   Blender --background --python blender/fp_arms/build_fp_arms.py

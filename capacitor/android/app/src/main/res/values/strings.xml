@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">FROSTBITE</string>
-    <string name="title_activity_main">FROSTBITE</string>
-    <string name="package_name">io.github.helisz.frostbite</string>
-    <string name="custom_url_scheme">io.github.helisz.frostbite</string>
+    <string name="app_name">Royal Crossfire</string>
+    <string name="title_activity_main">Royal Crossfire</string>
+    <string name="package_name">io.github.helisz.royalcrossfire</string>
+    <string name="custom_url_scheme">io.github.helisz.royalcrossfire</string>
 </resources>

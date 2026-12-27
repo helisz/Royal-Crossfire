@@ -7,8 +7,8 @@ afterEach(() => {
 
 describe('hard refresh cache clearing', () => {
   it('adds/replaces a cache-busting query parameter while preserving existing params and hash', () => {
-    const url = buildRefreshUrl('https://example.com/frostbite/?debug=1&touch=1#play', 123456);
-    expect(url).toBe('https://example.com/frostbite/?debug=1&touch=1&_refresh=123456#play');
+    const url = buildRefreshUrl('https://example.com/royal-crossfire/?debug=1&touch=1#play', 123456);
+    expect(url).toBe('https://example.com/royal-crossfire/?debug=1&touch=1&_refresh=123456#play');
     expect(buildRefreshUrl(url, 789)).toContain('_refresh=789');
     expect(buildRefreshUrl(url, 789).match(/_refresh=/g)).toHaveLength(1);
   });

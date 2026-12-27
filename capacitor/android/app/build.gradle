@@ -10,7 +10,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "io.github.helisz.frostbite"
+    namespace = "io.github.helisz.royalcrossfire"
     compileSdk = rootProject.ext.compileSdkVersion
     signingConfigs {
         release {
@@ -23,7 +23,7 @@ android {
         }
     }
     defaultConfig {
-        applicationId "io.github.helisz.frostbite"
+        applicationId "io.github.helisz.royalcrossfire"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 2

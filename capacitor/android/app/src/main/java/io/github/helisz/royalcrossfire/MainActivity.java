@@ -1,4 +1,4 @@
-package io.github.helisz.frostbite;
+package io.github.helisz.royalcrossfire;
 
 import android.content.res.Configuration;
 import android.os.Build;
@@ -18,7 +18,7 @@ import com.getcapacitor.WebViewListener;
 import java.util.Collections;
 
 /**
- * Fullscreen host for the fixed FROSTBITE live build.
+ * Fullscreen host for the fixed Royal Crossfire live build.
  *
  * Capacitor's SystemBars configuration hides the bars on launch. This activity
  * adds the parts a configuration flag cannot express: sticky immersive behavior,
@@ -52,9 +52,9 @@ public class MainActivity extends BridgeActivity {
     // .menu-fullscreen is dead CSS in the game, so match the aria-label too.
     private static final String HIDE_WEB_FULLSCREEN_CONTROLS_JS =
         "(function () {"
-            + "if (!document.documentElement || window.__frostbiteNativeFullscreenControls) return;"
-            + "window.__frostbiteNativeFullscreenControls = true;"
-            + "var styleId = 'frostbite-native-fullscreen';"
+            + "if (!document.documentElement || window.__royalCrossfireNativeFullscreenControls) return;"
+            + "window.__royalCrossfireNativeFullscreenControls = true;"
+            + "var styleId = 'royal-crossfire-native-fullscreen';"
             + "function apply() {"
             + "if (!document.getElementById(styleId)) {"
             + "var style = document.createElement('style');"

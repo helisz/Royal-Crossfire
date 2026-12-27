@@ -13,7 +13,7 @@ import type { Difficulty, GameSettings, MapId, MatchConfig } from '../game/types
 import { HowToPlay } from './HowToPlay';
 import { SettingsFields } from './SettingsFields';
 import { useFullscreen } from './fullscreen';
-import { FullscreenIcon, SkullIcon, SnowflakeIcon } from './icons';
+import { CrownIcon, FullscreenIcon, SkullIcon } from './icons';
 import { BackIcon, CloseIcon, FlagIcon, QuestionIcon, RefreshIcon, SettingsIcon } from './uiIcons';
 import { APP_VERSION } from '../version';
 import { LOGO_MARK_URL } from './brand';
@@ -43,7 +43,7 @@ const PRESETS = [1, 3, 5, 10];
 const DIFFICULTY_ORDER: Difficulty[] = ['easy', 'normal', 'hard'];
 const TDM_MAPS = MAPS.filter((m) => m.mode === 'tdm');
 const ZOMBIE_MAPS = MAPS.filter((m) => m.mode === 'zombie');
-const TITLE_LINE = 'Winter does not forgive.';
+const TITLE_LINE = 'Where crowns are forged in fire.';
 
 export function MainMenu({
   config,
@@ -214,7 +214,7 @@ export function MainMenu({
             onClick={() => chooseMode('tdm')}
           >
             <span className="ui-mode-icon">
-              <SnowflakeIcon size={72} />
+              <CrownIcon size={72} />
             </span>
             <strong className="ui-mode-title">TDM</strong>
             <span className="ui-mode-sub">Team Death Match</span>
@@ -254,7 +254,7 @@ export function MainMenu({
             {isZombie ? (
               <SkullIcon size={14} />
             ) : (
-              <SnowflakeIcon size={14} />
+              <CrownIcon size={14} />
             )}
             <span>{isZombie ? 'ZOMBIE' : 'TEAM DEATH MATCH'}</span>
           </div>

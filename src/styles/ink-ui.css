@@ -67,8 +67,11 @@
 .ui-layer .ui-logo {
   color: var(--ink-outline) !important;
   font-family: var(--ink-serif) !important;
+  font-size: clamp(28px, 6.4vw, 88px) !important;
   font-weight: 900 !important;
-  letter-spacing: 0.05em !important;
+  letter-spacing: 0.045em !important;
+  white-space: nowrap;
+  line-height: 0.95 !important;
   text-shadow:
     0 2px 0 rgba(255, 250, 235, 0.75),
     0 5px 0 rgba(184, 148, 85, 0.45),
@@ -88,9 +91,9 @@
 }
 
 .ui-layer .ui-brand-logo {
-  filter: grayscale(1) sepia(1) saturate(2.2) brightness(0.42) contrast(1.35)
-    drop-shadow(0 3px 0 rgba(184, 148, 85, 0.35));
-  opacity: 0.9;
+  width: clamp(76px, 14vmin, 128px) !important;
+  filter: drop-shadow(0 4px 0 rgba(43, 36, 30, 0.22)) !important;
+  opacity: 1 !important;
 }
 
 .ui-layer .ui-version {
@@ -1110,4 +1113,106 @@
 
 .ui-layer .touch-layout-safe {
   border-color: var(--brass) !important;
+}
+
+/* --- Boot, map-loading and fatal screens: parchment + new crest ---------- */
+
+.ui-layer .boot-curtain,
+.ui-layer .fatal-screen {
+  background:
+    radial-gradient(ellipse at 50% 30%, #fbf4e3 0%, #ecdfc3 48%, #d4be97 100%) !important;
+  color: var(--ink-outline) !important;
+}
+
+.ui-layer .boot-wordmark {
+  color: var(--ink-outline) !important;
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: currentColor !important;
+  font-family: var(--ink-serif) !important;
+  font-size: clamp(24px, 4.6vw, 58px) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.07em !important;
+  text-shadow:
+    0 2px 0 rgba(255, 250, 235, 0.8),
+    0 6px 0 rgba(184, 148, 85, 0.38) !important;
+  filter: none !important;
+}
+
+.ui-layer .boot-line,
+.ui-layer .boot-curtain .boot-line {
+  color: var(--ink-soft) !important;
+  font-family: var(--ink-ui) !important;
+  letter-spacing: 0.14em !important;
+}
+
+.ui-layer .boot-logo,
+.ui-layer .fatal-logo,
+.ui-layer .map-loading-icon {
+  width: clamp(72px, 13vmin, 118px) !important;
+  filter: drop-shadow(0 5px 0 rgba(43, 36, 30, 0.22)) !important;
+}
+
+.ui-layer .fatal-screen h1 {
+  color: var(--ink-outline) !important;
+  font-family: var(--ink-serif) !important;
+  font-size: clamp(28px, 4.4vw, 54px) !important;
+  font-weight: 900 !important;
+  text-shadow: 0 2px 0 rgba(255, 250, 235, 0.75) !important;
+}
+
+.ui-layer .fatal-screen p {
+  color: var(--ink-soft) !important;
+}
+
+.ui-layer .map-loading-curtain {
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(251, 244, 227, 0.96), rgba(214, 196, 164, 0.96) 75%) !important;
+}
+
+.ui-layer .map-loading-card {
+  border: 2px solid var(--ink-outline) !important;
+  border-radius: 8px !important;
+  background: linear-gradient(180deg, #f8f0de, #e5d5b4) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--brass),
+    0 6px 0 rgba(43, 36, 30, 0.3),
+    0 16px 30px rgba(0, 0, 0, 0.25) !important;
+  clip-path: none !important;
+}
+
+.ui-layer .map-loading-kicker,
+.ui-layer .map-loading-sub {
+  color: var(--ink-soft) !important;
+  font-family: var(--ink-ui) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.12em !important;
+}
+
+.ui-layer .map-loading-name {
+  color: var(--ink-outline) !important;
+  font-family: var(--ink-serif) !important;
+  font-weight: 900 !important;
+  text-shadow: none !important;
+}
+
+.ui-layer .map-loading-bar {
+  border: 1.5px solid var(--ink-outline) !important;
+  border-radius: 3px !important;
+  background: rgba(43, 36, 30, 0.2) !important;
+}
+
+.ui-layer .map-loading-bar i {
+  background: linear-gradient(90deg, var(--brass), var(--brass-light)) !important;
+}
+
+@media (max-width: 720px) {
+  .ui-layer .ui-logo {
+    font-size: clamp(26px, 8vw, 48px) !important;
+    letter-spacing: 0.035em !important;
+  }
+  .ui-layer .ui-brand-logo {
+    width: clamp(64px, 19vw, 96px) !important;
+  }
 }

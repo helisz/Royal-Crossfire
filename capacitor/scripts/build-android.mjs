@@ -1,4 +1,4 @@
-// Build the signed release APK and publish it at capacitor/frostbite-android.apk.
+// Build the signed release APK and publish it at capacitor/royal-crossfire-android.apk.
 // Run from the capacitor directory: npm run build:apk
 // Debug smoke build (no release key required): npm run build:apk -- --debug
 import { execFileSync } from 'node:child_process';
@@ -33,7 +33,7 @@ const keystoreProperties = join(androidDir, 'keystore.properties');
 if (!debug && !existsSync(keystoreProperties)) {
   fail(
     'Release signing is not configured: android/keystore.properties is missing.\n' +
-      'Restore the FROSTBITE release keystore or see capacitor/README.md for signing setup.\n' +
+      'Restore the Royal Crossfire release keystore or see capacitor/README.md for signing setup.\n' +
       'For an installable local smoke build without the release key, run:\n' +
       '  npm run build:apk -- --debug',
   );
@@ -44,7 +44,7 @@ if (!debug) {
   if (!storeFile || !existsSync(resolve(androidDir, storeFile))) {
     fail(
       'Release keystore file not found. Check storeFile in android/keystore.properties ' +
-        'and restore the FROSTBITE release keystore before building.',
+        'and restore the Royal Crossfire release keystore before building.',
     );
   }
 }
@@ -108,7 +108,7 @@ if (!debug && outputName === 'app-release-unsigned.apk') {
 }
 
 const sourceApk = join(outputDir, outputName);
-const artifactName = debug ? 'frostbite-android-debug.apk' : 'frostbite-android.apk';
+const artifactName = debug ? 'royal-crossfire-android-debug.apk' : 'royal-crossfire-android.apk';
 const destinationApk = join(root, artifactName);
 copyFileSync(sourceApk, destinationApk);
 

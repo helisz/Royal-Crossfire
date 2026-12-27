@@ -6,8 +6,8 @@
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
-        <item name="android:windowBackground">@color/frostbite_background</item>
-        <item name="android:colorBackground">@color/frostbite_background</item>
+        <item name="android:windowBackground">@color/royal_crossfire_background</item>
+        <item name="android:colorBackground">@color/royal_crossfire_background</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
@@ -23,10 +23,9 @@
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <!-- Pre-Android 12 shows the full brand splash as the starting window.
-             Android 12+ uses the system splash: the neon emblem on the same
-             near-black background. -->
+             Android 12+ uses the system splash: the crest on the ink background. -->
         <item name="android:windowBackground">@drawable/splash</item>
-        <item name="windowSplashScreenBackground">@color/frostbite_background</item>
+        <item name="windowSplashScreenBackground">@color/royal_crossfire_background</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
     </style>
 </resources>

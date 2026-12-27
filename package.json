@@ -1,9 +1,9 @@
 {
-  "name": "frostbite-arena",
+  "name": "royal-crossfire",
   "private": true,
   "version": "1.1.0",
   "type": "module",
-  "description": "FROSTBITE — a colorful cartoon browser FPS built with React and three.js",
+  "description": "Royal Crossfire — an illustrated arena FPS built with React and three.js",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

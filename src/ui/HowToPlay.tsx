@@ -1,4 +1,4 @@
-import { SkullIcon, SnowflakeIcon } from './icons';
+import { CrownIcon, SkullIcon } from './icons';
 
 const CONTROLS: Array<[string, string]> = [
   ['W A S D', 'Move'],
@@ -56,7 +56,7 @@ export function HowToPlay({
     <div className="howto">
       <div className="howto-rules">
         <span className="howto-rule">
-          <SnowflakeIcon size={14} />
+          <CrownIcon size={14} />
           TDM · Kills or timer
         </span>
         <span className="howto-rule">

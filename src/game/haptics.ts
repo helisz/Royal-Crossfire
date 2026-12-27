@@ -149,7 +149,7 @@ function ensureIosSwitchLabel(): HTMLLabelElement | null {
   if (typeof document === 'undefined' || !document.body) return null;
   if (sharedIosLabel && sharedIosContainer?.isConnected) return sharedIosLabel;
 
-  const id = 'frostbite-ios-haptic-switch';
+  const id = 'royal-crossfire-ios-haptic-switch';
   const container = document.createElement('div');
   container.setAttribute('aria-hidden', 'true');
   container.style.cssText =

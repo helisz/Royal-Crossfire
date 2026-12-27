@@ -18,5 +18,5 @@ android/local.properties
 .DS_Store
 
 # Debug build artifacts (the release APK and its checksum are committed)
-/frostbite-android-debug.apk
-/frostbite-android-debug.apk.sha256
+/royal-crossfire-android-debug.apk
+/royal-crossfire-android-debug.apk.sha256
