@@ -11,6 +11,7 @@ import { DEFAULT_PREFERENCES, GAME_TITLE, MAPS, sanitizeConfig, sanitizePreferen
 import { DEFAULT_TDM_CLASS } from './game/classes';
 import { Game } from './game/Game';
 import { preloadCastleCharacter } from './game/exigentCharacter';
+import { preloadClassBackgrounds } from './ui/classBackgrounds';
 import { preloadCastleWeaponModels } from './game/weaponGlbModels';
 import { preloadCastleFpArms } from './game/fpArms';
 import { audioEngine } from './game/audio';
@@ -189,6 +190,7 @@ export default function App() {
   const ensureAssets = useCallback(() => {
     if (!assetsPromiseRef.current) {
       const waiters: Promise<unknown>[] = [
+        preloadClassBackgrounds(),
         preloadCastleWeaponModels(),
         preloadCastleFpArms(),
         preloadCastleCharacter(false),

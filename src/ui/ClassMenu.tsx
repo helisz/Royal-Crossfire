@@ -2,9 +2,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { TDM_CLASSES, TDM_CLASS_ORDER, THROWABLES } from '../game/classes';
 import { WEAPONS } from '../game/config';
 import type { TdmClassId, WeaponId, WeaponMode } from '../game/types';
-import assaultBg from '../assets/characters/class_assault.webp?url';
-import supportBg from '../assets/characters/class_support.webp?url';
-import reconBg from '../assets/characters/class_recon.webp?url';
+import { CLASS_BACKGROUNDS } from './classBackgrounds';
 import { ClassGlyph, SkillIcon, ThrowableIcon, WeaponIcon } from './icons';
 
 export type ClassMenuMode = 'pre' | 'live';
@@ -19,12 +17,6 @@ interface ClassMenuProps {
   onConfirm: () => void;
   onCancel: () => void;
 }
-
-const CLASS_BACKGROUNDS: Record<TdmClassId, string> = {
-  assault: assaultBg,
-  support: supportBg,
-  recon: reconBg,
-};
 
 const CLASS_ACCENTS: Record<TdmClassId, string> = {
   assault: 'var(--brass-main)',
@@ -232,10 +224,14 @@ export function ClassMenu({
     >
       <div className="class-select-bg" aria-hidden="true">
         {TDM_CLASS_ORDER.map((id) => (
-          <div
+          <img
             key={id}
+            src={CLASS_BACKGROUNDS[id]}
+            alt=""
+            draggable={false}
+            loading="eager"
+            decoding="async"
             className={'class-select-bg-img' + (id === selected ? ' is-active' : '')}
-            style={{ backgroundImage: `url(${CLASS_BACKGROUNDS[id]})` }}
           />
         ))}
         <div className="class-select-bg-scrim" />

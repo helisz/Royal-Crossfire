@@ -312,5 +312,19 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     // cape pitches upward/back slightly at rest so its hem stays clear of legs/tabard
     expect(read('src/game/characterModel.ts')).toContain('// Slight upward/backward rest bias keeps the hem clear of the legs and tabard.');
     expect(read('src/game/characterModel.ts')).toContain('-0.13 -');
+    // class-select backgrounds: preloaded/decoded art in assault→support→recon order, lightweight crossfade
+    const classMenu = read('src/ui/ClassMenu.tsx');
+    const bgModule = read('src/ui/classBackgrounds.ts');
+    expect(classMenu).toContain("import { CLASS_BACKGROUNDS } from './classBackgrounds';");
+    expect(classMenu).toContain('<img');
+    expect(classMenu).toContain('className={\'class-select-bg-img\'');
+    expect(bgModule).toContain('export function preloadClassBackgrounds');
+    expect(bgModule).toContain('assault: assaultBg,');
+    expect(bgModule).toContain('support: supportBg,');
+    expect(bgModule).toContain('recon: reconBg,');
+    expect(read('src/main.tsx')).toContain('preloadClassBackgrounds()');
+    expect(read('src/App.tsx')).toContain('preloadClassBackgrounds(),');
+    expect(uiCss).toContain('filter: none !important;\n  mix-blend-mode: normal !important;');
+    expect(uiCss).toContain('transition: opacity 0.16s linear !important;');
   });
 });

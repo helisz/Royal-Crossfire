@@ -4189,3 +4189,43 @@
   height: 56px !important;
   min-height: 56px !important;
 }
+
+/* --- Class selection: preloaded art, lightweight crossfade ---------------- */
+.ui-layer .class-select-bg {
+  background: var(--parchment-shade) !important;
+}
+
+.ui-layer .class-select-bg-img {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  object-position: center center;
+  filter: none !important;
+  mix-blend-mode: normal !important;
+  transform: none !important;
+  opacity: 0 !important;
+  transition: opacity 0.16s linear !important;
+  will-change: opacity;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ui-layer .class-select-bg-img.is-active {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.ui-layer .class-select-bg-scrim {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--parchment-bg) 8%, transparent) 0%,
+      color-mix(in srgb, var(--parchment-bg) 14%, transparent) 30%,
+      color-mix(in srgb, var(--parchment-shade) 72%, transparent) 52%,
+      color-mix(in srgb, var(--parchment-shade) 95%, transparent) 66%,
+      var(--parchment-shade) 100%
+    ) !important;
+}

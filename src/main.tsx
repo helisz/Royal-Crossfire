@@ -10,6 +10,10 @@ import '@fontsource/bangers/latin-400.css';
 import './styles/fonts.css';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { preloadClassBackgrounds } from './ui/classBackgrounds';
 import './styles.css';
+
+// Start fetching/decoding class-select art during boot, long before the picker opens.
+void preloadClassBackgrounds();
 
 createRoot(document.getElementById('root')!).render(<App />);

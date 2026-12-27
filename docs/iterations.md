@@ -273,3 +273,13 @@ User feedback after v1.0 drove one combined iteration:
 
 - Adjusted character cape rest swing bias in `characterModel.ts`: `capeSwingTarget` base `-0.055 → -0.13` rad (slight upward/backward pitch), clamp floor `-0.85 → -0.9`; the upper/lower cape bones now lift the hem cleanly away from the legs/tabard in idle/walk/landing states without changing gait or cape flutter.
 - Verified via close-up behind-view render of a walking knight: hem clears boots/legs with no clipping patches; 156 tests + UI audit pass.
+
+
+## Phase 24 — Class-select backgrounds & preload fix
+
+- **Cause of class-select hitch:** the 3 background URLs were only referenced from inline `background-image` on unopened `ClassMenu` DOM, so they were fetched/decoded when the picker mounted, and the inactive art was lazily decoded on first tab switch. Full-screen layers also ran `filter: grayscale/sepia`, `mix-blend-mode: multiply`, and a scale transform transition, forcing heavy compositing on every switch.
+- **Fix:**
+  - Replaced assets with optimized 1344×756 WebP from the three supplied images (assault = attachment 1, support = attachment 2, recon = attachment 3; note attachments 2 & 3 are byte-identical, so support/recon share the same illustration until a distinct recon image is supplied).
+  - New `src/ui/classBackgrounds.ts` exports the ordered URLs and `preloadClassBackgrounds()`, which creates `Image()` objects and awaits `decode()`; called eagerly from `main.tsx` and included in `ensureAssets` waiters. Confirmed resources load within ~3 ms after boot.
+  - `ClassMenu` now renders eager `<img class="class-select-bg-img" loading="eager" decoding="async">` layers backed by the preloaded URLs; CSS uses an opacity-only 0.16s crossfade, no filter/blend/transform, and a light parchment scrim so the art stays clear on the left while keeping the parchment UI panel on the right.
+  - Verified switching tabs takes one frame (~22–33 ms in headless Chrome) with all images already complete/decoded; 156 tests and UI audit pass.
