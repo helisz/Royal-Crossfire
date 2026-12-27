@@ -468,13 +468,14 @@ export function Hud({
   const sniperScoped = player.alive && player.scoped && weaponType === 'sniper' && player.adsProgress >= 0.999;
   const aiming = player.alive && player.scoped;
   const ads = aiming && weaponType !== 'sniper';
-  // de-castle weapons use iron sights (no holo optic), so keep the 2D crosshair while aiming.
+  // de-castle SMG/pistol/shotgun use iron sights (keep the 2D crosshair while aiming), but the
+  // heavy machine gun zooms into its own sight picture and must hide the HUD crosshair on every map.
   const ironSightsCastle =
     snapshot.mapId === 'de-castle' &&
-    (player.weaponId === 'smg' || player.weaponId === 'lmg' || player.weaponId === 'pistol' || player.weaponId === 'shotgun');
+    (player.weaponId === 'smg' || player.weaponId === 'pistol' || player.weaponId === 'shotgun');
   const adsOpticWeapon =
-    !ironSightsCastle &&
-    (player.weaponId === 'smg' || player.weaponId === 'lmg' || player.weaponId === 'pistol');
+    player.weaponId === 'lmg' ||
+    (!ironSightsCastle && (player.weaponId === 'smg' || player.weaponId === 'pistol'));
   const adsOpticActive =
     player.alive &&
     player.scoped &&

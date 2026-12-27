@@ -317,3 +317,10 @@ User feedback after v1.0 drove one combined iteration:
   - mobile `public/maps/de_castle_mobile.glb`: 7,020,208 bytes / 99,762 tris
   - colliders 338 → 328; `colliders.json` and `src/game/world/castleColliders.ts` regenerated.
 - Added `castleMap.test.ts` regressions: no `cheval` colliders, no ground-level `fence` colliders (only rampart fence remains). 156 tests + UI audit pass.
+
+
+## Phase 28 — HMG zoom hides HUD crosshair
+
+- `Hud.tsx`: removed `lmg` from the de-castle `ironSightsCastle` exception; `adsOpticWeapon` now includes `player.weaponId === 'lmg'` on all maps, so when the HMG ADS raise progress reaches `ADS_OPTIC_HIDE_CROSSHAIR_AT` (0.7) and the player is not reloading/switching, the 2D crosshair (bars + centre dot) is not rendered on de-castle either.
+- De-castle SMG/pistol/shotgun iron sights and the sniper scope overlay are unchanged.
+- Verified headless Chrome on de-castle with support class (LMG): at full ADS (`adsProgress=1`) `.crosshair` is removed from the DOM and HUD shows only FOV zoom + viewmodel; before 70% raise the crosshair remains. Added static regression check; 156 tests + UI audit pass.

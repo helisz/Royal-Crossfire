@@ -343,5 +343,9 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(uiCss).toContain('overflow-y: auto !important;\n  overflow-x: hidden !important;');
     expect(uiCss).toContain('max-height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px) !important;');
     expect(uiCss).toContain('width: clamp(44px, min(18.9vmin, calc(var(--ui-vh) * 0.25)), 173px) !important;');
+    // HMG hides the HUD crosshair when zoomed on every map (including de-castle)
+    const hmgHudSrc = read('src/ui/Hud.tsx');
+    expect(hmgHudSrc).toContain('const adsOpticWeapon =\n    player.weaponId === \'lmg\' ||');
+    expect(hmgHudSrc).toContain("(player.weaponId === 'smg' || player.weaponId === 'pistol' || player.weaponId === 'shotgun')");
   });
 });
