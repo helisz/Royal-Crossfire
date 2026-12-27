@@ -31,13 +31,14 @@ kwargs = dict(
     export_lights=False,
     export_animations=False,
     export_extras=False,
+    export_vertex_color="ACTIVE",
 )
 try:
     bpy.ops.export_scene.gltf(**kwargs)
     print("GLB_EXPORT_OK", os.path.getsize(out))
 except TypeError as e:
     # fall back without unsupported kwargs
-    for k in ("export_extras", "export_animations", "export_lights", "export_cameras"):
+    for k in ("export_extras", "export_animations", "export_lights", "export_cameras", "export_vertex_color"):
         kwargs.pop(k, None)
     bpy.ops.export_scene.gltf(**kwargs)
     print("GLB_EXPORT_OK_FALLBACK", os.path.getsize(out), str(e))

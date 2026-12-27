@@ -1229,8 +1229,13 @@ export class Bot implements Combatant {
     this.rigAccum += dt;
     const pdx = this.x - this.game.player.x;
     const pdz = this.z - this.game.player.z;
-    const farFromPlayer = pdx * pdx + pdz * pdz > 30 * 30;
-    if (farFromPlayer && this.rigAccum < 1 / 30 - 1e-4) return;
+    const d2 = pdx * pdx + pdz * pdz;
+    // Distance LOD: only nearby bots enter the shadow map; far bots animate at ~20 Hz.
+    const shadowRange = this.game.touchMode ? 12 : 22;
+    this.rig.setShadowCasting(d2 <= shadowRange * shadowRange);
+    const farRange = this.game.touchMode ? 22 : 30;
+    const farFromPlayer = d2 > farRange * farRange;
+    if (farFromPlayer && this.rigAccum < 1 / 20 - 1e-4) return;
     const rigDt = Math.min(0.1, farFromPlayer ? this.rigAccum : dt);
     this.rigAccum = 0;
 

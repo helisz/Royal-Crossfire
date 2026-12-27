@@ -401,8 +401,10 @@ export class ViewModel {
   private castleFacing = 0;
   private readonly sunGlareGroup = new THREE.Group();
   private sunGlareMain: THREE.Sprite | null = null;
+  private sunGlareStreak: THREE.Sprite | null = null;
   private sunGlareGhostA: THREE.Sprite | null = null;
   private sunGlareGhostB: THREE.Sprite | null = null;
+  private sunGlareGhostC: THREE.Sprite | null = null;
 
   constructor(initialTeam: 'blue' | 'red' = 'blue') {
     this.team = initialTeam;
@@ -758,8 +760,10 @@ export class ViewModel {
       return sp;
     };
     this.sunGlareMain = makeSprite(glowTex, '#ffe3b4', 46);
+    this.sunGlareStreak = makeSprite(glowTex, '#ffd3a0', 45);
     this.sunGlareGhostA = makeSprite(ghostTex, '#bfe6ff', 44);
     this.sunGlareGhostB = makeSprite(ghostTex, '#ffcf9a', 43);
+    this.sunGlareGhostC = makeSprite(ghostTex, '#ffc4d8', 42);
     this.sunGlareGroup.visible = false;
     this.scene.add(this.sunGlareGroup);
   }
@@ -800,10 +804,12 @@ export class ViewModel {
 
   private updateSunGlare(state: ViewState): void {
     const main = this.sunGlareMain;
+    const streak = this.sunGlareStreak;
     const ghostA = this.sunGlareGhostA;
     const ghostB = this.sunGlareGhostB;
+    const ghostC = this.sunGlareGhostC;
     const strength = state.castleSunGlare ?? 0;
-    if (!main || !ghostA || !ghostB || strength < 0.01 || this.castleSunView.z >= -0.08) {
+    if (!main || !streak || !ghostA || !ghostB || !ghostC || strength < 0.01 || this.castleSunView.z >= -0.08) {
       this.sunGlareGroup.visible = false;
       return;
     }
@@ -825,12 +831,19 @@ export class ViewModel {
     main.position.set(px, py, -1);
     main.scale.setScalar(0.78 + 0.2 * eff);
     (main.material as THREE.SpriteMaterial).opacity = 0.5 * eff;
+    // Anamorphic horizontal streak gives a warmer cinematic sun glare.
+    streak.position.set(px, py, -1.001);
+    streak.scale.set(2.6, 0.055, 1);
+    (streak.material as THREE.SpriteMaterial).opacity = 0.34 * eff;
     ghostA.position.set(px * -0.38, py * -0.38, -1);
     ghostA.scale.setScalar(0.15);
     (ghostA.material as THREE.SpriteMaterial).opacity = 0.2 * eff;
     ghostB.position.set(px * -0.78, py * -0.78, -1);
     ghostB.scale.setScalar(0.27);
     (ghostB.material as THREE.SpriteMaterial).opacity = 0.13 * eff;
+    ghostC.position.set(px * -0.55, py * -0.55, -1);
+    ghostC.scale.setScalar(0.4);
+    (ghostC.material as THREE.SpriteMaterial).opacity = 0.07 * eff;
   }
 
   /** Keep 3D optic reticles at fixed screen-pixel sizes at any resolution/distance while following the gun model. */

@@ -95,9 +95,13 @@ export function castleGroundHeightAt(x: number, z: number): number {
 
   // Bridges and stone bridge stub across the dry moat (deck level 0).
   if (x >= -21.0 && x <= -18.5 && z >= -13.7 && z <= -11.5) return 0; // CT west bridge
-  if (x >= -21.0 && x <= -18.5 && z >= -6.85 && z <= -4.35) return 0; // Main Gate bridge stub
+  if (x >= -21.0 && x <= -18.5 && z >= -6.85 && z <= -4.35) return 0; // Open Main Gate bridge
+  if (x >= -21.0 && x <= -18.5 && z >= 7.8 && z <= 10.2) return 0; // B-hall west postern bridge
   if (x >= 0.4 && x <= 3.6 && z >= 18.5 && z <= 21.0) return 0; // South gatehouse bridge
   if (x >= 18.5 && x <= 21.0 && z >= -0.3 && z <= 2.3) return 0; // East wooden bridge
+  if (x >= 18.5 && x <= 21.0 && z >= 7.9 && z <= 10.1) return 0; // T-side east postern bridge
+  // Two former west-moat pockets beside the CT bridge were filled as solid embankment.
+  if (x >= -21.0 && x <= -18.5 && ((z >= -11.5 && z <= -6.85) || (z >= -18.5 && z <= -13.7))) return 0;
 
   // Rubble ramps out of the dry moat.
   if (x >= -12.8 && x <= -10.8 && z >= 18.5 && z <= 21.0) {
@@ -109,6 +113,23 @@ export function castleGroundHeightAt(x: number, z: number): number {
   if (z >= -13.0 && z <= -11.0 && x >= 18.5 && x <= 21.0) {
     return CASTLE_MOAT_Y * ((21.0 - x) / 2.5); // east ramp: 0 at x=21 -> -1.7 at x=18.5
   }
+  if (x >= 10.0 && x <= 12.0 && z >= 18.5 && z <= 21.0) {
+    return CASTLE_MOAT_Y * ((21.0 - z) / 2.5); // second south ramp (east of gatehouse)
+  }
+  if (z >= 5.5 && z <= 7.5 && x >= 18.5 && x <= 21.0) {
+    return CASTLE_MOAT_Y * ((21.0 - x) / 2.5); // second east ramp (south of east gate)
+  }
+  if (z >= 1.5 && z <= 3.5 && x >= -21.0 && x <= -18.5) {
+    return CASTLE_MOAT_Y * ((x + 21.0) / 2.5); // west ramp between Main Gate and west postern
+  }
+  if (z >= 10.6 && z <= 12.4 && x >= 18.5 && x <= 21.0) {
+    return CASTLE_MOAT_Y * ((21.0 - x) / 2.5); // east ramp south of T postern
+  }
+  if (z >= 14.0 && z <= 15.6 && x >= 18.5 && x <= 21.0) {
+    return CASTLE_MOAT_Y * ((21.0 - x) / 2.5); // east-moat pocket ramp by SE corner tower
+  }
+  // Solid embankment fills at the two south moat corners beside the corner towers.
+  if (z >= 15.6 && z <= 21.0 && Math.abs(x) >= 19.0 && Math.abs(x) <= 21.0) return 0;
 
   // Dry moat trench floor (west / east / south strips).
   if (
@@ -239,24 +260,30 @@ export const CASTLE_MINIMAP = {
   ] as CastleMapRect[],
   bridges: [
     { x: -19.75, z: -12.6, w: 2.5, d: 2.2 }, // CT west bridge
-    { x: -19.75, z: -5.6, w: 2.5, d: 2.5 }, // Main Gate stub
+    { x: -19.75, z: -5.6, w: 2.5, d: 2.5 }, // Main Gate bridge (open route)
+    { x: -19.75, z: 9.0, w: 2.5, d: 2.4 }, // B-hall west postern bridge
     { x: 2, z: 19.75, w: 3.2, d: 2.5 }, // South gatehouse
     { x: 19.75, z: 1.0, w: 2.5, d: 2.6 }, // East wooden bridge
+    { x: 19.75, z: 9.0, w: 2.5, d: 2.2 }, // T-side east postern bridge
   ] as CastleMapRect[],
   walls: [
     // north wall
     { x: 0, z: -17.75, w: 37, d: 1.5 },
-    // west wall (two segments around CT gate)
+    // west wall (segments around postern / main gate / CT gate)
+    { x: -17.75, z: 14.325, w: 1.5, d: 8.35 },
+    { x: -17.75, z: 1.875, w: 1.5, d: 11.95 },
+    { x: -17.75, z: -9.3, w: 1.5, d: 4.4 },
     { x: -17.75, z: -16.1, w: 1.5, d: 4.8 },
-    { x: -17.75, z: 3.5, w: 1.5, d: 15.0 },
-    // east wall (two segments around east gate)
+    // east wall (segments around south postern / east gate)
+    { x: 17.75, z: 14.325, w: 1.5, d: 8.35 },
+    { x: 17.75, z: 5.075, w: 1.5, d: 5.55 },
     { x: 17.75, z: -9.4, w: 1.5, d: 18.2 },
-    { x: 17.75, z: 10.4, w: 1.5, d: 16.2 },
     // south wall (two segments around gatehouse)
     { x: -9.05, z: 17.75, w: 18.9, d: 1.5 },
     { x: 11.05, z: 17.75, w: 14.9, d: 1.5 },
-    // B hall east + north
-    { x: -8.5, z: 4.8, w: 0.8, d: 8.8 },
+    // B hall east + north (second east door added)
+    { x: -8.5, z: 1.3, w: 0.8, d: 1.8 },
+    { x: -8.5, z: 6.8, w: 0.8, d: 4.8 },
     { x: -8.5, z: 14.5, w: 0.8, d: 5.0 },
     { x: -15.57, z: 0, w: 2.85, d: 0.8 },
     { x: -9.92, z: 0, w: 2.85, d: 0.8 },
@@ -272,12 +299,15 @@ export const CASTLE_MINIMAP = {
     // A south wall
     { x: 9.95, z: -3.0, w: 0.9, d: 0.8 },
     { x: 14.05, z: -3.0, w: 0.9, d: 0.8 },
-    // transverse inner gate wall
+    // transverse inner gate wall (extra east side arch)
     { x: -4.15, z: 13.6, w: 8.7, d: 0.9 },
-    { x: 6.65, z: 13.6, w: 5.7, d: 0.9 },
-    // well/middle arch wall
-    { x: -5.25, z: -8.2, w: 6.5, d: 0.7 },
-    { x: 6.25, z: -8.2, w: 6.5, d: 0.7 },
+    { x: 5.225, z: 13.6, w: 2.85, d: 0.9 },
+    { x: 8.975, z: 13.6, w: 1.05, d: 0.9 },
+    // well/middle arch wall (two side arches added)
+    { x: -7.45, z: -8.2, w: 2.1, d: 0.7 },
+    { x: -3.3, z: -8.2, w: 2.6, d: 0.7 },
+    { x: 4.45, z: -8.2, w: 2.9, d: 0.7 },
+    { x: 8.6, z: -8.2, w: 1.8, d: 0.7 },
     // crypt tunnel west wall
     { x: 14.25, z: 0, w: 0.5, d: 6.0 },
     // stair parapets

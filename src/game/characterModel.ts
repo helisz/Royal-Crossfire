@@ -112,6 +112,8 @@ export interface BotRig {
   reset(): void;
   /** Holosight edge highlight strength (0..1). */
   setHoloHighlight(strength: number): void;
+  /** Shadow LOD toggle for distant bots. */
+  setShadowCasting(enabled: boolean): void;
 }
 
 // ---------------------------------------------------------------------------
@@ -620,6 +622,11 @@ export function createBotRig(
   gun.add(muzzleFlash);
 
   // ---- Animated weapon parts, shell casings and personality ----
+  const shadowGunMeshes: THREE.Mesh[] = [];
+  gun.traverse((obj) => {
+    const m = obj as THREE.Mesh;
+    if (m.isMesh) shadowGunMeshes.push(m);
+  });
   const gunParts = (gun.userData.parts as GunParts | undefined) ?? {};
   const partRest = new Map<THREE.Object3D, { pos: THREE.Vector3; quat: THREE.Quaternion }>();
   const partKeys = ['slide', 'bolt', 'magazine', 'loadingShell'] as const;
@@ -1666,6 +1673,11 @@ export function createBotRig(
 
     setHoloHighlight(strength: number) {
       exigentVisual?.setHighlight(strength);
+    },
+
+    setShadowCasting(enabled: boolean) {
+      exigentVisual?.setShadowCasting(enabled);
+      for (const m of shadowGunMeshes) m.castShadow = enabled;
     },
 
     startDeath(sign = 1, side = 0, front = 0) {

@@ -59,15 +59,20 @@ describe('DE Castle map data', () => {
     expect(castleGroundHeightAt(-22.4, -19.2)).toBe(0);
     expect(castleGroundHeightAt(-12.9, 9.0)).toBe(0);
     expect(castleGroundHeightAt(15.7, 0)).toBe(0);
-    // Dry moat floor
-    expect(castleGroundHeightAt(-19.75, 10)).toBeCloseTo(-1.7, 5);
-    expect(castleGroundHeightAt(19.75, 10)).toBeCloseTo(-1.7, 5);
+    // Dry moat floor (remaining open moat sections)
+    expect(castleGroundHeightAt(-19.75, 12)).toBeCloseTo(-1.7, 5);
+    expect(castleGroundHeightAt(19.75, 13)).toBeCloseTo(-1.7, 5);
     expect(castleGroundHeightAt(0, 19.75)).toBeCloseTo(-1.7, 5);
     // Bridges over the moat
     expect(castleGroundHeightAt(-19.75, -12.6)).toBe(0); // CT bridge
-    expect(castleGroundHeightAt(-19.75, -5.6)).toBe(0); // main gate stub
+    expect(castleGroundHeightAt(-19.75, -5.6)).toBe(0); // open main gate
+    expect(castleGroundHeightAt(-19.75, 9.0)).toBe(0); // B-hall west postern bridge
     expect(castleGroundHeightAt(2, 19.75)).toBe(0); // south gatehouse bridge
     expect(castleGroundHeightAt(19.75, 1)).toBe(0); // east wooden bridge
+    expect(castleGroundHeightAt(19.75, 9.0)).toBe(0); // T-side east postern bridge
+    // Filled embankment beside CT gate (formerly trapped moat pockets)
+    expect(castleGroundHeightAt(-19.75, -15.5)).toBe(0);
+    expect(castleGroundHeightAt(-19.75, -9.0)).toBe(0);
     // Rubble ramps from 0 (bank) to -1.7 (moat floor)
     expect(castleGroundHeightAt(-11.8, 21)).toBeCloseTo(0, 5);
     expect(castleGroundHeightAt(-11.8, 18.5)).toBeCloseTo(-1.7, 5);
@@ -75,6 +80,10 @@ describe('DE Castle map data', () => {
     expect(castleGroundHeightAt(-18.5, 14)).toBeCloseTo(-1.7, 5);
     expect(castleGroundHeightAt(21, -12)).toBeCloseTo(0, 5);
     expect(castleGroundHeightAt(18.5, -12)).toBeCloseTo(-1.7, 5);
+    expect(castleGroundHeightAt(11, 21)).toBeCloseTo(0, 5);
+    expect(castleGroundHeightAt(11, 18.5)).toBeCloseTo(-1.7, 5);
+    expect(castleGroundHeightAt(21, 6.5)).toBeCloseTo(0, 5);
+    expect(castleGroundHeightAt(18.5, 6.5)).toBeCloseTo(-1.7, 5);
     // North rampart walkway and stairs
     expect(castleGroundHeightAt(0, -17.75)).toBeCloseTo(4.6, 5);
     expect(castleGroundHeightAt(-6.8, -10.8)).toBeCloseTo(0, 5);
@@ -137,7 +146,7 @@ describe('DE Castle map data', () => {
       expect(fromT, `T -> ${tx},${tz}`).not.toBeNull();
     }
     // Moat floor and rampart are excluded from bot nav
-    expect(castleNavExtraBlocked(-19.75, 10)).toBe(true);
+    expect(castleNavExtraBlocked(-19.75, 12)).toBe(true);
     expect(castleNavExtraBlocked(0, -17.75)).toBe(true);
     expect(castleNavExtraBlocked(-6.8, -14)).toBe(true);
     // Every bot goal rect has at least one reachable nav point for both teams/lanes
@@ -156,7 +165,7 @@ describe('DE Castle map data', () => {
   it('exposes a minimap outline covering the moat, walls, towers, bridges and zones', () => {
     expect(CASTLE_MINIMAP.half).toBe(25);
     expect(CASTLE_MINIMAP.moat.length).toBe(3);
-    expect(CASTLE_MINIMAP.bridges.length).toBe(4);
+    expect(CASTLE_MINIMAP.bridges.length).toBe(6);
     expect(CASTLE_MINIMAP.walls.length).toBeGreaterThan(15);
     expect(CASTLE_MINIMAP.towers.length).toBe(12);
     expect(CASTLE_MINIMAP.zones.length).toBeGreaterThanOrEqual(9);
@@ -195,7 +204,9 @@ describe('DE Castle map data', () => {
       expect(world.spawns.blue).toHaveLength(10);
       expect(world.spawns.red).toHaveLength(10);
       expect(world.groundHeight(0, -17.75)).toBeCloseTo(4.6, 5);
-      expect(world.groundHeight(-19.75, 10)).toBeCloseTo(-1.7, 5);
+      expect(world.groundHeight(-19.75, 12)).toBeCloseTo(-1.7, 5);
+      expect(world.groundHeight(-19.75, 9.0)).toBe(0);
+      expect(world.groundHeight(19.75, 9.0)).toBe(0);
       expect(world.groundHeight(15.5, -15)).toBeCloseTo(0.95, 5);
       expect(world.isPointClear(-22.4, -19.2, PLAYER_RADIUS + 0.14)).toBe(true);
       expect(world.isPointClear(-25.4, 0, PLAYER_RADIUS)).toBe(false);

@@ -50,6 +50,10 @@ export function preloadCastleGltf(variant: CastleVariant): Promise<GLTF> {
             // Keep the authored PBR look; the castle is exempt from the palette override pass.
             sm.userData.authoredCastle = true;
             sm.envMapIntensity = Math.max(sm.envMapIntensity ?? 1, 1.0);
+            // Baked vertex-color AO (COLOR_0) multiplies albedo for cheap contact shading.
+            if (mesh.geometry?.hasAttribute('color')) {
+              sm.vertexColors = true;
+            }
             // Many castle props are double-sided; only front faces need to enter the shadow pass.
             sm.shadowSide = THREE.FrontSide;
             sm.needsUpdate = true;
@@ -91,6 +95,14 @@ export function addCastleVisuals(scene: THREE.Scene, variant: CastleVariant): bo
     mesh.castShadow = !/(flame|forge_glow|rose_window|stained_glass|water_dark)/.test(mesh.name);
     mesh.receiveShadow = true;
     mesh.frustumCulled = true;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const mat of mats) {
+      const sm = mat as THREE.MeshStandardMaterial;
+      if (sm && sm.isMeshStandardMaterial && mesh.geometry?.hasAttribute('color') && !sm.vertexColors) {
+        sm.vertexColors = true;
+        sm.needsUpdate = true;
+      }
+    }
     // Debug wireframes / minimap data come from the generated collider layer, not the GLB meshes.
     mesh.userData.collisionType = 'VisualOnly';
   });

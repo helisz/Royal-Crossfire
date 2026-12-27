@@ -72,6 +72,30 @@
 - **自适应画质**：`castleVariantFor()` 不再强制所有触屏用移动版；高档平板/高分屏手机（`hardwareConcurrency>=6`、`deviceMemory>=4`、原生分辨率≥1800px）即使 graphics=auto/low 也使用桌面 GLB + 2K 骑士盔甲；低端手机保留移动版。`high` 档始终桌面版。
 - 新增实拍：`renders/after_courtyard.png`、`after_asite.png`、`after_north_wall.png`。
 
+## 2026-12-27 路线 / 地板 / 性能 / 光影升级
+
+- **新路线（分担出生点出口）**：
+  - 打开西墙 **Main Gate**（拆掉封闭铁闸，加开启门扇/铁栅提示），石桥残段成为正式通路，接西岸步道；
+  - 新增 **B 厅西后门（West Postern）**：西岸步道经木桥穿过西墙 y=-9 拱门直入 B 点大厅；
+  - 新增 **T 侧东后门（East Postern）**：东岸走廊经木桥穿过东墙 y=-9 拱门直入东侧通道；
+  - 西岸新增石铺步道连接 CT 出生露台 → 主门 → 西后门；
+  - 室内增加环路：水井中墙新增左右两个侧拱（中路↔水井庭院 3 入口）、B 厅东墙新增第二个北侧门、门楼内墙新增东侧侧拱；`CASTLE_MINIMAP`、`layout.json` 与碰撞层同步更新。
+- **地板安全审计与修复**：
+  - 新增 `castleFloorAudit.test.ts` 栅格连通性审计（0.35m 网格 + 碰撞/圆塔 + 跨步高度），保证所有护城河格子都能沿坡道回到主地面；
+  - 填补 CT 桥旁两处被塔楼/桥栏封死的西护城河口袋（实体堤岸），新增 4 条碎石坡道（西侧主门南、东侧 T 后门南北、南侧门楼东）并填实南北角塔旁的护城河死角；
+  - 挪走堵路的木马、木桶与护城河装饰岩石。
+- **性能（保持贴图/材质清晰度不变）**：
+  - 重型地图材质按象限拆分为 52 个网格（原 25 个整图网格），恢复视锥剔除；
+  - 烘焙顶点色 AO（`COLOR_0`，全部 52 个 primitive）替代部分实时环境光遮蔽，零运行时灯光成本；
+  - 移动端 Low 的城堡实时点光源 5→3（保留 B 厅/锻炉/水井），火把 halo 全保留；阴影贴图在移动端/非 High 档按 30Hz 隔帧更新；
+  - Bot 恢复蒙皮包围盒视锥剔除（1.4× 余量）、12m/22m 外不投影、远处动画更新降至 20Hz；移除爆炸/闪光弹的临时 `PointLight`（改为加法发光精灵，避免战斗时灯光数量变化导致 shader 变体切换与额外像素光照成本）。
+- **光影**：
+  - High/开启后处理档位新增 **选择性发光泛光**：仅对 `DE_flame / forge_glow / window_glow / rose_window / stained_glass` 渲染 1/4 分辨率泛光并带深度遮挡，彩窗/火盆/锻炉有真实光晕且不会让白旗过曝；
+  - 太阳镜头光晕加入横向变形拉丝 + 额外暖色 ghost；
+  - 全局光重新平衡：降低平坦 ambient/hemi，提高暖阳主光；结合烘焙 AO 形成墙角/檐下/接地处暗部层次。
+- 当前资产：桌面 10.46MB / 141,028 tris / 52 网格 / 1K 贴图；移动 7.38MB / 99,532 tris / 512-1024 贴图；HD 11.88MB / 2K hero；均带 COLOR_0 AO。
+- 实拍：`renders/after2_courtyard_ao.png`、`after2_asite.png`、`after2_main_gate.png`、`after2_west_postern.png`、`after2_east_postern.png`、`after2_well_arches.png`、`after2_sun_glare.png`。
+
 ## 游戏内接入说明（TDM 第 4 张图 `de-castle`）
 
 - **模式与定位**：现有 TDM 团队死斗的第 4 张图；地图名 `Castle Defense`，尺寸 `50×50m`，标签 `Asymmetric · Castle`；蓝方 CT（西北露台）vs 红方 T（东南露台），各 10 个出生点（默认 5v5 / 可调至 10v10）。A/B 目前为区域地标（小地图标注），不启用埋包。

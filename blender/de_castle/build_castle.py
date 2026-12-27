@@ -123,6 +123,7 @@ def paving(x0, x1, y0, y1, h=0.06, mat="ground_cobble", border=0.16):
 
 paving(-24.8, -BANK, 13.4, 24.8)          # CT spawn terrace
 paving(-22.8, -BANK, 12.2, 13.8)          # CT spawn -> bridge
+paving(-22.8, -BANK, -10.2, 12.2)         # CT west-bank promenade -> Main Gate / B-hall postern
 paving(20.6, 24.8, -24.8, -18.6)          # T spawn terrace
 paving(20.7, 22.2, -18.6, 0.8)            # T spawn -> east bridge corridor
 paving(2.4, 20.8, -23.0, -20.7)           # south bank path T -> gatehouse bridge
@@ -170,11 +171,11 @@ for (y0, y1) in ((-17.0, -12.45), (-9.55, -5.45), (-2.55, 10.65), (14.15, 17.0))
     wall_skirt_x(9.1, -1, y0, y1)
     wall_skirt_x(9.9, 1, y0, y1)
 # well arch wall y=8.2 (bounds y[7.85,8.55]); arch opening x[-2.0,3.0]
-for (x0, x1) in ((-8.5, -2.15), (3.15, 9.5)):
+for (x0, x1) in ((-8.5, -6.55), (-4.45, -2.15), (3.15, 5.75), (7.85, 9.5)):
     wall_skirt_y(7.85, -1, x0, x1)
     wall_skirt_y(8.55, 1, x0, x1)
-# gatehouse inner wall y=-13.6 (bounds y[-14.05,-13.15]); arch x[0.2,3.8]
-for (x0, x1) in ((-8.5, 0.05), (3.95, 9.5)):
+# gatehouse inner wall y=-13.6 (bounds y[-14.05,-13.15]); arches x[0.2,3.8] and [6.65,8.45]
+for (x0, x1) in ((-8.5, 0.05), (3.95, 6.5), (8.6, 9.5)):
     wall_skirt_y(-13.15, 1, x0, x1)
     wall_skirt_y(-14.05, -1, x0, x1)
 
@@ -185,6 +186,23 @@ slab([(-OUT, -15.0, MOAT_FLOOR), (-OUT, -13.0, MOAT_FLOOR), (-BANK, -13.0, 0.0),
      0.28, "dirt")
 slab([(OUT, 11.0, MOAT_FLOOR), (OUT, 13.0, MOAT_FLOOR), (BANK, 13.0, 0.0), (BANK, 11.0, 0.0)],
      0.28, "dirt")
+# extra escape ramps from the large south / south-east moat section
+slab([(10.0, -OUT, MOAT_FLOOR), (12.0, -OUT, MOAT_FLOOR), (12.0, -BANK, 0.0), (10.0, -BANK, 0.0)],
+     0.28, "dirt")
+slab([(OUT, -7.5, MOAT_FLOOR), (OUT, -5.5, MOAT_FLOOR), (BANK, -5.5, 0.0), (BANK, -7.5, 0.0)],
+     0.28, "dirt")
+# west-moat pocket between Main Gate and B-hall postern + east-moat pocket south of east postern
+slab([(-OUT, -3.5, MOAT_FLOOR), (-OUT, -1.5, MOAT_FLOOR), (-BANK, -1.5, 0.0), (-BANK, -3.5, 0.0)],
+     0.28, "dirt")
+slab([(OUT, -12.4, MOAT_FLOOR), (OUT, -10.6, MOAT_FLOOR), (BANK, -10.6, 0.0), (BANK, -12.4, 0.0)],
+     0.28, "dirt")
+slab([(OUT, -15.6, MOAT_FLOOR), (OUT, -14.0, MOAT_FLOOR), (BANK, -14.0, 0.0), (BANK, -15.6, 0.0)],
+     0.28, "dirt")
+# Fill the two south moat corner slivers (beside the corner towers) as solid embankment.
+for sx in (-1, 1):
+    x0, x1 = sorted((sx * 19.0, sx * 21.0))
+    box_b(x0, x1, -BANK, -15.6, MOAT_FLOOR, -0.08, "stone_dark")
+    box_b(x0, x1, -BANK, -15.6, -0.08, 0.0, "dirt")
 
 # ---------------------------------------------------------------------------
 # 2. Curtain walls & battlements
@@ -203,26 +221,40 @@ for xa, xb in [(-16.4, -8.0), (-5.6, 10.5), (12.9, 16.4)]:
     box_b(xa, xb, INN - 0.02, INN + 0.28, WALK_Z + 0.55, WALK_Z + 0.66, "stone_trim")
     col_bl(xa, xb, INN, INN + 0.28, WALK_Z, WALK_Z + 0.66, "wall", "solid", "rampart_parapet")
 
-# West wall (with CT gate at y=12.6 and decorative Main Gate at y=5.6)
-arch_wall_y(-WMID, -OUT, 9.0, WT, "stone_wall", cy=5.6, ow=3.0, oh=4.2, z0=MOAT_FLOOR,
+# West wall: B-hall postern (y=-9, opens to B hall), Main Gate (y=5.6, now open)
+# and CT gate (y=12.6).
+box_b(-OUT, -INN, -OUT, -10.15, MOAT_FLOOR, 5.0, "stone_wall")
+arch_wall_y(-WMID, -10.15, -7.85, WT, "stone_wall", cy=-9.0, ow=2.0, oh=3.0, z0=MOAT_FLOOR,
+            floor=0.0, H=5.0, ring_mat="stone_trim", ring_t=0.28)
+arch_wall_y(-WMID, -7.85, 9.0, WT, "stone_wall", cy=5.6, ow=3.0, oh=4.2, z0=MOAT_FLOOR,
             floor=0.0, H=5.0, ring_mat="stone_trim", ring_t=0.32)
 box_b(-OUT, -INN, 9.0, 10.9, MOAT_FLOOR, 5.0, "stone_wall")
 arch_wall_y(-WMID, 10.9, 14.6, WT, "stone_wall", cy=12.6, ow=2.2, oh=3.8, z0=MOAT_FLOOR,
             floor=0.0, H=5.0, ring_mat="stone_trim", ring_t=0.3)
 box_b(-OUT, -INN, 14.6, OUT, MOAT_FLOOR, 5.0, "stone_wall")
 merlons_y(-16.2, 16.2, -OUT + 0.28, 0.42, 5.0, "stone_wall", h=1.05, w=0.88, gap=0.58, damage=0.12, seed=12)
-# west wall collision: solid except CT gate opening y 11.5..13.7 (main gate blocked by closed portcullis)
-col_bl(-OUT, -INN, -OUT, 11.5, MOAT_FLOOR, 5.0, "wall", "solid", "west_wall")
+# west wall collision: openings at B-hall postern y[-10.15,-7.85], open Main Gate
+# y[4.35,6.85] and CT gate y[11.5,13.7].
+col_bl(-OUT, -INN, -OUT, -10.15, MOAT_FLOOR, 5.0, "wall", "solid", "west_wall")
+col_bl(-OUT, -INN, -7.85, 4.35, MOAT_FLOOR, 5.0, "wall", "solid", "west_wall")
+col_bl(-OUT, -INN, 6.85, 11.5, MOAT_FLOOR, 5.0, "wall", "solid", "west_wall")
 col_bl(-OUT, -INN, 13.7, OUT, MOAT_FLOOR, 5.0, "wall", "solid", "west_wall")
+col_bl(-OUT, -INN, -10.15, -7.85, 3.0, 5.0, "wall", "solid", "west_wall_header")
+col_bl(-OUT, -INN, 4.35, 6.85, 3.8, 5.0, "wall", "solid", "west_wall_header")
 col_bl(-OUT, -INN, 11.5, 13.7, 3.8, 5.0, "wall", "solid", "west_wall_header")
 
-# East wall (east gate at y=-1.0)
-arch_wall_y(WMID, -OUT, OUT, WT, "stone_wall", cy=-1.0, ow=2.6, oh=3.8, z0=MOAT_FLOOR,
+# East wall: south postern (y=-9, joins T east-bank corridor) + east gate (y=-1.0)
+box_b(INN, OUT, -OUT, -10.15, MOAT_FLOOR, 5.0, "stone_wall")
+arch_wall_y(WMID, -10.15, -7.85, WT, "stone_wall", cy=-9.0, ow=2.0, oh=3.0, z0=MOAT_FLOOR,
+            floor=0.0, H=5.0, ring_mat="stone_trim", ring_t=0.28)
+arch_wall_y(WMID, -7.85, OUT, WT, "stone_wall", cy=-1.0, ow=2.6, oh=3.8, z0=MOAT_FLOOR,
             floor=0.0, H=5.0, ring_mat="stone_trim", ring_t=0.3)
 merlons_y(-16.2, 16.2, OUT - 0.28, 0.42, 5.0, "stone_wall", h=1.05, w=0.88, gap=0.58, damage=0.26, seed=13)
-# east wall collision: solid except east gate opening y -2.3..0.3
-col_bl(INN, OUT, -OUT, -2.3, MOAT_FLOOR, 5.0, "wall", "solid", "east_wall")
+# east wall collision: openings at south postern y[-10.15,-7.85] and east gate y[-2.3,0.3]
+col_bl(INN, OUT, -OUT, -10.15, MOAT_FLOOR, 5.0, "wall", "solid", "east_wall")
+col_bl(INN, OUT, -7.85, -2.3, MOAT_FLOOR, 5.0, "wall", "solid", "east_wall")
 col_bl(INN, OUT, 0.3, OUT, MOAT_FLOOR, 5.0, "wall", "solid", "east_wall")
+col_bl(INN, OUT, -10.15, -7.85, 3.0, 5.0, "wall", "solid", "east_wall_header")
 col_bl(INN, OUT, -2.3, 0.3, 3.8, 5.0, "wall", "solid", "east_wall_header")
 
 # South wall (gatehouse opening at x=2.0)
@@ -266,10 +298,48 @@ for xx in (-20.55, -18.75):
 col_bl(-BANK, -OUT, 11.55, 11.69, 0.0, 1.1, "crate", "solid", "ct_bridge_rail")
 col_bl(-BANK, -OUT, 13.51, 13.65, 0.0, 1.1, "crate", "solid", "ct_bridge_rail")
 
-# --- Main Gate (west wall, y=5.6): decorative, closed portcullis ---
+# --- Main Gate (west wall, y=5.6): now an open second CT route ---
 round_tower(-19.2, 2.75, 1.9, MOAT_FLOOR, 8.7, merlon_n=14)
 round_tower(-19.2, 8.45, 1.9, MOAT_FLOOR, 8.7, merlon_n=14)
-portcullis(-18.15, 5.6, 0.05, 4.35, 3.0, face="x", bars=9)
+# Open iron-bound timber gate leaves swung into the passage + raised portcullis hints.
+for gy in (4.36, 6.84):
+    box_b(-17.92, -17.86, gy - 0.05, gy + 0.05, 0.0, 3.3, "iron")
+box_b(-17.95, -17.85, 4.20, 6.95, 3.55, 3.68, "iron")
+for bx in (-18.52, -18.44):
+    box_b(bx, bx + 0.08, 3.75, 7.35, 4.05, 4.28, "wood_planks")
+
+# --- B-hall west postern bridge (x -21..-18.5, y -10.2..-7.8) ---
+box_b(-BANK, -OUT, -10.2, -7.8, -0.14, 0.02, "wood_planks")
+for yy in (-10.08, -7.92):
+    for xx in (-20.8, -19.7, -18.65):
+        box_b(xx - 0.07, xx + 0.07, yy - 0.07, yy + 0.07, 0.02, 1.08, "wood_planks")
+    box_b(-BANK, -OUT, yy - 0.055, yy + 0.055, 1.0, 1.1, "wood_planks")
+    box_b(-BANK, -OUT, yy - 0.045, yy + 0.045, 0.52, 0.6, "wood_planks")
+for xx in (-20.55, -18.75):
+    for yy in (-10.05, -7.95):
+        box_b(xx - 0.16, xx + 0.16, yy - 0.16, yy + 0.16, MOAT_FLOOR, -0.14, "stone_dark")
+col_bl(-BANK, -OUT, -10.14, -10.0, 0.0, 1.1, "crate", "solid", "west_postern_bridge_rail")
+col_bl(-BANK, -OUT, -8.0, -7.86, 0.0, 1.1, "crate", "solid", "west_postern_bridge_rail")
+
+# --- T-side east postern bridge (x 18.5..21, y -10.1..-7.9) ---
+box_b(OUT, BANK, -10.1, -7.9, -0.14, 0.02, "wood_planks")
+for yy in (-9.98, -8.02):
+    for xx in (18.65, 19.7, 20.8):
+        box_b(xx - 0.07, xx + 0.07, yy - 0.07, yy + 0.07, 0.02, 1.08, "wood_planks")
+    box_b(OUT, BANK, yy - 0.055, yy + 0.055, 1.0, 1.1, "wood_planks")
+    box_b(OUT, BANK, yy - 0.045, yy + 0.045, 0.52, 0.6, "wood_planks")
+for xx in (18.75, 20.55):
+    for yy in (-9.95, -8.05):
+        box_b(xx - 0.16, xx + 0.16, yy - 0.16, yy + 0.16, MOAT_FLOOR, -0.14, "stone_dark")
+col_bl(OUT, BANK, -10.04, -9.90, 0.0, 1.1, "crate", "solid", "east_postern_bridge_rail")
+col_bl(OUT, BANK, -8.10, -7.96, 0.0, 1.1, "crate", "solid", "east_postern_bridge_rail")
+
+# Fill the two dead west-moat pockets beside the CT gate with solid embankment so
+# falling beside the spawn bridge can never trap the player (was sealed by towers).
+box_b(-BANK, -OUT, 6.85, 11.5, MOAT_FLOOR, -0.08, "stone_dark")
+box_b(-BANK, -OUT, 6.85, 11.5, -0.08, 0.0, "dirt")
+box_b(-BANK, -OUT, 13.7, 18.5, MOAT_FLOOR, -0.08, "stone_dark")
+box_b(-BANK, -OUT, 13.7, 18.5, -0.08, 0.0, "dirt")
 # stone bridge stub across moat in front of Main Gate
 box_b(-BANK, -OUT, 4.35, 6.85, -0.2, 0.0, "stone_dark")
 for yy in (4.42, 6.78):
@@ -352,14 +422,18 @@ for zz in (0.42, 0.92):
 # ---------------------------------------------------------------------------
 log("interior walls")
 # B hall walls (tall, vaulted hall 6.6 top)
-arch_wall_y(-8.5, -17.0, 0.0, 0.8, "stone_wall", cy=-10.6, ow=2.8, oh=3.4,
+arch_wall_y(-8.5, -17.0, -5.2, 0.8, "stone_wall", cy=-10.6, ow=2.8, oh=3.4,
+            H=6.6, ring_mat="stone_trim", ring_t=0.3)
+arch_wall_y(-8.5, -5.2, 0.0, 0.8, "stone_wall", cy=-3.3, ow=2.2, oh=3.2,
             H=6.6, ring_mat="stone_trim", ring_t=0.3)
 arch_wall_x(-17.0, -8.5, 0.0, 0.8, "stone_wall", cx=-12.75, ow=2.8, oh=3.4,
             H=6.6, ring_mat="stone_trim", ring_t=0.3)
 # B hall collision: east wall x[-8.9,-8.1] with door y[-12.0,-9.2]; north wall y[-0.4,0.4] with door x[-14.15,-11.35]
 col_bl(-8.9, -8.1, -17.0, -12.0, 0.0, 6.6, "wall", "solid", "b_hall_east")
-col_bl(-8.9, -8.1, -9.2, 0.0, 0.0, 6.6, "wall", "solid", "b_hall_east")
+col_bl(-8.9, -8.1, -9.2, -4.4, 0.0, 6.6, "wall", "solid", "b_hall_east")
+col_bl(-8.9, -8.1, -2.2, 0.0, 0.0, 6.6, "wall", "solid", "b_hall_east")
 col_bl(-8.9, -8.1, -12.0, -9.2, 3.4, 6.6, "wall", "solid", "b_hall_east_header")
+col_bl(-8.9, -8.1, -4.4, -2.2, 3.2, 6.6, "wall", "solid", "b_hall_east_header")
 col_bl(-17.0, -14.15, -0.4, 0.4, 0.0, 6.6, "wall", "solid", "b_hall_north")
 col_bl(-11.35, -8.5, -0.4, 0.4, 0.0, 6.6, "wall", "solid", "b_hall_north")
 col_bl(-14.15, -11.35, -0.4, 0.4, 3.4, 6.6, "wall", "solid", "b_hall_north_header")
@@ -419,23 +493,35 @@ torch(14.52, 1.1, 2.25, ox=1, oy=0, energy=42)
 torch(14.52, -1.3, 2.25, ox=1, oy=0, energy=42)
 
 # Inner transverse gatehouse wall (y=-13.6)
-arch_wall_x(-8.5, 9.5, -13.6, 0.9, "stone_wall", cx=2.0, ow=3.6, oh=4.2,
+arch_wall_x(-8.5, 5.6, -13.6, 0.9, "stone_wall", cx=2.0, ow=3.6, oh=4.2,
             H=5.2, ring_mat="stone_trim", ring_t=0.34)
+arch_wall_x(5.6, 9.5, -13.6, 0.9, "stone_wall", cx=7.55, ow=1.8, oh=3.0,
+            H=5.2, ring_mat="stone_trim", ring_t=0.28)
 box_b(-8.5, 9.5, -14.12, -13.08, 5.2, 5.4, "stone_trim")
 merlons_x(-8.2, 9.2, -13.6, 0.36, 5.4, "stone_wall", h=0.8, w=0.78, gap=0.52, damage=0.16, seed=17)
 col_bl(-8.5, 0.2, -14.05, -13.15, 0.0, 5.2, "wall", "solid", "inner_gate")
-col_bl(3.8, 9.5, -14.05, -13.15, 0.0, 5.2, "wall", "solid", "inner_gate")
+col_bl(3.8, 6.65, -14.05, -13.15, 0.0, 5.2, "wall", "solid", "inner_gate")
+col_bl(8.45, 9.5, -14.05, -13.15, 0.0, 5.2, "wall", "solid", "inner_gate")
 col_bl(0.2, 3.8, -14.05, -13.15, 4.2, 5.2, "wall", "solid", "inner_gate_header")
+col_bl(6.65, 8.45, -14.05, -13.15, 3.0, 5.2, "wall", "solid", "inner_gate_header")
 torch(-1.5, -13.12, 2.75, ox=0, oy=1, energy=85)
 torch(5.1, -13.12, 2.75, ox=0, oy=1, energy=85)
 
 # Arch wall between Well Courtyard and Middle (y=8.2)
-arch_wall_x(-8.5, 9.5, 8.2, 0.7, "stone_wall", cx=0.5, ow=5.0, oh=4.2,
+arch_wall_x(-8.5, -3.0, 8.2, 0.7, "stone_wall", cx=-5.5, ow=1.8, oh=3.2,
+            H=4.6, ring_mat="stone_trim", ring_t=0.28)
+arch_wall_x(-3.0, 4.0, 8.2, 0.7, "stone_wall", cx=0.5, ow=5.0, oh=4.2,
             H=4.6, ring_mat="stone_trim", ring_t=0.34)
+arch_wall_x(4.0, 9.5, 8.2, 0.7, "stone_wall", cx=6.8, ow=1.8, oh=3.2,
+            H=4.6, ring_mat="stone_trim", ring_t=0.28)
 box_b(-8.5, 9.5, 7.82, 8.58, 4.6, 4.77, "stone_trim")
-col_bl(-8.5, -2.0, 7.85, 8.55, 0.0, 4.6, "wall", "solid", "well_arch_wall")
-col_bl(3.0, 9.5, 7.85, 8.55, 0.0, 4.6, "wall", "solid", "well_arch_wall")
+col_bl(-8.5, -6.4, 7.85, 8.55, 0.0, 4.6, "wall", "solid", "well_arch_wall")
+col_bl(-4.6, -2.0, 7.85, 8.55, 0.0, 4.6, "wall", "solid", "well_arch_wall")
+col_bl(3.0, 5.9, 7.85, 8.55, 0.0, 4.6, "wall", "solid", "well_arch_wall")
+col_bl(7.7, 9.5, 7.85, 8.55, 0.0, 4.6, "wall", "solid", "well_arch_wall")
+col_bl(-6.4, -4.6, 7.85, 8.55, 3.2, 4.6, "wall", "solid", "well_arch_header")
 col_bl(-2.0, 3.0, 7.85, 8.55, 4.2, 4.6, "wall", "solid", "well_arch_header")
+col_bl(5.9, 7.7, 7.85, 8.55, 3.2, 4.6, "wall", "solid", "well_arch_header")
 torch(-3.6, 7.82, 2.55, ox=0, oy=-1, energy=85)
 torch(4.6, 7.82, 2.55, ox=0, oy=-1, energy=85)
 
@@ -603,7 +689,7 @@ crate(-14.2, -11.3, s=0.78)
 crate(-10.4, -13.6, s=0.95)
 barrel(-16.1, -14.6)
 barrel(-9.9, -9.2)
-barrel(-16.2, -8.6)
+barrel(-15.4, -6.2)
 # low wooden barricade near bombsite centre
 for i in range(5):
     bx = -14.6 + i * 0.5
@@ -811,7 +897,7 @@ for py, hh in ((-6.6, 0.8), (-6.2, 0.65), (-5.8, 0.85), (-5.35, 0.6), (-4.95, 0.
 barrel(23.0, -4.45, r=0.3, h=0.8)
 crate(24.35, -4.9, s=0.78)
 crate(23.1, -9.45, s=0.85)
-barrel(22.65, -9.8, r=0.29, h=0.78)
+barrel(23.2, -9.8, r=0.29, h=0.78)
 barrel(24.55, -2.95, r=0.3, h=0.8)
 
 # T spawn cover
@@ -911,7 +997,7 @@ ivy_tower(19.2, 1.35, 1.25, math.radians(-30), math.radians(60), -1.5, 2.2, seed
 # ---- chevaux-de-frise, fences, ladders ----
 cheval_de_frise(-0.9, -22.4, yaw=0.14, length=2.0)
 cheval_de_frise(4.9, -22.4, yaw=-0.14, length=2.0)
-cheval_de_frise(-15.8, 6.4, yaw=1.56, length=2.2)
+cheval_de_frise(-15.3, 1.9, yaw=1.56, length=2.2)
 cheval_de_frise(-6.4, -3.4, yaw=1.36, length=2.0)
 cheval_de_frise(7.6, 3.2, yaw=1.5, length=2.0)
 cheval_de_frise(6.9, 12.7, yaw=1.5, length=2.0)
@@ -953,8 +1039,9 @@ rock(-23.6, 7.5, 0.0, 0.8, seed=81)
 rock(23.0, 16.6, 0.0, 0.9, seed=82)
 rock(-13.5, 21.9, 0.0, 0.7, seed=83)
 rock(18.6, 22.6, 0.0, 0.85, seed=84)
-rock(-19.8, -20.2, z0=MOAT_FLOOR, s=0.8, seed=85)
-rock(20.3, 14.6, z0=MOAT_FLOOR, s=0.7, seed=86)
+# Moat rocks moved onto the outer banks so they never seal a moat escape route.
+rock(-23.8, -20.2, z0=0.0, s=0.8, seed=85)
+rock(23.2, 14.6, z0=0.0, s=0.7, seed=86)
 box((24.15, -9.72, 0.24), (1.05, 0.55, 0.48), "straw", rotz=0.08)
 box((24.05, -9.66, 0.66), (0.86, 0.5, 0.4), "straw", rotz=-0.12)
 col_bl(23.55, 24.7, -10.05, -9.4, 0.0, 0.9, "crate", "solid", "hay")
@@ -995,6 +1082,9 @@ for (hx, hy, rx, ry, rz) in [(-48, 44, 20, 16, 7.0), (6, 64, 26, 18, 8.0), (52, 
 # ---------------------------------------------------------------------------
 log("building mesh objects")
 coll, objs, tris = bl_geo.build_objects(mats)
+if os.environ.get("DE_CASTLE_AO", "1") != "0":
+    log("baking vertex AO")
+    bl_geo.bake_vertex_ao(objs)
 light_objs = bl_geo.add_lights(coll)
 sun = bl_geo.setup_world_and_sun()
 bl_geo.render_setup(samples=32)
@@ -1018,8 +1108,11 @@ layout = {
     "bombsites": {"a": BOMBSITE_A, "b": BOMBSITE_B},
     "moat": {"outerEdge": BANK, "wallOuter": OUT, "floorZ": MOAT_FLOOR},
     "bridges": {"ctWest": {"x": [-21, -18.5], "y": [11.5, 13.7]},
+                "mainGate": {"x": [-21, -18.5], "y": [4.35, 6.85]},
+                "westPostern": {"x": [-21, -18.5], "y": [-10.2, -7.8]},
                 "southGate": {"x": [0.4, 3.6], "y": [-21, -18.5]},
-                "east": {"x": [18.5, 21], "y": [-2.3, 0.3]}},
+                "east": {"x": [18.5, 21], "y": [-2.3, 0.3]},
+                "eastPostern": {"x": [18.5, 21], "y": [-10.1, -7.9]}},
     "rampart": {"z": WALK_Z, "y": [17.0, 18.5]},
 }
 with open(os.path.join(ROOT, "layout.json"), "w") as f:

@@ -1307,6 +1307,45 @@ def bush(cx, cy, z0=0.0, s=1.0, mat=None, seed=0):
 # ---------------------------------------------------------------------------
 # Scene build-out
 # ---------------------------------------------------------------------------
+def _make_mesh_obj(coll, name, acc, face_ids, mat, mats):
+    """Build a welded mesh object from a subset of accumulated faces."""
+    verts = []
+    faces = []
+    uvs = []
+    smooths = []
+    uv_cursor = 0
+    face_set = set(face_ids)
+    for fi, face in enumerate(acc.faces):
+        n = len(face)
+        if fi in face_set:
+            base = len(verts)
+            for vi in face:
+                verts.append(acc.verts[vi])
+            faces.append(tuple(range(base, base + n)))
+            uvs.extend(acc.uvs[uv_cursor:uv_cursor + n])
+            smooths.append(acc.smooth[fi])
+        uv_cursor += n
+    mesh = bpy.data.meshes.new("DE_" + name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    uv_layer = mesh.uv_layers.new(name="UVMap")
+    for i, uvc in enumerate(uvs):
+        uv_layer.data[i].uv = uvc
+    for i, poly in enumerate(mesh.polygons):
+        poly.use_smooth = smooths[i]
+    import bmesh as _bmesh
+    bm = _bmesh.new()
+    bm.from_mesh(mesh)
+    _bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    mesh.materials.append(mats[acc.mat])
+    obj = bpy.data.objects.new("DE_" + name, mesh)
+    coll.objects.link(obj)
+    return obj
+
+
 def build_objects(mats):
     coll = bpy.data.collections.new(COLL_NAME)
     bpy.context.scene.collection.children.link(coll)
@@ -1315,29 +1354,120 @@ def build_objects(mats):
     for name, acc in ACCS.items():
         if not acc.faces:
             continue
-        mesh = bpy.data.meshes.new("DE_" + name)
-        mesh.from_pydata(acc.verts, [], acc.faces)
-        mesh.update()
-        uv_layer = mesh.uv_layers.new(name="UVMap")
-        for i, uvc in enumerate(acc.uvs):
-            uv_layer.data[i].uv = uvc
-        for i, poly in enumerate(mesh.polygons):
-            poly.use_smooth = acc.smooth[i]
-        # weld duplicate vertices so smooth-shaded spheres/cylinders interpolate normals
-        import bmesh as _bmesh
-        bm = _bmesh.new()
-        bm.from_mesh(mesh)
-        _bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-        bm.to_mesh(mesh)
-        bm.free()
-        mesh.update()
-        mesh.materials.append(mats[name])
-        obj = bpy.data.objects.new("DE_" + name, mesh)
-        coll.objects.link(obj)
-        objs.append(obj)
-        for p in mesh.polygons:
-            total_tris += max(1, len(p.vertices) - 2)
+        acc.mat = name
+        tris = sum(max(1, len(f) - 2) for f in acc.faces)
+        total_tris += tris
+        # Spatial chunking for heavy materials so runtime frustum culling can skip
+        # whole quadrants of the castle without touching texture resolution.
+        if tris >= 4500:
+            buckets = {0: [], 1: [], 2: [], 3: []}
+            for fi, face in enumerate(acc.faces):
+                xs = [acc.verts[i][0] for i in face]
+                ys = [acc.verts[i][1] for i in face]
+                cx = sum(xs) / len(xs)
+                cy = sum(ys) / len(ys)
+                buckets[(0 if cx < 0 else 1) + (0 if cy < 0 else 2)].append(fi)
+            for q, ids in buckets.items():
+                if ids:
+                    obj = _make_mesh_obj(coll, f"{name}_q{q}", acc, ids, name, mats)
+                    objs.append(obj)
+        else:
+            obj = _make_mesh_obj(coll, name, acc, range(len(acc.faces)), name, mats)
+            objs.append(obj)
     return coll, objs, total_tris
+
+
+def bake_vertex_ao(objs, strength=0.64, max_dist=2.5, samples=12):
+    """Bake a cheap world-space ambient-occlusion multiplier into vertex colors
+    (COLOR_0). This adds contact shadows / soft corner occlusion with zero runtime
+    lighting cost and is what lets mobile drop expensive realtime light passes."""
+    import random
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    skip_mats = {
+        "DE_flame", "DE_forge_glow", "DE_window_glow", "DE_rose_window",
+        "DE_stained_glass", "DE_water_dark", "DE_coal",
+    }
+    flat_mats = {"DE_foliage", "DE_foliage_light", "DE_foliage_dark"}
+    all_verts = []
+    all_polys = []
+    for obj in objs:
+        me = obj.data
+        mw = obj.matrix_world
+        base = len(all_verts)
+        all_verts.extend([mw @ v.co for v in me.vertices])
+        for p in me.polygons:
+            all_polys.append(tuple(base + i for i in p.vertices))
+    bvh = BVHTree.FromPolygons(all_verts, all_polys, all_triangles=False)
+    rnd = random.Random(0xC0FFEE)
+    hemi = []
+    for _ in range(samples):
+        u = rnd.random()
+        v = rnd.random()
+        r = math.sqrt(u)
+        ang = 2.0 * math.pi * v
+        # cosine-weighted hemisphere around local +Z
+        hemi.append((r * math.cos(ang), r * math.sin(ang), math.sqrt(max(0.0, 1.0 - u))))
+    total = 0
+    for obj in objs:
+        me = obj.data
+        mw = obj.matrix_world
+        nm = mw.to_3x3().inverted_safe().transposed()
+        mat_name = me.materials[0].name if me.materials else ""
+        col = me.color_attributes.get("AO")
+        if col is None:
+            col = me.color_attributes.new(name="AO", type="BYTE_COLOR", domain="CORNER")
+        try:
+            me.color_attributes.active_color = col
+        except Exception:
+            pass
+        if mat_name in skip_mats:
+            for d in col.data:
+                d.color = (1.0, 1.0, 1.0, 1.0)
+            continue
+        flat = mat_name in flat_mats
+        normals = me.vertex_normals if hasattr(me, "vertex_normals") else None
+        cache = {}
+        vid_ao = [1.0] * len(me.vertices)
+        for i, v in enumerate(me.vertices):
+            pos = mw @ v.co
+            if normals is not None:
+                n = (nm @ normals[i].vector).normalized()
+            else:
+                n = (nm @ v.normal).normalized()
+            if flat:
+                ao = 0.84
+            else:
+                key = (round(pos.x * 40), round(pos.y * 40), round(pos.z * 40),
+                       round(n.x * 8), round(n.y * 8), round(n.z * 8))
+                ao = cache.get(key)
+                if ao is None:
+                    if n.length_squared < 1e-6:
+                        n = Vector((0.0, 0.0, 1.0))
+                    up = Vector((0.0, 0.0, 1.0)) if abs(n.z) < 0.92 else Vector((1.0, 0.0, 0.0))
+                    t1 = n.cross(up).normalized()
+                    t2 = n.cross(t1).normalized()
+                    origin = pos + n * 0.045
+                    occ = 0.0
+                    for hx, hy, hz in hemi:
+                        d = (t1 * hx + t2 * hy + n * hz).normalized()
+                        hit = bvh.ray_cast(origin, d, max_dist)
+                        if hit[0] is not None:
+                            dist = hit[3]
+                            occ += 1.0 - 0.65 * (dist / max_dist)
+                    ao = 1.0 - (occ / samples) * strength
+                    ao = max(0.34, min(1.0, ao))
+                    cache[key] = ao
+            vid_ao[i] = ao
+            total += 1
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                vi = me.loops[li].vertex_index
+                a = vid_ao[vi]
+                col.data[li].color = (a, a, a, 1.0)
+        me.update()
+    print("[castle ao] baked", total, "vertices")
+    return total
 
 
 def add_lights(coll):

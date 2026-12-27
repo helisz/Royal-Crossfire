@@ -52,6 +52,8 @@ export interface ExigentCharacterInstance {
   root: THREE.Group;
   applyPose(source: ExigentPoseSource): void;
   setHighlight(strength: number): void;
+  /** Per-bot shadow LOD: distant bots don't enter the shadow pass. */
+  setShadowCasting(enabled: boolean): void;
 }
 
 type BoneKey =
@@ -648,10 +650,20 @@ export function createExigentCharacter(
       mesh.visible = false;
       return;
     }
-    mesh.frustumCulled = false;
+    // Restore frustum culling with a padded bind-pose bounding sphere (skinned limbs
+    // can extend past the raw bind bounds; padding prevents edge popping).
+    if (mesh.geometry) {
+      mesh.geometry.userData.shared = true;
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+      const bs = mesh.geometry.boundingSphere;
+      if (bs && !mesh.geometry.userData.frustumPad) {
+        bs.radius *= 1.4;
+        mesh.geometry.userData.frustumPad = true;
+      }
+    }
+    mesh.frustumCulled = true;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    if (mesh.geometry) mesh.geometry.userData.shared = true;
     sourceMeshes.push(mesh);
   });
 
@@ -949,6 +961,9 @@ export function createExigentCharacter(
   return {
     root,
     applyPose,
+    setShadowCasting(enabled: boolean) {
+      for (const mesh of sourceMeshes) mesh.castShadow = enabled;
+    },
     setHighlight(strength: number) {
       const enabled = strength > 0.01;
       for (const mesh of highlightMeshes) {

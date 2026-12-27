@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { N8AOPass } from 'n8ao';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Pass } from 'three/addons/postprocessing/Pass.js';
+import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
@@ -148,6 +148,240 @@ class ViewModelPass extends Pass {
 }
 
 /**
+ * Selective emissive bloom: renders only castle emissive meshes (windows, rose glass,
+ * flames, forge glow) into a quarter-res HDR buffer, blurs it, and adds it back.
+ * This gives crisp halation/glare without clipping bright non-emissive surfaces
+ * (the old global bloom turned white banners into huge blobs).
+ */
+class SelectiveBloomPass extends Pass {
+  override enabled = true;
+  private sourceScene: THREE.Scene | null = null;
+  private readonly bloomScene = new THREE.Scene();
+  private items: Array<{ src: THREE.Mesh; clone: THREE.Mesh; mat: THREE.MeshBasicMaterial }> = [];
+  private occluders: Array<{ src: THREE.Mesh; clone: THREE.Mesh }> = [];
+  private readonly depthMat: THREE.MeshBasicMaterial;
+  private readonly rtA: THREE.WebGLRenderTarget;
+  private readonly rtB: THREE.WebGLRenderTarget;
+  private readonly blurMat: THREE.ShaderMaterial;
+  private readonly compositeMat: THREE.ShaderMaterial;
+  private readonly quad = new FullScreenQuad();
+  private width = 256;
+  private height = 256;
+  intensity = 0.9;
+
+  constructor(private readonly cameraRef: THREE.Camera) {
+    super();
+    this.needsSwap = false;
+    this.clear = false;
+    this.rtA = new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType,
+      depthBuffer: true,
+      stencilBuffer: false,
+    });
+    this.rtB = new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType,
+      depthBuffer: false,
+      stencilBuffer: false,
+    });
+    // Depth-only castle geometry is rendered into the bloom target first so glowing
+    // windows/torches behind walls do NOT bleed through walls during the composite.
+    this.depthMat = new THREE.MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: true,
+      depthTest: true,
+      side: THREE.DoubleSide,
+      fog: false,
+      toneMapped: false,
+    });
+    this.blurMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: null },
+        uDir: { value: new THREE.Vector2() },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform vec2 uDir;
+        varying vec2 vUv;
+        void main() {
+          vec3 c = texture2D(tDiffuse, vUv).rgb * 0.227027;
+          c += (texture2D(tDiffuse, vUv + uDir * 1.3846).rgb + texture2D(tDiffuse, vUv - uDir * 1.3846).rgb) * 0.316216;
+          c += (texture2D(tDiffuse, vUv + uDir * 3.2308).rgb + texture2D(tDiffuse, vUv - uDir * 3.2308).rgb) * 0.070270;
+          gl_FragColor = vec4(c, 1.0);
+        }
+      `,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.compositeMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: null },
+        uIntensity: { value: this.intensity },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform float uIntensity;
+        varying vec2 vUv;
+        void main() {
+          gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb * uIntensity, 1.0);
+        }
+      `,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
+  }
+
+  setScene(scene: THREE.Scene): void {
+    if (scene === this.sourceScene) return;
+    this.sourceScene = scene;
+    this.rebuild();
+  }
+
+  private rebuild(): void {
+    for (const it of this.items) {
+      it.mat.dispose();
+      this.bloomScene.remove(it.clone);
+    }
+    this.items = [];
+    for (const oc of this.occluders) this.bloomScene.remove(oc.clone);
+    this.occluders = [];
+    if (!this.sourceScene) return;
+    const matRegex = /DE_(flame|forge_glow|window_glow|rose_window|stained_glass)/;
+    const deRegex = /\bDE_/;
+    this.sourceScene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.geometry) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const source = mats[0] as THREE.MeshStandardMaterial | undefined;
+      if (!source) return;
+      const ident = `${source.name ?? ''} ${mesh.name ?? ''}`;
+      if (!deRegex.test(ident)) return;
+      if (!matRegex.test(ident)) {
+        const oc = new THREE.Mesh(mesh.geometry, this.depthMat);
+        oc.matrixAutoUpdate = false;
+        oc.frustumCulled = false;
+        oc.renderOrder = 0;
+        this.bloomScene.add(oc);
+        this.occluders.push({ src: mesh, clone: oc });
+        return;
+      }
+      const color = new THREE.Color(1, 0.8, 0.55);
+      if (source.emissive && source.emissive.r + source.emissive.g + source.emissive.b > 0.02) {
+        color.copy(source.emissive).multiplyScalar(Math.min(2.4, source.emissiveIntensity ?? 1));
+      }
+      if (color.r + color.g + color.b < 0.08) color.set(1, 0.8, 0.55);
+      const mat = new THREE.MeshBasicMaterial({
+        map: source.emissiveMap ?? source.map ?? null,
+        color,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthTest: true,
+        depthWrite: false,
+        toneMapped: false,
+        fog: false,
+        side: THREE.DoubleSide,
+      });
+      const clone = new THREE.Mesh(mesh.geometry, mat);
+      clone.matrixAutoUpdate = false;
+      clone.frustumCulled = false;
+      clone.renderOrder = 2;
+      clone.visible = false;
+      this.bloomScene.add(clone);
+      this.items.push({ src: mesh, clone, mat });
+    });
+  }
+
+  setBloomSize(width: number, height: number, pixelRatio: number): void {
+    const w = Math.max(32, Math.min(640, Math.round(width * pixelRatio * 0.25)));
+    const h = Math.max(32, Math.min(640, Math.round(height * pixelRatio * 0.25)));
+    if (w === this.width && h === this.height) return;
+    this.width = w;
+    this.height = h;
+    this.rtA.setSize(w, h);
+    this.rtB.setSize(w, h);
+  }
+
+  override render(
+    renderer: THREE.WebGLRenderer,
+    _writeBuffer: THREE.WebGLRenderTarget,
+    readBuffer: THREE.WebGLRenderTarget,
+  ): void {
+    if (!this.enabled || this.items.length === 0) return;
+    let anyVisible = false;
+    for (const oc of this.occluders) {
+      oc.src.updateWorldMatrix(true, false);
+      oc.clone.matrix.copy(oc.src.matrixWorld);
+      oc.clone.matrixWorldNeedsUpdate = true;
+      oc.clone.visible = oc.src.visible;
+    }
+    for (const it of this.items) {
+      it.src.updateWorldMatrix(true, false);
+      it.clone.matrix.copy(it.src.matrixWorld);
+      it.clone.matrixWorldNeedsUpdate = true;
+      it.clone.visible = it.src.visible;
+      if (it.src.visible) anyVisible = true;
+    }
+    if (!anyVisible) return;
+    const prevTarget = renderer.getRenderTarget();
+    const prevAutoClear = renderer.autoClear;
+    const prevColor = renderer.getClearColor(new THREE.Color());
+    const prevAlpha = renderer.getClearAlpha();
+    renderer.autoClear = false;
+    renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(this.rtA);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear(true, true, false);
+    renderer.render(this.bloomScene, this.cameraRef);
+    // Two ping-pong blur iterations at quarter res for a soft wide glow.
+    for (let i = 0; i < 2; i++) {
+      this.blurMat.uniforms.tDiffuse.value = this.rtA.texture;
+      (this.blurMat.uniforms.uDir.value as THREE.Vector2).set(1 / this.width, 0);
+      this.quad.material = this.blurMat;
+      renderer.setRenderTarget(this.rtB);
+      this.quad.render(renderer);
+      this.blurMat.uniforms.tDiffuse.value = this.rtB.texture;
+      (this.blurMat.uniforms.uDir.value as THREE.Vector2).set(0, 1 / this.height);
+      renderer.setRenderTarget(this.rtA);
+      this.quad.render(renderer);
+    }
+    this.compositeMat.uniforms.tDiffuse.value = this.rtA.texture;
+    this.compositeMat.uniforms.uIntensity.value = this.intensity;
+    this.quad.material = this.compositeMat;
+    renderer.setRenderTarget(readBuffer);
+    this.quad.render(renderer);
+    renderer.setRenderTarget(prevTarget);
+    renderer.setClearColor(prevColor, prevAlpha);
+    renderer.autoClear = prevAutoClear;
+  }
+
+  override dispose(): void {
+    for (const it of this.items) it.mat.dispose();
+    this.items = [];
+    this.rtA.dispose();
+    this.rtB.dispose();
+    this.depthMat.dispose();
+    this.blurMat.dispose();
+    this.compositeMat.dispose();
+  }
+}
+
+/**
  * Post-processing pipeline supporting WebGL2 4x MSAA, half-resolution N8AO + UnrealBloom,
  * crisp post-bloom first-person viewmodel, optional Destiny-style color grading, OutputPass
  * ACES tone mapping, sRGB fallback SMAA, and lightweight CAS sharpening.
@@ -157,6 +391,7 @@ export class PostFX {
   private readonly renderPass: RenderPass;
   private readonly aoPass: N8AOPass;
   private readonly bloomPass: UnrealBloomPass;
+  private readonly selectiveBloomPass: SelectiveBloomPass;
   private readonly viewModelPass: ViewModelPass;
   private readonly colorGradePass: ShaderPass;
   private readonly outputPass: OutputPass;
@@ -194,6 +429,9 @@ export class PostFX {
     this.aoPass.configuration.intensity = 1.15;
     this.aoPass.configuration.color = new THREE.Color('#1d2733');
     this.bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.16, 0.34, 1.7);
+    this.selectiveBloomPass = new SelectiveBloomPass(camera);
+    this.selectiveBloomPass.enabled = false;
+    this.selectiveBloomPass.setScene(worldScene);
     this.viewModelPass = new ViewModelPass(viewModelScene, viewModelCamera);
     this.colorGradePass = new ShaderPass(COLOR_GRADE_SHADER);
     this.colorGradePass.enabled = false;
@@ -205,6 +443,7 @@ export class PostFX {
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.aoPass);
     this.composer.addPass(this.bloomPass);
+    this.composer.addPass(this.selectiveBloomPass);
     // Draw the first-person weapon after world bloom so optics and receivers stay sharp.
     this.composer.addPass(this.viewModelPass);
     this.composer.addPass(this.colorGradePass);
@@ -217,6 +456,7 @@ export class PostFX {
   setWorld(scene: THREE.Scene): void {
     this.renderPass.scene = scene;
     this.aoPass.scene = scene;
+    this.selectiveBloomPass.setScene(scene);
   }
 
   setColorGrading(enabled: boolean): void {
@@ -229,6 +469,8 @@ export class PostFX {
     const castle = mapId === 'de-castle';
     this.castleStyle = castle;
     this.bloomPass.enabled = this.postProcessingEnabled && !castle;
+    this.selectiveBloomPass.enabled = this.postProcessingEnabled && castle;
+    this.selectiveBloomPass.intensity = 0.6;
     this.aoPass.configuration.intensity = castle ? 1.38 : 1.15;
     this.aoPass.configuration.aoRadius = castle ? 1.28 : 1.05;
     this.aoPass.configuration.color.set(castle ? '#141d27' : '#1d2733');
@@ -253,6 +495,7 @@ export class PostFX {
     // Castle uses additive glow sprites/halos instead of screen bloom: the low-res
     // stone/banner albedo under strong sunlight clips into large bloom blobs.
     this.bloomPass.enabled = opts.postProcessing && !this.castleStyle;
+    this.selectiveBloomPass.enabled = opts.postProcessing && this.castleStyle;
     this.colorGradePass.enabled = opts.postProcessing && this.gradingEnabled;
     // Hardware 4x MSAA keeps silhouettes crisp without SMAA's slight softening; fall back to SMAA on WebGL1.
     this.smaaPass.enabled = opts.antiAlias && !this.msaaActive;
@@ -262,6 +505,7 @@ export class PostFX {
   setSize(width: number, height: number, pixelRatio: number): void {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(width, height);
+    this.selectiveBloomPass.setBloomSize(width, height, pixelRatio);
     const pw = Math.max(1, width * pixelRatio);
     const ph = Math.max(1, height * pixelRatio);
     (this.sharpenPass.uniforms.uTexelSize.value as THREE.Vector2).set(1 / pw, 1 / ph);

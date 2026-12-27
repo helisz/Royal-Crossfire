@@ -475,12 +475,13 @@ export class World {
    * glow and drifting sunlit dust. Only used by de-castle; other maps keep their own rig.
    */
   private setupCastleLights(): void {
-    const ambient = new THREE.AmbientLight('#8ea6bd', 0.24);
+    const lowDetail = getGeometryDetail() === 'low';
+    const ambient = new THREE.AmbientLight('#8ea6bd', lowDetail ? 0.17 : 0.2);
     this.scene.add(ambient);
-    const hemi = new THREE.HemisphereLight('#b9d5ef', '#6e5b45', 0.68);
+    const hemi = new THREE.HemisphereLight('#b9d5ef', '#6e5b45', lowDetail ? 0.46 : 0.56);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight('#ffd3a0', 2.78);
+    const sun = new THREE.DirectionalLight('#ffd3a0', 3.05);
     sun.position.set(-13, 22, 20);
     sun.target.position.set(0, 0, 0);
     sun.castShadow = true;
@@ -550,11 +551,18 @@ export class World {
       [1.9, 3.45, 17.55, 7.5, 12, '#ffad5e', 2.2, 8.8], // South gatehouse torches
     ];
     let idx = 0;
-    for (const [x, y, z, intensity, distance, color, haloScale, speed] of pointSpecs) {
-      const light = new THREE.PointLight(color, intensity, distance, 2);
-      light.position.set(x, y, z);
-      light.castShadow = false;
-      this.scene.add(light);
+    // Mobile low keeps only 3 real point lights (B hall, forge, well/middle) and still
+    // draws every additive halo sprite; the baked AO/vertex lighting carries the rest.
+    const lowLightMask = new Set([0, 2, 3]);
+    for (let specIndex = 0; specIndex < pointSpecs.length; specIndex++) {
+      const [x, y, z, intensity, distance, color, haloScale, speed] = pointSpecs[specIndex];
+      let light: THREE.PointLight | null = null;
+      if (!lowDetail || lowLightMask.has(specIndex)) {
+        light = new THREE.PointLight(color, intensity, distance, 2);
+        light.position.set(x, y, z);
+        light.castShadow = false;
+        this.scene.add(light);
+      }
       if (!torchGlowMat) continue;
       const sprite = new THREE.Sprite(torchGlowMat);
       sprite.position.set(x, y, z);
@@ -563,6 +571,10 @@ export class World {
       sprite.frustumCulled = false;
       sprite.userData.collisionType = 'VisualOnly';
       this.scene.add(sprite);
+      if (!light) {
+        idx++;
+        continue;
+      }
       this.castleFlicker.push({
         light,
         base: intensity,

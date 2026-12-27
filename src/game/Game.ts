@@ -357,6 +357,7 @@ export class Game implements ZombieHost, DestinyHost {
 
   private raf = 0;
   private resizeRaf = 0;
+  private shadowTick = 0;
   private lastFrame = 0;
   private fpsLimit = 60;
   private nextFrameTimestamp = 0;
@@ -380,7 +381,7 @@ export class Game implements ZombieHost, DestinyHost {
   private currentWorldKey: string | null = null;
 
   // Pointer lock / pause state.
-  private touchMode = false;
+  touchMode = false;
   private get tdmPlayerTeam(): Team {
     return this.matchConfig.playerTeam === 'red' ? 'red' : 'blue';
   }
@@ -2880,6 +2881,21 @@ export class Game implements ZombieHost, DestinyHost {
   private render(): void {
     // The opaque Marathon backdrop covers the canvas in menus; skip the hidden world.
     if (this.phase === 'menu') return;
+    // Mobile castle: refresh the shadow map every 2nd frame (30 Hz) instead of every
+    // frame. Static world shadows stay crisp while the shadow pass cost is halved.
+    if (this.renderer.shadowMap.enabled) {
+      const throttle =
+        this.world.mapId === 'de-castle' && (this.touchMode || this.gfx.tier !== 'high');
+      this.renderer.shadowMap.autoUpdate = !throttle;
+      if (throttle) {
+        this.shadowTick++;
+        this.renderer.shadowMap.needsUpdate = this.shadowTick % 2 === 0;
+      } else {
+        this.renderer.shadowMap.needsUpdate = false;
+      }
+    } else {
+      this.renderer.shadowMap.autoUpdate = true;
+    }
     const sniperScoped =
       this.scoped && this.activeWeaponType === 'sniper' && this.adsProgress >= 0.999;
     const inZombieShop = !!this.zombie && this.zombie.stage === 'intermission';

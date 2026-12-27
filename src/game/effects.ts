@@ -80,8 +80,9 @@ interface BlastEffect {
   coreMat: THREE.MeshBasicMaterial;
   ring: THREE.Mesh;
   ringMat: THREE.MeshBasicMaterial;
-  light: THREE.PointLight;
-  peakLight: number;
+  glow: THREE.Sprite;
+  glowMat: THREE.SpriteMaterial;
+  peakGlow: number;
   smoke: BlastSmokePuff[];
   smokeMats: THREE.MeshBasicMaterial[];
   killRadius: number;
@@ -786,9 +787,22 @@ export class Effects {
     ring.scale.setScalar(0.4);
     group.add(ring);
 
-    const light = new THREE.PointLight('#ff7a22', 28, maxRadius * 1.8, 1.8);
-    light.position.y = 0.8;
-    group.add(light);
+    // Additive glow sprite instead of a transient PointLight: a dynamic light would
+    // change the scene's light count mid-fight and force shader variants/extra per-pixel cost.
+    const glowMat = new THREE.SpriteMaterial({
+      map: this.flareTex,
+      color: '#ff8a3c',
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const glow = new THREE.Sprite(glowMat);
+    glow.position.y = 0.8;
+    glow.scale.setScalar(maxRadius * 1.25);
+    glow.renderOrder = 4;
+    group.add(glow);
 
     const smokeColors = ['#262b33', '#3b424d', '#544e48', '#2f353f'];
     const smokeMats = smokeColors.map(
@@ -857,8 +871,9 @@ export class Effects {
       coreMat,
       ring,
       ringMat,
-      light,
-      peakLight: 28,
+      glow,
+      glowMat,
+      peakGlow: maxRadius * 1.25,
       smoke,
       smokeMats,
       killRadius,
@@ -911,9 +926,20 @@ export class Effects {
     ring.scale.setScalar(0.35);
     group.add(ring);
 
-    const light = new THREE.PointLight('#bdf9ff', 24, 15, 1.8);
-    light.position.y = 0.5;
-    group.add(light);
+    const glowMat = new THREE.SpriteMaterial({
+      map: this.flareTex,
+      color: '#c8fbff',
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const glow = new THREE.Sprite(glowMat);
+    glow.position.y = 0.5;
+    glow.scale.setScalar(8.5);
+    glow.renderOrder = 4;
+    group.add(glow);
 
     for (let i = 0; i < 18; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -943,8 +969,9 @@ export class Effects {
       coreMat,
       ring,
       ringMat,
-      light,
-      peakLight: 24,
+      glow,
+      glowMat,
+      peakGlow: 8.5,
       smoke: [],
       smokeMats: [],
       killRadius: 2.4,
@@ -1257,6 +1284,7 @@ export class Effects {
     b.fireballMat.dispose();
     b.coreMat.dispose();
     b.ringMat.dispose();
+    b.glowMat.dispose();
     for (const m of b.smokeMats) m.dispose();
   }
 
@@ -1385,11 +1413,12 @@ export class Effects {
         b.core.scale.setScalar(r * 0.62 * (1 - fireP * 0.35));
         b.fireballMat.opacity = 0.92 * (1 - fireP * fireP);
         b.coreMat.opacity = Math.max(0, 1 - fireP * 1.4);
-        b.light.intensity = b.peakLight * (1 - fireP);
+        b.glowMat.opacity = 0.85 * (1 - fireP);
+        b.glow.scale.setScalar(b.peakGlow * (0.65 + 0.5 * fireP));
       } else {
         b.fireball.visible = false;
         b.core.visible = false;
-        b.light.intensity = 0;
+        b.glow.visible = false;
       }
 
       // Ground shockwave ring expands out to maxRadius (10m for frag)
