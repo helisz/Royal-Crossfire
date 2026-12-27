@@ -150,15 +150,46 @@ function makeReverbImpulse(ctx: SynthCtx, seconds: number, decay: number, damp: 
 function reverbBus(
   ctx: SynthCtx,
   out: AudioNode,
-  opts: { seconds?: number; decay?: number; damp?: number; wet?: number; preDelay?: number } = {},
+  opts: {
+    seconds?: number;
+    decay?: number;
+    damp?: number;
+    wet?: number;
+    preDelay?: number;
+    /** Low-pass cutoff (Hz) applied to the whole voice for a duller, heavier report. */
+    lowpass?: number;
+    /** Low-shelf boost (dB) for extra weight/thump. */
+    lowShelf?: number;
+  } = {},
 ): AudioNode {
   const convFn = (ctx as SynthCtx & { createConvolver?: () => ConvolverNode }).createConvolver;
   if (typeof convFn !== 'function') return out;
   try {
     const input = ctx.createGain();
+    let shaped: AudioNode = input;
+    const filterFn = (ctx as SynthCtx & { createBiquadFilter?: () => BiquadFilterNode })
+      .createBiquadFilter;
+    if (typeof filterFn === 'function') {
+      if (opts.lowShelf) {
+        const shelf = ctx.createBiquadFilter();
+        shelf.type = 'lowshelf';
+        shelf.frequency.value = 190;
+        shelf.gain.value = opts.lowShelf;
+        shaped.connect(shelf);
+        shaped = shelf;
+      }
+      if (opts.lowpass) {
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = opts.lowpass;
+        lp.Q.value = 0.55;
+        shaped.connect(lp);
+        shaped = lp;
+      }
+    }
     const dry = ctx.createGain();
     dry.gain.value = 0.92;
-    input.connect(dry);
+    shaped.connect(dry);
     dry.connect(out);
     const conv = ctx.createConvolver();
     conv.buffer = makeReverbImpulse(ctx, opts.seconds ?? 1.1, opts.decay ?? 2.8, opts.damp ?? 0.32);
@@ -166,7 +197,7 @@ function reverbBus(
     pre.delayTime.value = opts.preDelay ?? 0.016;
     const wet = ctx.createGain();
     wet.gain.value = opts.wet ?? 0.28;
-    input.connect(pre);
+    shaped.connect(pre);
     pre.connect(conv);
     conv.connect(wet);
     wet.connect(out);
@@ -187,6 +218,72 @@ function steamChuff(
 ): void {
   burst(ctx, out, noise, duration, level, 'bandpass', freq, 0.65, delay, 0.022, freq * 0.55);
   burst(ctx, out, noise, duration * 0.72, level * 0.55, 'highpass', freq * 1.7, 0.8, delay + 0.01, 0.015);
+}
+
+/** Single bugle/brass note: scooped attack, growling saw+triangle body, brassy low-pass sweep and breath. */
+function bugleNote(
+  ctx: SynthCtx,
+  out: AudioNode,
+  noise: AudioBuffer,
+  freq: number,
+  delay: number,
+  duration: number,
+  level: number,
+): void {
+  const t0 = ctx.currentTime + delay;
+  const end = t0 + duration;
+  const mix = ctx.createGain();
+  mix.gain.value = 1;
+  const osc = ctx.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(freq * 0.972, t0);
+  osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.05);
+  const body = ctx.createOscillator();
+  body.type = 'triangle';
+  body.frequency.setValueAtTime(freq, t0);
+  const oscGain = ctx.createGain();
+  oscGain.gain.value = 0.58;
+  const bodyGain = ctx.createGain();
+  bodyGain.gain.value = 0.55;
+  osc.connect(oscGain);
+  oscGain.connect(mix);
+  body.connect(bodyGain);
+  bodyGain.connect(mix);
+  // Slight lip/vibrato shimmer after the attack.
+  const lfo = ctx.createOscillator();
+  lfo.type = 'sine';
+  lfo.frequency.value = 5.3;
+  const lfoGain = ctx.createGain();
+  lfoGain.gain.setValueAtTime(0, t0);
+  lfoGain.gain.linearRampToValueAtTime(3.5, t0 + Math.min(0.24, duration * 0.6));
+  lfo.connect(lfoGain);
+  lfoGain.connect(osc.detune);
+  lfoGain.connect(body.detune);
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.value = 1.15;
+  filter.frequency.setValueAtTime(820, t0);
+  filter.frequency.exponentialRampToValueAtTime(Math.min(4600, freq * 4.5), t0 + 0.055);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(1100, freq * 2.7), t0 + Math.max(0.14, duration * 0.85));
+
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, t0);
+  env.gain.linearRampToValueAtTime(level, t0 + 0.032);
+  env.gain.linearRampToValueAtTime(level * 0.82, t0 + 0.085);
+  env.gain.setValueAtTime(level * 0.82, Math.max(t0 + 0.1, end - 0.08));
+  env.gain.exponentialRampToValueAtTime(0.0001, end + 0.07);
+  mix.connect(filter);
+  filter.connect(env);
+  env.connect(out);
+
+  // Brass breath attack / bell rasp.
+  burst(ctx, out, noise, Math.min(0.09, Math.max(0.045, duration * 0.45)), level * 0.26, 'bandpass', Math.max(760, freq * 2.1), 0.85, delay, 0.008, Math.max(520, freq * 1.45));
+
+  for (const n of [osc, body, lfo]) {
+    n.start(t0);
+    n.stop(end + 0.12);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -295,149 +392,149 @@ const SOUND_SPECS: Record<string, SoundSpec> = {
   weapon_pistol: {
     duration: 0.72,
     build: (c, o, n) => {
-      const bus = reverbBus(c, o, { seconds: 0.85, decay: 2.6, damp: 0.36, wet: 0.24 });
-      // sharp brass hand-cannon crack + powder bark
-      burst(c, bus, n, 0.055, 0.58, 'highpass', 2600, 0.7);
-      burst(c, bus, n, 0.11, 0.44, 'bandpass', 1150, 0.65, 0.004, 0.01, 520);
-      burst(c, bus, n, 0.07, 0.2, 'highpass', 5200, 0.9, 0.006);
-      tone(c, bus, 'sine', 155, 62, 0.14, 0.44);
-      tone(c, bus, 'triangle', 320, 140, 0.055, 0.16);
-      // short brass cylinder ring
-      metalRing(c, bus, 620, 0.28, 0.11, 0.012, [1, 1.48, 2.12, 2.83]);
-      // clockwork hammer/lock click
-      burst(c, bus, n, 0.022, 0.13, 'bandpass', 3100, 1.4, 0.055);
-      tone(c, bus, 'square', 760, 520, 0.028, 0.055, 0.058);
+      const bus = reverbBus(c, o, { seconds: 0.9, decay: 2.6, damp: 0.24, wet: 0.28, lowpass: 2250, lowShelf: 5 });
+      // muffled brass hand-cannon crack + thick powder body
+      burst(c, bus, n, 0.07, 0.44, 'highpass', 1650, 0.65);
+      burst(c, bus, n, 0.14, 0.5, 'bandpass', 880, 0.6, 0.004, 0.012, 420);
+      burst(c, bus, n, 0.07, 0.08, 'highpass', 3800, 0.9, 0.006);
+      tone(c, bus, 'sine', 132, 50, 0.18, 0.56);
+      tone(c, bus, 'triangle', 260, 105, 0.075, 0.2);
+      // damped brass cylinder ring
+      metalRing(c, bus, 500, 0.26, 0.085, 0.012, [1, 1.42, 1.93, 2.5]);
+      // clockwork hammer/lock click (softened)
+      burst(c, bus, n, 0.028, 0.09, 'bandpass', 2100, 1.3, 0.055);
+      tone(c, bus, 'square', 520, 340, 0.03, 0.045, 0.058);
     },
   },
   weapon_smg: {
     duration: 0.5,
     build: (c, o, n) => {
-      const bus = reverbBus(c, o, { seconds: 0.62, decay: 2.8, damp: 0.4, wet: 0.2 });
-      // snappy spring repeater: lighter crack + mechanical ratchet
-      burst(c, bus, n, 0.038, 0.46, 'highpass', 2700, 0.75);
-      burst(c, bus, n, 0.065, 0.35, 'bandpass', 1500, 0.8, 0.002, 0.008, 760);
-      tone(c, bus, 'triangle', 205, 88, 0.075, 0.3);
-      tone(c, bus, 'square', 960, 430, 0.022, 0.075);
-      metalRing(c, bus, 790, 0.16, 0.085, 0.006, [1, 1.52, 2.24, 2.96]);
-      // steam valve ratchet tick
-      burst(c, bus, n, 0.028, 0.12, 'bandpass', 2350, 1.2, 0.04);
-      tone(c, bus, 'square', 610, 400, 0.025, 0.05, 0.042);
+      const bus = reverbBus(c, o, { seconds: 0.66, decay: 2.8, damp: 0.26, wet: 0.23, lowpass: 2000, lowShelf: 4 });
+      // duller spring repeater thump + tight mechanical ratchet
+      burst(c, bus, n, 0.05, 0.35, 'highpass', 1750, 0.7);
+      burst(c, bus, n, 0.085, 0.4, 'bandpass', 1050, 0.75, 0.002, 0.01, 560);
+      tone(c, bus, 'triangle', 175, 72, 0.09, 0.37);
+      tone(c, bus, 'square', 700, 320, 0.026, 0.06);
+      metalRing(c, bus, 620, 0.16, 0.065, 0.006, [1, 1.44, 2.02, 2.6]);
+      // softened steam valve ratchet tick
+      burst(c, bus, n, 0.03, 0.08, 'bandpass', 1650, 1.15, 0.04);
+      tone(c, bus, 'square', 470, 300, 0.028, 0.042, 0.042);
     },
   },
   weapon_autoRifle: {
     duration: 0.58,
     build: (c, o, n) => {
-      const bus = reverbBus(c, o, { seconds: 0.7, decay: 2.7, damp: 0.38, wet: 0.22 });
-      burst(c, bus, n, 0.05, 0.48, 'highpass', 2200, 0.7);
-      burst(c, bus, n, 0.085, 0.36, 'bandpass', 1300, 0.7, 0.003, 0.01, 640);
-      tone(c, bus, 'triangle', 180, 78, 0.09, 0.32);
-      metalRing(c, bus, 700, 0.18, 0.08, 0.01, [1, 1.5, 2.2]);
-      steamChuff(c, bus, n, 0.13, 0.1, 0.035, 1900);
+      const bus = reverbBus(c, o, { seconds: 0.72, decay: 2.7, damp: 0.26, wet: 0.24, lowpass: 2050, lowShelf: 4 });
+      burst(c, bus, n, 0.06, 0.38, 'highpass', 1600, 0.68);
+      burst(c, bus, n, 0.1, 0.4, 'bandpass', 980, 0.7, 0.003, 0.012, 520);
+      tone(c, bus, 'triangle', 165, 70, 0.11, 0.36);
+      metalRing(c, bus, 580, 0.18, 0.07, 0.01, [1, 1.45, 2.05]);
+      steamChuff(c, bus, n, 0.14, 0.09, 0.035, 1400);
     },
   },
   weapon_shotgun: {
     duration: 1.25,
     build: (c, o, n) => {
-      const bus = reverbBus(c, o, { seconds: 1.45, decay: 2.5, damp: 0.3, wet: 0.33 });
-      // black-powder bombard: double-layered sub boom + broad stone-shattering blast
-      burst(c, bus, n, 0.36, 0.85, 'lowpass', 780, 0.42);
-      burst(c, bus, n, 0.22, 0.55, 'bandpass', 1600, 0.65, 0.003, 0.006, 700);
-      burst(c, bus, n, 0.1, 0.32, 'highpass', 3400, 0.85, 0.002);
-      tone(c, bus, 'sine', 118, 42, 0.34, 0.58);
-      tone(c, bus, 'sine', 72, 31, 0.48, 0.34, 0.02);
-      tone(c, bus, 'triangle', 240, 80, 0.16, 0.18, 0.004);
+      const bus = reverbBus(c, o, { seconds: 1.5, decay: 2.5, damp: 0.2, wet: 0.36, lowpass: 1500, lowShelf: 8 });
+      // heavy black-powder bombard: deep sub boom + muffled stone blast
+      burst(c, bus, n, 0.4, 0.44, 'lowpass', 620, 0.4);
+      burst(c, bus, n, 0.25, 0.24, 'bandpass', 1120, 0.6, 0.003, 0.008, 520);
+      burst(c, bus, n, 0.1, 0.09, 'highpass', 2100, 0.8, 0.002);
+      tone(c, bus, 'sine', 105, 36, 0.38, 0.33);
+      tone(c, bus, 'sine', 68, 28, 0.52, 0.22, 0.02);
+      tone(c, bus, 'triangle', 170, 68, 0.18, 0.1, 0.004);
       // powder smoke / vented steam afterblast
-      burst(c, bus, n, 0.28, 0.2, 'lowpass', 480, 0.45, 0.045, 0.028);
-      steamChuff(c, bus, n, 0.34, 0.14, 0.07, 1500);
+      burst(c, bus, n, 0.3, 0.12, 'lowpass', 360, 0.45, 0.045, 0.028);
+      steamChuff(c, bus, n, 0.36, 0.055, 0.07, 950);
       // heavy brass/wood recoil knock
-      metalRing(c, bus, 410, 0.3, 0.07, 0.025, [1, 1.42, 1.97]);
-      burst(c, bus, n, 0.04, 0.12, 'bandpass', 620, 1.1, 0.085);
+      metalRing(c, bus, 340, 0.32, 0.032, 0.025, [1, 1.36, 1.86]);
+      burst(c, bus, n, 0.045, 0.06, 'bandpass', 480, 1.05, 0.085);
     },
   },
   weapon_lmg: {
     duration: 0.85,
     build: (c, o, n) => {
-      const bus = reverbBus(c, o, { seconds: 1.0, decay: 2.9, damp: 0.34, wet: 0.26 });
-      // steam-driven heavy repeater: pneumatic chuff + thick powder thud + brass chain clank
-      burst(c, bus, n, 0.085, 0.44, 'highpass', 1900, 0.7);
-      burst(c, bus, n, 0.1, 0.38, 'bandpass', 1050, 0.7, 0.002, 0.008, 480);
-      burst(c, bus, n, 0.17, 0.38, 'lowpass', 520, 0.45, 0.004);
-      tone(c, bus, 'sine', 145, 52, 0.16, 0.42);
-      tone(c, bus, 'triangle', 260, 95, 0.09, 0.16, 0.005);
-      steamChuff(c, bus, n, 0.22, 0.17, 0.032, 1650);
-      metalRing(c, bus, 470, 0.26, 0.11, 0.015, [1, 1.45, 2.08, 2.66]);
-      burst(c, bus, n, 0.03, 0.11, 'bandpass', 2100, 1.2, 0.07);
-      tone(c, bus, 'square', 520, 340, 0.03, 0.055, 0.072);
+      const bus = reverbBus(c, o, { seconds: 1.05, decay: 2.9, damp: 0.22, wet: 0.28, lowpass: 1800, lowShelf: 7 });
+      // steam-driven heavy repeater: muffled pneumatic chuff + thick powder thud + dull brass clank
+      burst(c, bus, n, 0.1, 0.28, 'highpass', 1350, 0.68);
+      burst(c, bus, n, 0.12, 0.34, 'bandpass', 820, 0.68, 0.002, 0.01, 420);
+      burst(c, bus, n, 0.19, 0.39, 'lowpass', 400, 0.42, 0.004);
+      tone(c, bus, 'sine', 122, 44, 0.19, 0.45);
+      tone(c, bus, 'triangle', 200, 78, 0.11, 0.16, 0.005);
+      steamChuff(c, bus, n, 0.24, 0.1, 0.032, 1100);
+      metalRing(c, bus, 380, 0.27, 0.062, 0.015, [1, 1.39, 1.94, 2.46]);
+      burst(c, bus, n, 0.032, 0.065, 'bandpass', 1500, 1.15, 0.07);
+      tone(c, bus, 'square', 370, 240, 0.034, 0.035, 0.072);
     },
   },
   weapon_sniper: {
     duration: 1.8,
     build: (c, o, n) => {
-      const bus = reverbBus(c, o, { seconds: 2.2, decay: 2.3, damp: 0.26, wet: 0.4, preDelay: 0.024 });
-      // supersonic crack + long echoing black-powder rifle report
-      burst(c, bus, n, 0.08, 0.58, 'highpass', 3600, 0.8);
-      burst(c, bus, n, 0.16, 0.42, 'bandpass', 1650, 0.5, 0.002, 0.004, 900);
-      burst(c, bus, n, 0.6, 0.6, 'lowpass', 720, 0.35, 0.004, 0.006);
-      tone(c, bus, 'sine', 126, 36, 0.56, 0.46);
-      tone(c, bus, 'triangle', 320, 120, 0.12, 0.14, 0.006);
-      metalRing(c, bus, 560, 0.4, 0.07, 0.018, [1, 1.42, 2.03, 2.77]);
-      steamChuff(c, bus, n, 0.36, 0.11, 0.08, 1400);
+      const bus = reverbBus(c, o, { seconds: 2.25, decay: 2.3, damp: 0.18, wet: 0.42, preDelay: 0.024, lowpass: 2700, lowShelf: 7 });
+      // muffled heavy black-powder rifle report with long rolling echo
+      burst(c, bus, n, 0.09, 0.31, 'highpass', 2100, 0.75);
+      burst(c, bus, n, 0.18, 0.35, 'bandpass', 1220, 0.48, 0.002, 0.005, 720);
+      burst(c, bus, n, 0.62, 0.53, 'lowpass', 580, 0.35, 0.004, 0.006);
+      tone(c, bus, 'sine', 108, 32, 0.6, 0.44);
+      tone(c, bus, 'triangle', 235, 92, 0.13, 0.13, 0.006);
+      metalRing(c, bus, 430, 0.42, 0.043, 0.018, [1, 1.36, 1.88, 2.45]);
+      steamChuff(c, bus, n, 0.38, 0.07, 0.08, 980);
       // distant slap-back echo layers inside the long reverb tail
-      burst(c, bus, n, 0.34, 0.13, 'lowpass', 520, 0.4, 0.24, 0.02);
-      burst(c, bus, n, 0.3, 0.075, 'lowpass', 420, 0.4, 0.48, 0.02);
-      burst(c, bus, n, 0.24, 0.045, 'lowpass', 360, 0.4, 0.74, 0.02);
+      burst(c, bus, n, 0.36, 0.11, 'lowpass', 420, 0.38, 0.24, 0.02);
+      burst(c, bus, n, 0.32, 0.062, 'lowpass', 340, 0.38, 0.48, 0.02);
+      burst(c, bus, n, 0.26, 0.037, 'lowpass', 290, 0.38, 0.74, 0.02);
     },
   },
-  // --- Spent casing drop cues (per weapon weight / pitch) -----------------
+  // --- Spent casing drop cues (crisp bright brass tinkle, per weapon weight) ---
   casing_pistol: {
-    duration: 0.46,
+    duration: 0.44,
     build: (c, o, n) => {
-      const bus = reverbBus(c, o, { seconds: 0.35, decay: 3.2, damp: 0.45, wet: 0.12 });
-      for (const [d, g] of [[0, 0.14], [0.115, 0.09], [0.205, 0.055], [0.27, 0.032]] as const) {
-        metalRing(c, bus, 1850, 0.16, g, d, [1, 1.5, 2.35]);
-        burst(c, bus, n, 0.022, g * 0.8, 'bandpass', 3600, 1.2, d);
+      const bus = reverbBus(c, o, { seconds: 0.3, decay: 3.4, damp: 0.58, wet: 0.07 });
+      for (const [d, g] of [[0, 0.16], [0.095, 0.1], [0.17, 0.062], [0.225, 0.036]] as const) {
+        metalRing(c, bus, 2600, 0.11, g, d, [1, 1.62, 2.52, 3.4]);
+        burst(c, bus, n, 0.015, g * 0.95, 'bandpass', 5200, 1.4, d);
       }
     },
   },
   casing_smg: {
-    duration: 0.4,
+    duration: 0.38,
     build: (c, o, n) => {
-      const bus = reverbBus(c, o, { seconds: 0.3, decay: 3.2, damp: 0.45, wet: 0.1 });
-      for (const [d, g] of [[0, 0.12], [0.085, 0.075], [0.16, 0.045], [0.22, 0.025]] as const) {
-        metalRing(c, bus, 2320, 0.13, g, d, [1, 1.54, 2.4]);
-        burst(c, bus, n, 0.018, g * 0.75, 'bandpass', 4200, 1.2, d);
+      const bus = reverbBus(c, o, { seconds: 0.26, decay: 3.4, damp: 0.58, wet: 0.06 });
+      for (const [d, g] of [[0, 0.14], [0.07, 0.085], [0.13, 0.052], [0.18, 0.03]] as const) {
+        metalRing(c, bus, 3300, 0.09, g, d, [1, 1.68, 2.62, 3.5]);
+        burst(c, bus, n, 0.013, g * 0.95, 'bandpass', 6200, 1.5, d);
       }
     },
   },
   casing_shotgun: {
-    duration: 0.65,
+    duration: 0.62,
     build: (c, o, n) => {
-      const bus = reverbBus(c, o, { seconds: 0.42, decay: 2.9, damp: 0.4, wet: 0.14 });
-      for (const [d, g] of [[0, 0.16], [0.155, 0.1], [0.27, 0.06], [0.355, 0.035]] as const) {
-        metalRing(c, bus, 760, 0.24, g, d, [1, 1.42, 1.98, 2.52]);
-        burst(c, bus, n, 0.03, g * 0.8, 'bandpass', 1450, 1.0, d);
-        tone(c, bus, 'sine', 160, 90, 0.05, g * 0.45, d);
+      const bus = reverbBus(c, o, { seconds: 0.38, decay: 3.1, damp: 0.5, wet: 0.1 });
+      for (const [d, g] of [[0, 0.18], [0.125, 0.11], [0.22, 0.07], [0.29, 0.042]] as const) {
+        metalRing(c, bus, 1180, 0.16, g, d, [1, 1.68, 2.52, 3.2]);
+        burst(c, bus, n, 0.02, g * 0.95, 'bandpass', 3900, 1.35, d);
+        tone(c, bus, 'sine', 190, 115, 0.038, g * 0.32, d);
       }
     },
   },
   casing_lmg: {
-    duration: 0.58,
+    duration: 0.56,
     build: (c, o, n) => {
-      const bus = reverbBus(c, o, { seconds: 0.38, decay: 3.0, damp: 0.4, wet: 0.13 });
-      for (const [d, g] of [[0, 0.15], [0.135, 0.095], [0.24, 0.055], [0.315, 0.03]] as const) {
-        metalRing(c, bus, 980, 0.22, g, d, [1, 1.46, 2.04, 2.7]);
-        burst(c, bus, n, 0.026, g * 0.8, 'bandpass', 1950, 1.1, d);
-        tone(c, bus, 'sine', 210, 120, 0.045, g * 0.4, d);
+      const bus = reverbBus(c, o, { seconds: 0.34, decay: 3.2, damp: 0.52, wet: 0.09 });
+      for (const [d, g] of [[0, 0.16], [0.105, 0.1], [0.19, 0.062], [0.25, 0.036]] as const) {
+        metalRing(c, bus, 1520, 0.14, g, d, [1, 1.6, 2.44, 3.3]);
+        burst(c, bus, n, 0.018, g * 0.95, 'bandpass', 4700, 1.4, d);
+        tone(c, bus, 'sine', 230, 140, 0.04, g * 0.3, d);
       }
     },
   },
   casing_sniper: {
-    duration: 0.72,
+    duration: 0.7,
     build: (c, o, n) => {
-      const bus = reverbBus(c, o, { seconds: 0.5, decay: 2.8, damp: 0.38, wet: 0.16 });
-      for (const [d, g] of [[0, 0.14], [0.145, 0.09], [0.255, 0.055], [0.34, 0.035], [0.405, 0.02]] as const) {
-        metalRing(c, bus, 1480, 0.26, g, d, [1, 1.48, 2.16, 2.92, 3.55]);
-        burst(c, bus, n, 0.024, g * 0.75, 'bandpass', 3050, 1.2, d);
+      const bus = reverbBus(c, o, { seconds: 0.44, decay: 3.0, damp: 0.48, wet: 0.1 });
+      for (const [d, g] of [[0, 0.15], [0.12, 0.095], [0.21, 0.06], [0.29, 0.036], [0.35, 0.02]] as const) {
+        metalRing(c, bus, 2200, 0.17, g, d, [1, 1.58, 2.36, 3.12, 3.9]);
+        burst(c, bus, n, 0.017, g * 0.95, 'bandpass', 5200, 1.45, d);
       }
     },
   },
@@ -797,6 +894,29 @@ const SOUND_SPECS: Record<string, SoundSpec> = {
   },
 
   // --- Match flow --------------------------------------------------------
+  bugle_countdown: {
+    duration: 2.05,
+    build: (c, o, n) => {
+      const bus = reverbBus(c, o, { seconds: 1.25, decay: 2.2, damp: 0.38, wet: 0.26, preDelay: 0.022 });
+      // Urgent 4-note ascending bugle call (natural bugle harmonics C-E-G-C).
+      bugleNote(c, bus, n, 523.25, 0.0, 0.17, 0.72);
+      bugleNote(c, bus, n, 659.25, 0.19, 0.17, 0.74);
+      bugleNote(c, bus, n, 783.99, 0.38, 0.17, 0.76);
+      bugleNote(c, bus, n, 1046.5, 0.57, 0.5, 0.8);
+    },
+  },
+  bugle_end: {
+    duration: 4.15,
+    build: (c, o, n) => {
+      const bus = reverbBus(c, o, { seconds: 1.75, decay: 2.05, damp: 0.32, wet: 0.32, preDelay: 0.026 });
+      // Distinct solemn 5-note falling bugle call (G-E-C-E-C) for match end.
+      bugleNote(c, bus, n, 783.99, 0.0, 0.48, 0.74);
+      bugleNote(c, bus, n, 659.25, 0.56, 0.42, 0.7);
+      bugleNote(c, bus, n, 523.25, 1.08, 0.58, 0.74);
+      bugleNote(c, bus, n, 659.25, 1.76, 0.42, 0.7);
+      bugleNote(c, bus, n, 523.25, 2.28, 0.98, 0.76);
+    },
+  },
   match_start: {
     duration: 0.75,
     build: (c, o) => {
@@ -1628,8 +1748,21 @@ export class AudioManager {
     this.play2d(final ? 'countdown_final' : 'countdown_beep', { gain: 0.85 });
   }
 
+  bugleCountdown(): void {
+    // Start just after the final countdown beep so the two cues do not talk over each other.
+    this.play2d('bugle_countdown', { gain: 0.92, delay: 0.22 });
+  }
+
+  bugleEnd(victory = true): void {
+    this.play2d('bugle_end', {
+      gain: 0.95,
+      rate: victory ? 1 : 0.94,
+      detune: victory ? 0 : -25,
+    });
+  }
+
   matchEnd(victory: boolean): void {
-    this.play2d(victory ? 'match_end_win' : 'match_end_lose', { gain: 0.95 });
+    this.bugleEnd(victory);
   }
 
   // -------------------------------------------------------------------------

@@ -13,6 +13,9 @@ describe('AudioManager headless safety', () => {
       audio.shot('sniper');
       audio.shot('smg', { x: 1, y: 1, z: 1 });
       audio.casingDrop('sniper');
+      audio.bugleCountdown();
+      audio.bugleEnd(true);
+      audio.bugleEnd(false);
       audio.footstep(true, 'ice');
       audio.footstep(false, 'snow', { x: 2, y: 0, z: 2 });
       audio.reload('shotgun', 3);

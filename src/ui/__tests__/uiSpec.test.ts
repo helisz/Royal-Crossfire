@@ -326,5 +326,15 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(read('src/App.tsx')).toContain('preloadClassBackgrounds(),');
     expect(uiCss).toContain('filter: none !important;\n  mix-blend-mode: normal !important;');
     expect(uiCss).toContain('transition: opacity 0.16s linear !important;');
+    // muffled weapons, crisper casings + distinct countdown/end bugle calls
+    const audioSrc = read('src/game/audio.ts');
+    expect(audioSrc).toContain('lowpass: 2250, lowShelf: 5');
+    expect(audioSrc).toContain('lowpass: 1500, lowShelf: 8');
+    expect(audioSrc).toContain('bugle_countdown: {');
+    expect(audioSrc).toContain('bugle_end: {');
+    expect(audioSrc).toContain('function bugleNote(');
+    expect(audioSrc).toContain('bugleCountdown(): void');
+    expect(audioSrc).toContain('this.bugleEnd(victory);');
+    expect(read('src/game/Game.ts')).toContain('this.audio.bugleCountdown();');
   });
 });

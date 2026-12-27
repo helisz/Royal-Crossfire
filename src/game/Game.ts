@@ -2115,6 +2115,7 @@ export class Game implements ZombieHost {
     if (current > 0 && current !== previous) this.audio.countdownBeep(false);
     if (this.countdownRemaining <= 0) {
       this.audio.countdownBeep(true);
+      this.audio.bugleCountdown();
       this.zombie?.startRunClock();
     }
   }

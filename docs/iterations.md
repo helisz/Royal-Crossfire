@@ -283,3 +283,13 @@ User feedback after v1.0 drove one combined iteration:
   - New `src/ui/classBackgrounds.ts` exports the ordered URLs and `preloadClassBackgrounds()`, which creates `Image()` objects and awaits `decode()`; called eagerly from `main.tsx` and included in `ensureAssets` waiters. Confirmed resources load within ~3 ms after boot.
   - `ClassMenu` now renders eager `<img class="class-select-bg-img" loading="eager" decoding="async">` layers backed by the preloaded URLs; CSS uses an opacity-only 0.16s crossfade, no filter/blend/transform, and a light parchment scrim so the art stays clear on the left while keeping the parchment UI panel on the right.
   - Verified switching tabs takes one frame (~22–33 ms in headless Chrome) with all images already complete/decoded; 156 tests and UI audit pass.
+
+
+## Phase 25 — Duller gunfire, crisper casings & bugle cues
+
+- Weapon reports (`weapon_pistol/smg/shotgun/lmg/sniper`): added `lowpass` (2250/2000/1500/1800/2700Hz) + `lowShelf` (+4/+4/+8/+7/+7dB) shaping to `reverbBus`, lowered high-crack/ring levels, deepened sine thumps and darkened reverb damping; rebalanced peaks to stay ≤1 (pistol .86, smg .52, shotgun .95, lmg .77, sniper .92).
+- Spent casings (`casing_pistol/smg/shotgun/lmg/sniper`): higher ring fundamentals (2600/3300/1180/1520/2200Hz), brighter upper partials, 3.9–6.2kHz transient ticks, shorter decays and less/darker reverb for a crisp brass tinkle.
+- Added `bugleNote()` brass synth (scooped saw+triangle attack, low-pass brightness sweep, subtle 5.3Hz vibrato, breath noise) and two calls via reverb bus:
+  - `bugle_countdown`: 4 rising notes C5-E5-G5-C6 (2.05s), triggered after the 3-2-1 countdown reaches zero (`Game.updateCountdown` → `audio.bugleCountdown()`, 0.22s after final beep).
+  - `bugle_end`: 5 falling notes G5-E5-C5-E5-C5 (4.15s), replacing the old match-end jingle; victory at normal pitch, defeat at rate 0.94/detune −25; used by TDM `endMatch` and zombie run end via `matchEnd`.
+- Browser prewarm verified all 12 buffers render with 0 errors and peaks ≤1; tests, build and UI audit pass.
