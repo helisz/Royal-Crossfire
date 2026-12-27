@@ -487,6 +487,76 @@ def main():
     body.parent = arm_obj
     body.matrix_parent_inverse = arm_obj.matrix_world.inverted()
 
+    # 7b) Add a real inner lining shell for the single-sided cape panels so viewing the
+    # knight from the front shows an inward-facing cloth surface instead of a culled
+    # "projected screen". Duplicate cape faces, reverse winding, offset inward ~4.5mm,
+    # copy UVs, skin weights and material.
+    def add_cape_lining():
+        cape_comp_ids = [set(c['vids']) for c in comp_info if c['kind'] == 'cape']
+        if not cape_comp_ids:
+            log('cape_lining: no cape components')
+            return
+        bm = bmesh.new()
+        bm.from_mesh(mesh)
+        bm.verts.ensure_lookup_table()
+        bm.faces.ensure_lookup_table()
+        bm.normal_update()
+        deform = bm.verts.layers.deform.active
+        uv_layers = list(bm.loops.layers.uv.values())
+        used = set()
+        added_faces = 0
+        offset = 0.0045
+        for vset in cape_comp_ids:
+            faces = []
+            for f in bm.faces:
+                if all(v.index in vset for v in f.verts):
+                    faces.append(f)
+            if not faces:
+                continue
+            # Outward normal sign: cape hangs on the back (+Y in Blender space).
+            avg_y = sum(f.normal.y for f in faces)
+            sign = 1.0 if avg_y >= 0 else -1.0
+            for f in faces:
+                orig_loops = list(f.loops)
+                orig_uvs = []
+                for layer in uv_layers:
+                    orig_uvs.append([l[layer].uv.copy() for l in orig_loops])
+                new_verts = []
+                for l in orig_loops:
+                    ov = l.vert
+                    if ov.index in used:
+                        pass
+                    n = ov.normal.copy()
+                    if sign < 0:
+                        n.negate()
+                    pos = ov.co - n * offset
+                    nv = bm.verts.new(pos)
+                    if deform is not None:
+                        for gid, w in ov[deform].items():
+                            nv[deform][gid] = w
+                    new_verts.append(nv)
+                # reversed winding => inner face points toward the body/front
+                try:
+                    nf = bm.faces.new(list(reversed(new_verts)))
+                except ValueError:
+                    continue
+                nf.smooth = f.smooth
+                nf.material_index = f.material_index
+                nloops = list(nf.loops)
+                nlen = len(orig_loops)
+                for li, nl in enumerate(nloops):
+                    src_i = nlen - 1 - li
+                    for layer_i, layer in enumerate(uv_layers):
+                        nl[layer].uv = orig_uvs[layer_i][src_i]
+                added_faces += 1
+            used.update(vset)
+        bm.normal_update()
+        bm.to_mesh(mesh)
+        bm.free()
+        log('cape_lining faces added', added_faces)
+
+    add_cape_lining()
+
     # 8) build arm-only FP mesh from faces whose vertices are arm-dominated
     fp = body.copy()
     fp.data = body.data.copy()

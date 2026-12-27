@@ -31,6 +31,11 @@ export interface ViewState {
   lookDeltaX: number;
   lookDeltaY: number;
   elapsed: number;
+  /** Current world camera orientation (used for de-castle dynamic viewmodel lighting/glare). */
+  viewYaw?: number;
+  viewPitch?: number;
+  /** 0..1 sun glare strength computed by Game (de-castle only). */
+  castleSunGlare?: number;
 }
 
 interface RestTransform {
@@ -383,6 +388,21 @@ export class ViewModel {
   private readonly hemiLight: THREE.HemisphereLight;
   private readonly keyLight: THREE.DirectionalLight;
   private readonly rimLight: THREE.DirectionalLight;
+  // de-castle: view-space sun lighting + screen-space glare (all optional / castle-only).
+  private readonly castleSunDir = new THREE.Vector3(-13, 22, 20).normalize();
+  private readonly castleDefaultKeyPos = new THREE.Vector3(1.2, 2.4, 1.8);
+  private readonly castleDefaultRimPos = new THREE.Vector3(-1.4, 0.4, -1.2);
+  private readonly castleCamEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  private readonly castleCamQuat = new THREE.Quaternion();
+  private readonly castleInvQuat = new THREE.Quaternion();
+  private readonly castleSunView = new THREE.Vector3();
+  private readonly castleKeyDir = new THREE.Vector3();
+  private readonly castleRimDir = new THREE.Vector3();
+  private castleFacing = 0;
+  private readonly sunGlareGroup = new THREE.Group();
+  private sunGlareMain: THREE.Sprite | null = null;
+  private sunGlareGhostA: THREE.Sprite | null = null;
+  private sunGlareGhostB: THREE.Sprite | null = null;
 
   constructor(initialTeam: 'blue' | 'red' = 'blue') {
     this.team = initialTeam;
@@ -396,6 +416,7 @@ export class ViewModel {
     this.rimLight.position.set(-1.4, 0.4, -1.2);
     this.scene.add(this.rimLight);
     this.camera.position.set(0, 0, 0);
+    this.buildSunGlare();
 
     const frag = createFragGrenade();
     frag.group.scale.setScalar(1.18);
@@ -672,10 +693,144 @@ export class ViewModel {
       this.rimLight.color.set('#a8ecff');
       this.rimLight.intensity = 0.78;
     }
+    if (mapId !== 'de-castle') {
+      this.keyLight.position.copy(this.castleDefaultKeyPos);
+      this.rimLight.position.copy(this.castleDefaultRimPos);
+      this.scene.environmentRotation.set(0, 0, 0);
+      this.castleFacing = 0;
+      this.sunGlareGroup.visible = false;
+    }
     if (mapChanged) {
       this.syncFirstPersonArms(this.team);
       if (this.weapons.has('smg')) this.rebuildWeapon('smg');
     }
+  }
+
+  /** Additive screen-space sun glare + ghost sprites, visible only on de-castle when facing the sun. */
+  private buildSunGlare(): void {
+    if (typeof document === 'undefined') return;
+    const makeRadial = (stops: Array<[number, string]>): THREE.CanvasTexture | null => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      for (const [pos, color] of stops) grad.addColorStop(pos, color);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    };
+    const glowTex = makeRadial([
+      [0, 'rgba(255, 250, 236, 0.95)'],
+      [0.12, 'rgba(255, 233, 190, 0.66)'],
+      [0.34, 'rgba(255, 184, 112, 0.22)'],
+      [1, 'rgba(255, 150, 70, 0)'],
+    ]);
+    const ghostTex = makeRadial([
+      [0, 'rgba(255, 255, 255, 0.06)'],
+      [0.4, 'rgba(255, 255, 255, 0.1)'],
+      [0.62, 'rgba(255, 255, 255, 0.4)'],
+      [0.78, 'rgba(255, 255, 255, 0.07)'],
+      [1, 'rgba(255, 255, 255, 0)'],
+    ]);
+    if (!glowTex || !ghostTex) return;
+    const makeSprite = (tex: THREE.Texture, color: string, order: number): THREE.Sprite => {
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        color,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        opacity: 0,
+        depthTest: false,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.position.z = -1;
+      sp.visible = false;
+      sp.renderOrder = order;
+      sp.frustumCulled = false;
+      this.sunGlareGroup.add(sp);
+      return sp;
+    };
+    this.sunGlareMain = makeSprite(glowTex, '#ffe3b4', 46);
+    this.sunGlareGhostA = makeSprite(ghostTex, '#bfe6ff', 44);
+    this.sunGlareGhostB = makeSprite(ghostTex, '#ffcf9a', 43);
+    this.sunGlareGroup.visible = false;
+    this.scene.add(this.sunGlareGroup);
+  }
+
+  /** Rotate viewmodel light directions + IBL with the world camera, and update sun glare. */
+  private updateCastleViewLighting(state: ViewState, dt: number): void {
+    const yaw = state.viewYaw ?? 0;
+    const pitch = state.viewPitch ?? 0;
+    this.castleCamEuler.set(pitch, yaw, 0, 'YXZ');
+    this.castleCamQuat.setFromEuler(this.castleCamEuler);
+    this.castleInvQuat.copy(this.castleCamQuat).invert();
+    this.castleSunView.copy(this.castleSunDir).applyQuaternion(this.castleInvQuat);
+    // Map the fixed world HDRI into camera space so gun/gauntlet reflections sweep when turning.
+    this.scene.environmentRotation.setFromQuaternion(this.castleInvQuat, 'YXZ');
+
+    const facingTarget = THREE.MathUtils.clamp(-this.castleSunView.z, 0, 1);
+    this.castleFacing += (facingTarget - this.castleFacing) * (1 - Math.exp(-6 * dt));
+
+    // Key light follows the world sun direction (lifted a bit to keep top edges readable).
+    this.castleKeyDir.copy(this.castleSunView);
+    this.castleKeyDir.y = Math.max(this.castleKeyDir.y, 0.42);
+    if (this.castleKeyDir.lengthSq() < 1e-4) this.castleKeyDir.set(0.4, 0.8, 0.4);
+    this.castleKeyDir.normalize();
+    this.keyLight.position.copy(this.castleKeyDir).multiplyScalar(4);
+    const sunBehind = THREE.MathUtils.clamp(this.castleSunView.z, 0, 1);
+    const sunUp = THREE.MathUtils.clamp(this.castleSunView.y, 0, 1);
+    this.keyLight.intensity = 2.35 * (0.78 + 0.3 * sunBehind + 0.12 * sunUp);
+
+    // Cool sky fill/rim from the opposite side; lifts a little when aiming into the sun.
+    this.castleRimDir.set(-this.castleKeyDir.x, 0.35, -this.castleKeyDir.z);
+    if (this.castleRimDir.lengthSq() < 1e-4) this.castleRimDir.copy(this.castleDefaultRimPos);
+    this.castleRimDir.normalize();
+    this.rimLight.position.copy(this.castleRimDir).multiplyScalar(4);
+    this.rimLight.intensity = 0.72 * (0.78 + 0.34 * this.castleFacing);
+
+    this.updateSunGlare(state);
+  }
+
+  private updateSunGlare(state: ViewState): void {
+    const main = this.sunGlareMain;
+    const ghostA = this.sunGlareGhostA;
+    const ghostB = this.sunGlareGhostB;
+    const strength = state.castleSunGlare ?? 0;
+    if (!main || !ghostA || !ghostB || strength < 0.01 || this.castleSunView.z >= -0.08) {
+      this.sunGlareGroup.visible = false;
+      return;
+    }
+    const invZ = -this.castleSunView.z;
+    const px = this.castleSunView.x / invZ;
+    const py = this.castleSunView.y / invZ;
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    const aspect = Math.max(0.2, this.camera.aspect);
+    const ndcX = px / (tanHalf * aspect);
+    const ndcY = py / tanHalf;
+    const edge = Math.max(Math.abs(ndcX), Math.abs(ndcY));
+    const fade = 1 - THREE.MathUtils.smoothstep(edge, 1.02, 1.5);
+    const eff = strength * fade * (1 - 0.35 * clamp01(state.adsProgress));
+    if (eff < 0.01) {
+      this.sunGlareGroup.visible = false;
+      return;
+    }
+    this.sunGlareGroup.visible = true;
+    main.position.set(px, py, -1);
+    main.scale.setScalar(0.78 + 0.2 * eff);
+    (main.material as THREE.SpriteMaterial).opacity = 0.5 * eff;
+    ghostA.position.set(px * -0.38, py * -0.38, -1);
+    ghostA.scale.setScalar(0.15);
+    (ghostA.material as THREE.SpriteMaterial).opacity = 0.2 * eff;
+    ghostB.position.set(px * -0.78, py * -0.78, -1);
+    ghostB.scale.setScalar(0.27);
+    (ghostB.material as THREE.SpriteMaterial).opacity = 0.13 * eff;
   }
 
   /** Keep 3D optic reticles at fixed screen-pixel sizes at any resolution/distance while following the gun model. */
@@ -984,6 +1139,9 @@ export class ViewModel {
 
     const activeType = weaponTypeOf(state.weaponId);
     const ads = clamp01(state.adsProgress);
+    if (this.mapId === 'de-castle') {
+      this.updateCastleViewLighting(state, dt);
+    }
 
     const safeDt = Math.max(dt, 1 / 144);
     const swayTargetX = THREE.MathUtils.clamp((state.lookDeltaX / safeDt) * 0.24, -1.25, 1.25);

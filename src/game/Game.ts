@@ -341,6 +341,14 @@ export class Game implements ZombieHost, DestinyHost {
     lookDeltaY: 0,
     elapsed: 0,
   };
+  // de-castle sun/glare + exposure adaptation (only used on that map).
+  private readonly castleSunDir = new THREE.Vector3(-13, 22, 20).normalize();
+  private readonly castleSunForward = new THREE.Vector3();
+  private readonly castleSunRayOrigin = new THREE.Vector3();
+  private castleSunGlare = 0;
+  private castleSunBlocked = false;
+  private castleSunCheckAt = 0;
+  private castleExposure = 1.02;
   private projectiles: ProjectileState[] = [];
   private projectileSeq = 0;
   private marks = new Map<string, MarkState>();
@@ -2055,6 +2063,12 @@ export class Game implements ZombieHost, DestinyHost {
     // Castle gets IBL even on touch Low: its PBR stone/foliage otherwise renders flat and chalky.
     const envAllowed = this.graphics !== 'low' || isCastle;
     this.renderer.toneMappingExposure = isCastle ? 1.02 : 1.16;
+    if (isCastle) {
+      this.castleSunGlare = 0;
+      this.castleSunBlocked = false;
+      this.castleSunCheckAt = 0;
+      this.castleExposure = 1.02;
+    }
     this.postFX?.setMapStyle(mapId);
     this.postFX?.setColorGrading(isTdmMap);
     this.viewModel.setEnvironmentTone(mapId);
@@ -2773,6 +2787,35 @@ export class Game implements ZombieHost, DestinyHost {
     this.camera.updateProjectionMatrix();
   }
 
+  /**
+   * de-castle only: sun glare strength (facing + occlusion), dynamic exposure adaptation.
+   * Smoothly darkens the frame slightly when staring into the sun like eye adaptation.
+   */
+  private updateCastleSunAtmosphere(dt: number): number {
+    if (this.world.mapId !== 'de-castle') {
+      this.castleSunGlare = 0;
+      return 0;
+    }
+    this.camera.getWorldDirection(this.castleSunForward);
+    const facing = Math.max(0, this.castleSunForward.dot(this.castleSunDir));
+    if (this.time >= this.castleSunCheckAt) {
+      this.castleSunCheckAt = this.time + 0.12;
+      this.castleSunRayOrigin.copy(this.camera.position).addScaledVector(this.castleSunDir, 0.12);
+      this.castleSunBlocked = this.world.isSunBlocked(this.castleSunRayOrigin, this.castleSunDir, 80);
+    }
+    let target = 0;
+    if (!this.castleSunBlocked && facing > 0.05) {
+      const t = clamp((facing - 0.05) / 0.58, 0, 1);
+      target = t * t * (3 - 2 * t);
+    }
+    this.castleSunGlare += (target - this.castleSunGlare) * (1 - Math.exp(-7 * dt));
+    if (target === 0 && this.castleSunGlare < 0.002) this.castleSunGlare = 0;
+    const exposureTarget = 1.02 - 0.055 * this.castleSunGlare;
+    this.castleExposure += (exposureTarget - this.castleExposure) * (1 - Math.exp(-2.4 * dt));
+    this.renderer.toneMappingExposure = this.castleExposure;
+    return this.castleSunGlare;
+  }
+
   private updateViewModel(dt: number): void {
     const def = WEAPONS[this.activeWeapon];
     const reloadProgress = this.reloading
@@ -2806,6 +2849,9 @@ export class Game implements ZombieHost, DestinyHost {
     state.lookDeltaX = this.lookDeltaX;
     state.lookDeltaY = this.lookDeltaY;
     state.elapsed = this.time;
+    state.viewYaw = this.camera.rotation.y;
+    state.viewPitch = this.camera.rotation.x;
+    state.castleSunGlare = this.updateCastleSunAtmosphere(dt);
     void def;
     this.viewModel.update(dt, state);
   }

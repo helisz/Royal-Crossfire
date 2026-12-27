@@ -409,7 +409,7 @@ function convertArmorMaterials(root: THREE.Object3D): Record<Team, Map<string, T
       });
       mat.emissive.set('#000000');
       mat.emissiveIntensity = 0;
-      applyTeamRim(mat, team, color, 0.2);
+      applyTeamRim(mat, team, color, 0.04);
       teamMaterials[team].set(matName, mat);
     }
   });

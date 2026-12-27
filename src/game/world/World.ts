@@ -719,6 +719,16 @@ export class World {
   }
 
   /** Build interior/ray colliders from the generated Blender collision layer. */
+  /** Visibility test for sun/glare: solid castle colliders only, skipping invisible perimeter backstops. */
+  isSunBlocked(origin: THREE.Vector3, direction: THREE.Vector3, maxDistance = 90): boolean {
+    for (const solid of this.raySolids) {
+      if (this.boundaryBoxes.includes(solid.box)) continue;
+      const hit = rayBox(origin, direction, solid.box, maxDistance);
+      if (hit && hit.distance <= maxDistance) return true;
+    }
+    return false;
+  }
+
   private buildCastleColliders(): void {
     for (const c of CASTLE_COLLIDERS) {
       const box = makeBox(c.minX, c.maxX, c.minY, c.maxY, c.minZ, c.maxZ);
