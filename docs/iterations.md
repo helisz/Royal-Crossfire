@@ -249,3 +249,13 @@ User feedback after v1.0 drove one combined iteration:
 - Pistol ADS lowered from `pos [0, -0.036, -0.74]` to `[0.006, -0.072, -0.74]` (scale 0.9 unchanged) so the top of the slide/rear sight sits on the centre reticle dot instead of floating above it.
 - LMG (Butcher heavy machine gun) ADS changed from centring at `[0, -0.112, -0.76]` / scale 1.15 to staying in the lower-right: `pos [0.165, -0.172, -0.58]`, `rot [0.09, 0.16, 0.02]`, `adsScale 1.04` (≈25% closer than hip). The yaw/pitch keep the muzzle ray pointing through the screen centre (traced through ~center at 1–1.5m), while Game FOV zoom, ADS spread/accuracy, movement multipliers and HUD behavior are unchanged (ViewModel-only change).
 - Verified in headless Chrome: pistol sight top aligns with centre (x≈center, y≈358 vs 360 at 1280×720); LMG stays lower-right, larger/closer, muzzle ray passes near centre; 155 tests + UI audit pass.
+
+
+## Phase 21 — Narrower kill feed & touch HUD / radial touch controls
+
+- Kill feed entries tightened on all layouts: padding 2px 5px, gap 4px, weapon icon 24×12, headshot 12×12, feed max-width min(34vw, 292px) (touch min(32vw, 220px)); touch feed stacks below the top-left minimap/fullscreen.
+- Touch HUD now renders the minimap at top-left (`display:block`, 84×84, safe-left/top); fullscreen button moved under the map (top safe+90px); kill feed below it (safe+140px with fullscreen, safe+100px without); FPS plaque (`hud-fps-badge`, only when Show FPS is enabled) moved to bottom-left (safe-left, safe-bottom+8px, 32px high).
+- Touch action cluster redesigned to a radial ring around AIM:
+  - AIM (`.touch-btn--fire`) keeps full `--fire-size` (72–96px) and shifts left (~50px at 844×390: right edge 830→780).
+  - FIRE (`.touch-btn--aim`), RELOAD and JUMP are half AIM's diameter (`max(44px, AIM/2)`), positioned left / top / right of AIM on an orbit of AIM/2 + satellite/2 + 2px; custom-layout defaults (`touchLayout.ts`) and tests updated to mirror CSS; `scripts/ui-audit.mjs` updated to validate minimap visibility, orbit geometry, half-size satellites and ≥44px targets.
+- Verified touch 844×390 (AIM 96px, satellites 48px, orbit 74px; map 84px top-left; FPS 51×32 bottom-left; feed 130px wide) and desktop 1280×720 (feed 92px item); 156 tests + UI audit pass.

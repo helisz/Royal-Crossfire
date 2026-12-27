@@ -188,7 +188,7 @@ const LAYOUT = `JSON.stringify((() => {
     reload: '.touch-btn--reload', jump: '.touch-btn--jump', fire: '.touch-btn--aim', aim: '.touch-btn--fire',
     ammo: '.hud-mobile-ammo', dock: '.tdm-dock', swap: '.touch-btn--swap', health: '.hud-health',
     score: '.scoreboard-pill', classBtn: '.tdm-class-btn', pause: '.touch-pause', fullscreen: '.touch-fullscreen',
-    fps: '.hud-fps-badge', hudWeapon: '.hud-weapon', minimap: '.hud-minimap',
+    fps: '.hud-fps-badge', hudWeapon: '.hud-weapon', minimap: '.hud-minimap', feed: '.kill-feed',
   })) out[k] = q(sel);
   const btns = [...document.querySelectorAll('.ui-layer button')].filter((b) => b.getClientRects().length).map((b) => {
     const r = b.getBoundingClientRect();
@@ -196,7 +196,7 @@ const LAYOUT = `JSON.stringify((() => {
   });
   out.smallButtons = btns.filter((b) => b.w < 44 || b.h < 44);
   out.overlaps = [];
-  const pairs = [['reload','jump'],['reload','fire'],['jump','aim'],['fire','aim'],['ammo','dock'],['ammo','swap'],['dock','swap'],['health','ammo'],['score','classBtn'],['score','pause'],['classBtn','pause'],['fullscreen','score'],['fps','fullscreen'],['fps','classBtn'],['ammo','fire'],['swap','aim'],['dock','health']];
+  const pairs = [['reload','jump'],['reload','fire'],['jump','aim'],['fire','aim'],['ammo','dock'],['ammo','swap'],['dock','swap'],['health','ammo'],['score','classBtn'],['score','pause'],['classBtn','pause'],['fullscreen','score'],['fps','fullscreen'],['fps','classBtn'],['ammo','fire'],['swap','aim'],['dock','health'],['minimap','score'],['minimap','classBtn'],['minimap','pause'],['minimap','fullscreen'],['minimap','health']];
   const inter = (a, b) => !!(a && b && a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y);
   for (const [a, b] of pairs) if (inter(out[a], out[b])) out.overlaps.push(a + '×' + b);
   out.crosshairOverlap = ['reload','jump','fire','aim','ammo','dock','swap','classBtn','pause','score'].filter((k) => {
@@ -206,7 +206,7 @@ const LAYOUT = `JSON.stringify((() => {
     return cx >= r.x && cx <= r.right && cy >= r.y && cy <= r.bottom;
   });
   out.safe = {};
-  for (const k of ['reload','jump','fire','aim','ammo','dock','swap','health','score','classBtn','pause','fullscreen']) {
+  for (const k of ['reload','jump','fire','aim','ammo','dock','swap','health','score','classBtn','pause','fullscreen','minimap']) {
     const r = out[k];
     if (r) out.safe[k] = { left: r.x, top: r.y, right: innerWidth - r.right, bottom: innerHeight - r.bottom };
   }
@@ -318,14 +318,30 @@ async function main() {
     else pass(`${tag}: reticle clear`);
     if (layout.smallButtons.length) fail(`${tag} sub-44px buttons: ${JSON.stringify(layout.smallButtons.slice(0, 4))}`);
     else pass(`${tag}: all touch targets >= 44px`);
-    if (layout.hudWeapon || layout.minimap) fail(`${tag} duplicated desktop HUD visible`);
-    for (const key of ['fire', 'aim', 'reload', 'jump', 'swap', 'ammo', 'dock', 'health', 'score', 'classBtn', 'pause', 'fullscreen']) {
+    if (layout.hudWeapon) fail(`${tag} duplicated desktop weapon HUD visible`);
+    if (!layout.minimap) fail(`${tag} missing top-left minimap`);
+    else if (layout.minimap.x > 40 || layout.minimap.y > 40) fail(`${tag} minimap not top-left: ${JSON.stringify(layout.minimap)}`);
+    if (layout.minimap && layout.feed && layout.feed.h > 0 && layout.feed.y < layout.minimap.bottom) fail(`${tag} kill feed overlaps minimap`);
+    if (layout.aim && layout.aim.right > w - 40) fail(`${tag} AIM should shift left: right=${layout.aim.right} vw=${w}`);
+    if (layout.aim && layout.aim.w < 88) fail(`${tag} AIM too small: ${layout.aim.w}`);
+    if (layout.aim && layout.fire && layout.reload && layout.jump) {
+      const cx = (r) => r.x + r.w / 2;
+      const cy = (r) => r.y + r.h / 2;
+      const orbit = layout.aim.w / 2 + layout.fire.w / 2 + 2;
+      for (const key of ['fire', 'reload', 'jump']) {
+        const b = layout[key];
+        if (Math.abs(b.w - layout.aim.w / 2) > 2 || Math.abs(b.h - layout.aim.h / 2) > 2) {
+          fail(`${tag} ${key} should be half AIM: ${b.w}×${b.h} vs AIM ${layout.aim.w}`);
+        }
+        const d = Math.hypot(cx(b) - cx(layout.aim), cy(b) - cy(layout.aim));
+        if (Math.abs(d - orbit) > 3) fail(`${tag} ${key} orbit radius ${d.toFixed(1)} != ${orbit.toFixed(1)}`);
+      }
+    }
+    for (const key of ['fire', 'aim', 'reload', 'jump', 'swap', 'ammo', 'dock', 'health', 'score', 'classBtn', 'pause', 'fullscreen', 'minimap']) {
       const r = layout.safe[key];
       if (!r) { fail(`${tag} missing ${key}`); continue; }
       if (r.bottom < 8 || r.right < 8) fail(`${tag} ${key} violates bottom/right safe margin: ${JSON.stringify(r)}`);
     }
-    if (layout.fire && layout.fire.w < 72) fail(`${tag} FIRE too small: ${layout.fire.w}`);
-    if (layout.reload && layout.reload.w < 52) fail(`${tag} RELOAD too small: ${layout.reload.w}`);
     pass(`${tag}: safe-area margins ok`);
   }
   const errors = events.filter((e) => e.method === 'Runtime.exceptionThrown' || (e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error'));

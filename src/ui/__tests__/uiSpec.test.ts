@@ -295,5 +295,14 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(vmCfg).toContain('ads: { pos: [0.006, -0.072, -0.74], rot: [0.01, 0.0, 0.0] }');
     expect(vmCfg).toContain('ads: { pos: [0.165, -0.172, -0.58], rot: [0.09, 0.16, 0.02] }');
     expect(vmCfg).toContain('adsScale: 1.04,');
+    // Touch HUD: top-left minimap, bottom-left FPS, narrower kill feed, radial half-size orbit buttons
+    const hudSrc = read('src/ui/Hud.tsx');
+    expect(hudSrc).toContain('{!zombieRun && <Minimap mapId={snapshot.mapId} blips={snapshot.radar} />}');
+    expect(uiCss).toContain('.app.is-touch .ui-layer .hud-root .hud-minimap {');
+    expect(uiCss).toContain('bottom: calc(var(--safe-bottom) + 8px) !important;');
+    expect(uiCss).toContain('--sat-size: max(44px, calc(var(--fire-size) * 0.5));');
+    expect(uiCss).toContain('--sat-gap: 2px;');
+    expect(uiCss).toContain('width: 24px !important;');
+    expect(read('src/game/touchLayout.ts')).toContain("return Math.max(44, touchAimSize(width) * 0.5);");
   });
 });

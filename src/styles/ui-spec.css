@@ -3975,3 +3975,145 @@
     grid-template-columns: minmax(0, 1fr) 224px !important;
   }
 }
+
+
+/* --- Touch HUD: top-left minimap, bottom-left FPS, compact kill feed ------- */
+.ui-layer .hud-root .kill-feed {
+  max-width: min(34vw, 292px) !important;
+  gap: 2px !important;
+}
+
+.ui-layer .kill-feed .feed-item {
+  padding: 2px 5px !important;
+  gap: 4px !important;
+  font-size: 0.625rem !important;
+  line-height: 1.15 !important;
+}
+
+.ui-layer .kill-feed .feed-weapon svg {
+  width: 24px !important;
+  height: 12px !important;
+}
+
+.ui-layer .kill-feed .feed-headshot svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+.app.is-touch .ui-layer .hud-root .kill-feed {
+  top: calc(var(--safe-top) + 100px) !important;
+  left: var(--safe-left) !important;
+  right: auto !important;
+  align-items: flex-start !important;
+  max-width: min(32vw, 220px) !important;
+}
+
+.app.is-touch.has-fullscreen-btn .ui-layer .hud-root .kill-feed {
+  top: calc(var(--safe-top) + 140px) !important;
+}
+
+.app.is-touch .ui-layer .hud-root .hud-minimap {
+  display: block !important;
+  top: var(--safe-top) !important;
+  left: var(--safe-left) !important;
+  right: auto !important;
+  width: 84px !important;
+  height: 84px !important;
+}
+
+.app.is-touch .ui-layer .touch-fullscreen {
+  top: calc(var(--safe-top) + 90px) !important;
+  left: var(--safe-left) !important;
+  right: auto !important;
+}
+
+.app.is-touch .ui-layer .hud-root .hud-fps-badge,
+.app.is-touch.has-fullscreen-btn .ui-layer .hud-root .hud-fps-badge {
+  top: auto !important;
+  left: var(--safe-left) !important;
+  right: auto !important;
+  bottom: calc(var(--safe-bottom) + 8px) !important;
+  height: 32px !important;
+  min-width: 0 !important;
+  padding: 0 10px !important;
+  font-size: 0.75rem !important;
+}
+
+/* Touch action cluster: AIM stays full size and shifts left; FIRE / RELOAD /
+   JUMP are half AIM's size and orbit it at radius (AIM/2 + satellite/2 + gap). */
+.ui-layer .touch-controls {
+  --aim-size: var(--fire-size);
+  --sat-size: max(44px, calc(var(--fire-size) * 0.5));
+  --sat-gap: 2px;
+}
+
+.ui-layer .touch-action-cluster {
+  right: var(--safe-right) !important;
+  bottom: var(--safe-bottom) !important;
+  width: calc(var(--aim-size) + var(--sat-size) * 2 + var(--sat-gap) * 2) !important;
+  height: calc(var(--aim-size) + var(--sat-size) + var(--sat-gap)) !important;
+  display: block !important;
+  grid-template-columns: none !important;
+  grid-template-rows: none !important;
+  gap: 0 !important;
+}
+
+.ui-layer .touch-action-cluster .touch-btn {
+  position: absolute !important;
+}
+
+/* IDs are historical: touch-btn--aim is the FIRE button, touch-btn--fire is AIM. */
+.ui-layer .touch-btn--aim {
+  left: 0 !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: calc((var(--aim-size) - var(--sat-size)) / 2) !important;
+  width: var(--sat-size) !important;
+  height: var(--sat-size) !important;
+}
+
+.ui-layer .touch-btn--fire {
+  left: calc(50% - var(--aim-size) / 2) !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 0 !important;
+  width: var(--aim-size) !important;
+  height: var(--aim-size) !important;
+}
+
+.ui-layer .touch-btn--reload {
+  left: calc(50% - var(--sat-size) / 2) !important;
+  right: auto !important;
+  top: 0 !important;
+  bottom: auto !important;
+  width: var(--sat-size) !important;
+  height: var(--sat-size) !important;
+}
+
+.ui-layer .touch-btn--jump {
+  left: auto !important;
+  right: 0 !important;
+  top: auto !important;
+  bottom: calc((var(--aim-size) - var(--sat-size)) / 2) !important;
+  width: var(--sat-size) !important;
+  height: var(--sat-size) !important;
+}
+
+.ui-layer .touch-btn--aim svg,
+.ui-layer .touch-btn--reload svg,
+.ui-layer .touch-btn--jump svg {
+  width: 34% !important;
+  height: 34% !important;
+  max-width: 24px !important;
+  max-height: 24px !important;
+}
+
+.ui-layer .touch-btn--aim .touch-btn-label,
+.ui-layer .touch-btn--reload .touch-btn-label,
+.ui-layer .touch-btn--jump .touch-btn-label {
+  font-size: clamp(0.625rem, 1.2vw, 0.75rem) !important;
+}
+
+.ui-layer .touch-btn--aim .touch-btn-label--fire {
+  font-size: clamp(0.6875rem, 1.35vw, 0.8125rem) !important;
+}

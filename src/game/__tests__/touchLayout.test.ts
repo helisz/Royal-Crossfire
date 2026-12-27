@@ -9,6 +9,7 @@ import {
   resolveTouchControlPositions,
   sanitizeTouchLayout,
   saveTouchLayout,
+  touchControlBoxSize,
   type TouchViewport,
 } from '../touchLayout';
 
@@ -37,13 +38,37 @@ describe('touch button layout preferences', () => {
       expect(pos.right).toBeGreaterThanOrEqual(viewport.safe.right + 4);
       expect(pos.bottom).toBeGreaterThanOrEqual(viewport.safe.bottom + 4);
     }
-    // Action cluster is shifted left by 1/2 and up by 1/4 of the FIRE button size.
-    const attackSize = 390 * 0.145;
-    expect(positions.aim.right).toBe(Math.round(12 + 44 + attackSize * 0.5));
-    expect(positions.aim.bottom).toBe(Math.round(14 + 21 + attackSize * 0.25));
-    expect(positions.fire.bottom).toBeGreaterThan(positions.aim.bottom);
-    expect(positions.fire.right).toBe(positions.aim.right);
-    expect(positions.reload.right).toBeGreaterThan(positions.aim.right);
+    // AIM is full size and shifted left; FIRE/RELOAD/JUMP are half size orbiting it.
+    const aimSize = Math.min(96, Math.max(72, viewport.width * 0.14));
+    const satSize = Math.max(44, aimSize * 0.5);
+    const satGap = 2;
+    const clusterW = aimSize + satSize * 2 + satGap * 2;
+    const clusterH = aimSize + satSize + satGap;
+    const safeRight = Math.max(14, viewport.safe.right) + 4;
+    const safeBottom = Math.max(12, viewport.safe.bottom) + 4;
+    expect(positions.aim.right).toBe(Math.round(safeRight + satSize + satGap));
+    expect(positions.aim.bottom).toBe(Math.round(safeBottom));
+    expect(positions.fire.right).toBe(Math.round(safeRight + aimSize + satSize + satGap * 2));
+    expect(positions.fire.bottom).toBe(Math.round(safeBottom + (aimSize - satSize) / 2));
+    expect(positions.jump.right).toBe(Math.round(safeRight));
+    expect(positions.jump.bottom).toBe(Math.round(safeBottom + (aimSize - satSize) / 2));
+    expect(positions.reload.right).toBe(Math.round(safeRight + clusterW / 2 - satSize / 2));
+    expect(positions.reload.bottom).toBe(Math.round(safeBottom + clusterH - satSize));
+    // Orbit radius = AIM/2 + satellite/2 + 2px.
+    const orbit = aimSize / 2 + satSize / 2 + satGap;
+    const center = (id: 'aim' | 'fire' | 'reload' | 'jump') => {
+      const box = touchControlBoxSize(id, viewport);
+      const p = positions[id];
+      return {
+        x: viewport.width - p.right - box.width / 2,
+        y: viewport.height - p.bottom - box.height / 2,
+      };
+    };
+    const ac = center('aim');
+    for (const id of ['fire', 'reload', 'jump'] as const) {
+      const c = center(id);
+      expect(Math.hypot(c.x - ac.x, c.y - ac.y)).toBeCloseTo(orbit, 1);
+    }
   });
 
   it('uses saved right/bottom offsets and clamps them inside the viewport', () => {
@@ -61,10 +86,11 @@ describe('touch button layout preferences', () => {
     const clamped = clampTouchControlPosition('aim', { right: 9999, bottom: -30 }, viewport);
     expect(clamped.right).toBeLessThan(viewport.width);
     expect(clamped.bottom).toBe(viewport.safe.bottom + 4);
-    const attackSize = 390 * 0.145;
+    const aimSize = Math.min(96, Math.max(72, viewport.width * 0.14));
+    const satSize = Math.max(44, aimSize * 0.5);
     const def = defaultTouchControlPosition('aim', viewport);
-    expect(def.right).toBeCloseTo(12 + viewport.safe.right + attackSize * 0.5, 5);
-    expect(def.bottom).toBeCloseTo(14 + viewport.safe.bottom + attackSize * 0.25, 5);
+    expect(def.right).toBeCloseTo(Math.max(14, viewport.safe.right) + 4 + satSize + 2, 5);
+    expect(def.bottom).toBeCloseTo(Math.max(12, viewport.safe.bottom) + 4, 5);
   });
 
   it('sanitizes invalid persisted data', () => {
@@ -102,5 +128,15 @@ describe('touch button layout preferences', () => {
     expect(() =>
       saveTouchLayout({ enabled: true, positions: {} }, broken),
     ).not.toThrow();
+  });
+
+  it('sizes FIRE/RELOAD/JUMP at half of AIM (minimum 44px) for the radial cluster', () => {
+    const aim = touchControlBoxSize('aim', viewport);
+    expect(aim.width).toBe(96);
+    for (const id of ['fire', 'reload', 'jump'] as const) {
+      const box = touchControlBoxSize(id, viewport);
+      expect(box.width).toBe(48);
+      expect(box.width).toBeCloseTo(aim.width / 2, 5);
+    }
   });
 });

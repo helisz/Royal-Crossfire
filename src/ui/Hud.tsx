@@ -630,7 +630,7 @@ export function Hud({
         </header>
       )}
 
-      {!zombieRun && !touchMode && <Minimap mapId={snapshot.mapId} blips={snapshot.radar} />}
+      {!zombieRun && <Minimap mapId={snapshot.mapId} blips={snapshot.radar} />}
 
       <div className="kill-feed" aria-live="polite">
         {feed

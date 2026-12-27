@@ -76,18 +76,29 @@ export function readTouchViewport(): TouchViewport {
   return { width, height, safe: readSafeAreaInsets() };
 }
 
+/** Touch AIM diameter from CSS (`--fire-size: clamp(72px, 14vw, 96px)`). */
+function touchAimSize(width: number): number {
+  return clamp(width * 0.14, 72, 96);
+}
+
+/** FIRE / RELOAD / JUMP are half of AIM's diameter (never below the 44px touch target). */
+function touchSatelliteSize(width: number): number {
+  return Math.max(44, touchAimSize(width) * 0.5);
+}
+
 /** Matches the CSS clamp()/media sizes so editor defaults and clamping line up with live buttons. */
 export function touchControlBoxSize(
   id: TouchControlId,
   viewport: Pick<TouchViewport, 'width' | 'height'>,
 ): { width: number; height: number } {
-  const vmin = Math.min(viewport.width, viewport.height);
-  const fireSize = clamp(vmin * 0.25, 88, 118);
-  const btnSize = clamp(vmin * 0.145, 54, 76);
   const compact = viewport.height <= 360 || viewport.width <= 640;
-  if (id === 'aim') return { width: fireSize, height: fireSize };
+  if (id === 'aim') {
+    const fireSize = touchAimSize(viewport.width);
+    return { width: fireSize, height: fireSize };
+  }
   if (id === 'fire' || id === 'reload' || id === 'jump') {
-    return { width: btnSize, height: btnSize };
+    const satSize = touchSatelliteSize(viewport.width);
+    return { width: satSize, height: satSize };
   }
   if (id === 'swap') {
     const size = compact ? 34 : 44;
@@ -96,29 +107,55 @@ export function touchControlBoxSize(
   return compact ? { width: 30, height: 34 } : { width: 44, height: 44 };
 }
 
-/** Default layout derived from the existing bottom-right 2x2 action cluster + dock CSS. */
+/**
+ * Default layout derived from the touch CSS:
+ * AIM is the big bottom-anchored button (full size, shifted left from the corner);
+ * FIRE (left), RELOAD (top), and JUMP (right) orbit it at
+ * radius = AIM/2 + satellite/2 + 2px.
+ */
 export function defaultTouchControlPosition(
   id: TouchControlId,
   viewport: TouchViewport,
 ): TouchControlPosition {
-  const vmin = Math.min(viewport.width, viewport.height);
-  const fireSize = clamp(vmin * 0.25, 88, 118);
-  const attackSize = clamp(vmin * 0.145, 54, 76);
-  const gap = clamp(vmin * 0.016, 6, 12);
   const compact = viewport.height <= 360 || viewport.width <= 640;
   const safe = viewport.safe;
-  // Cluster custom-layout defaults mirror the CSS shift: left by 1/2 FIRE size,
-  // up by 1/4 FIRE size.
-  const baseRight = 12 + safe.right + attackSize * 0.5;
-  const baseBottom = 14 + safe.bottom + attackSize * 0.25;
-  if (id === 'aim') return { right: baseRight, bottom: baseBottom };
-  if (id === 'fire') return { right: baseRight, bottom: baseBottom + fireSize + gap };
-  if (id === 'jump') return { right: baseRight + fireSize + gap, bottom: baseBottom };
-  if (id === 'reload') return { right: baseRight + fireSize + gap, bottom: baseBottom + fireSize + gap };
+  // Match clampTouchControlPosition's 4px edge padding so defaults are never shifted on load.
+  const safeRight = Math.max(14, safe.right) + 4;
+  const safeBottom = Math.max(12, safe.bottom) + 4;
+  const aimSize = touchAimSize(viewport.width);
+  const satSize = touchSatelliteSize(viewport.width);
+  const satGap = 2;
+  const clusterW = aimSize + satSize * 2 + satGap * 2;
+  const clusterH = aimSize + satSize + satGap;
+  if (id === 'aim') {
+    // AIM box right offset = safeRight + satellite width + gap (moved left from the corner).
+    return { right: safeRight + satSize + satGap, bottom: safeBottom };
+  }
+  if (id === 'fire') {
+    // Left satellite.
+    return {
+      right: safeRight + aimSize + satSize + satGap * 2,
+      bottom: safeBottom + (aimSize - satSize) / 2,
+    };
+  }
+  if (id === 'jump') {
+    // Right satellite.
+    return {
+      right: safeRight,
+      bottom: safeBottom + (aimSize - satSize) / 2,
+    };
+  }
+  if (id === 'reload') {
+    // Top satellite, centred above AIM.
+    return {
+      right: safeRight + clusterW / 2 - satSize / 2,
+      bottom: safeBottom + clusterH - satSize,
+    };
+  }
   if (id === 'swap') {
     const size = compact ? 34 : 44;
     return {
-      right: Math.max(baseRight, viewport.width / 2 - 68 - size),
+      right: Math.max(safeRight, viewport.width / 2 - 68 - size),
       bottom: (compact ? 10 : 12) + safe.bottom,
     };
   }
