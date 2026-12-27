@@ -1765,8 +1765,8 @@ kbd,
 }
 
 .ui-class-panel {
-  max-height: calc(100vh - 28px);
-  max-height: calc(100dvh - 28px);
+  max-height: calc(var(--ui-vh, 100vh) - 28px);
+  max-height: calc(var(--ui-vh, 100vh) - 28px);
   margin-block: auto;
   overflow: hidden;
 }
@@ -1789,14 +1789,14 @@ kbd,
 
 /* Pause: keep action buttons visible while the options column scrolls. */
 .ui-pause-panel {
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
+  max-height: calc(var(--ui-vh, 100vh) - 24px);
+  max-height: calc(var(--ui-vh, 100vh) - 24px);
   overflow-y: auto;
 }
 
 .ui-pause-panel .ui-pause-settings {
-  max-height: calc(100vh - 190px);
-  max-height: calc(100dvh - 190px);
+  max-height: calc(var(--ui-vh, 100vh) - 190px);
+  max-height: calc(var(--ui-vh, 100vh) - 190px);
   overflow-x: hidden;
   overflow-y: auto;
   padding-right: 4px;
@@ -2157,7 +2157,7 @@ kbd,
   position: absolute;
   left: 24px;
   bottom: 16px;
-  width: min(56vw, 520px);
+  width: min(calc(var(--ui-vw, 100vw) * 0.56), 520px);
   overflow: hidden;
   color: rgba(0, 240, 255, 0.34);
   font-family: var(--body);
@@ -2223,7 +2223,7 @@ kbd,
   .marathon-backdrop__ticker {
     left: 14px;
     bottom: 13px;
-    width: 68vw;
+    width: calc(var(--ui-vw, 100vw) * 0.68);
     font-size: 8px;
   }
   .ui-fullscreen-btn {
@@ -2269,7 +2269,7 @@ kbd,
   }
   .app.is-touch .scoreboard-pill {
     grid-template-columns: minmax(44px, 1fr) minmax(64px, 1fr) minmax(44px, 1fr) !important;
-    max-width: 47vw !important;
+    max-width: calc(var(--ui-vw, 100vw) * 0.47) !important;
   }
   .app.is-touch .score-side {
     gap: 2px !important;
@@ -2306,8 +2306,8 @@ kbd,
       calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px)) !important;
   }
   .ui-class-panel {
-    max-height: calc(100vh - 16px);
-    max-height: calc(100dvh - 16px);
+    max-height: calc(var(--ui-vh, 100vh) - 16px);
+    max-height: calc(var(--ui-vh, 100vh) - 16px);
     padding: 10px 12px;
     gap: 6px;
   }
@@ -3418,7 +3418,7 @@ kbd,
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  min-width: min(360px, 78vw);
+  min-width: min(360px, calc(var(--ui-vw, 100vw) * 0.78));
   padding: 28px 34px 24px;
   border: 1px solid rgba(0, 240, 255, 0.35);
   background: linear-gradient(180deg, rgba(18, 22, 28, 0.98), rgba(8, 10, 13, 0.99));
@@ -3914,7 +3914,7 @@ kbd,
   justify-content: center;
   gap: 8px;
   min-width: 0;
-  max-width: min(72vw, 760px);
+  max-width: min(calc(var(--ui-vw, 100vw) * 0.72), 760px);
   text-align: left;
   pointer-events: none;
 }
@@ -3989,7 +3989,7 @@ kbd,
 
 .ui-layer .hud-root .death-overlay .respawn-bar {
   align-self: flex-start;
-  width: min(360px, 64vw);
+  width: min(360px, calc(var(--ui-vw, 100vw) * 0.64));
   margin: 0;
   border-radius: 0 !important;
   background: rgba(255, 255, 255, 0.18) !important;
@@ -4105,7 +4105,7 @@ kbd,
 
 .ui-layer .touch-layout-copy {
   min-width: 0;
-  max-width: min(58vw, 620px);
+  max-width: min(calc(var(--ui-vw, 100vw) * 0.58), 620px);
 }
 
 .ui-layer .touch-layout-kicker {
@@ -4211,7 +4211,7 @@ kbd,
   right: auto !important;
   bottom: 20px !important;
   transform: translateX(-50%) !important;
-  width: min(125px, 23vw) !important;
+  width: min(125px, calc(var(--ui-vw, 100vw) * 0.23)) !important;
   min-width: 0 !important;
   padding: 0 !important;
   border: 0 !important;
@@ -4288,13 +4288,13 @@ kbd,
 
 .app.is-touch .ui-layer .hud-root .hud-health {
   bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
-  width: min(150px, 24vw) !important;
+  width: min(150px, calc(var(--ui-vw, 100vw) * 0.24)) !important;
 }
 
 @media (max-height: 360px) {
   .app.is-touch .ui-layer .hud-root .hud-health {
     bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
-    width: min(130px, 24vw) !important;
+    width: min(130px, calc(var(--ui-vw, 100vw) * 0.24)) !important;
   }
 }
 
@@ -4366,7 +4366,7 @@ kbd,
 @media (max-width: 700px) {
   .ui-layer .hud-root .death-overlay .death-actions {
     gap: 8px;
-    width: min(150px, 34vw);
+    width: min(150px, calc(var(--ui-vw, 100vw) * 0.34));
   }
 
   .ui-layer .hud-root .death-overlay .death-actions .death-class-btn {

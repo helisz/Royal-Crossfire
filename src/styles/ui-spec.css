@@ -471,7 +471,7 @@
 .ui-layer .ui-menu {
   color: var(--ink-line) !important;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  max-height: 100dvh;
+  max-height: var(--ui-vh, 100dvh);
 }
 
 .ui-layer .ui-menu--title,
@@ -668,7 +668,7 @@
 }
 
 .ui-layer .ui-modal {
-  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px) !important;
+  max-height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px) !important;
 }
 
 .ui-layer .ui-overlay,
@@ -678,7 +678,7 @@
 .ui-layer .scoreboard-overlay {
   background: color-mix(in srgb, var(--ink-line) 66%, transparent) !important;
   padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 8px) calc(var(--safe-bottom) + 8px) calc(var(--safe-left) + 8px) !important;
-  max-height: 100dvh;
+  max-height: var(--ui-vh, 100dvh);
   backdrop-filter: none !important;
 }
 
@@ -1230,8 +1230,8 @@
 /* --- Pause / results / shop / scoreboard --------------------------------- */
 
 .ui-layer .ui-overlay--pause .ui-pause-panel {
-  height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px) !important;
-  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px) !important;
+  height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px) !important;
+  max-height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px) !important;
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -1736,7 +1736,7 @@
 
 .ui-layer .hud-root .hud-top .scoreboard-pill {
   display: grid !important;
-  width: min(404px, calc(100vw - var(--safe-left) - var(--safe-right) - 238px)) !important;
+  width: min(404px, calc(var(--ui-vw, 100vw) - var(--safe-left) - var(--safe-right) - 238px)) !important;
   max-width: 404px;
   grid-template-columns: minmax(0, 1fr) minmax(96px, 132px) minmax(0, 1fr) !important;
   align-items: center !important;
@@ -3026,7 +3026,7 @@
 /* Short landscape screens: keep modals usable inside 100dvh */
 @media (max-width: 760px), (max-height: 480px) {
   .ui-layer .ui-modal {
-    max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 12px) !important;
+    max-height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 12px) !important;
   }
   .ui-layer .ui-modal-body {
     overflow-y: auto;
@@ -3451,7 +3451,7 @@
 
 /* When FPS plaque is shown, keep the centre scoreboard clear of it on narrow screens. */
 .app:has(.hud-fps-badge) .ui-layer .hud-root .hud-top .scoreboard-pill {
-  width: min(404px, calc(100vw - var(--safe-left) - var(--safe-right) - 308px)) !important;
+  width: min(404px, calc(var(--ui-vw, 100vw) - var(--safe-left) - var(--safe-right) - 308px)) !important;
 }
 
 @media (max-width: 660px) {
@@ -3517,7 +3517,7 @@
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) !important;
     gap: 10px !important;
     width: 100% !important;
-    height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 62px) !important;
+    height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 62px) !important;
     align-items: start !important;
   }
   .ui-layer .ui-menu--deploy .ui-map-column {
@@ -3785,11 +3785,8 @@
 
 /* --- Main menu illustration backdrop, two-line title & larger crest ------ */
 .ui-layer .ui-menu--title {
-  background-color: var(--parchment-bg) !important;
-  background-image: url('../assets/main_menu_bg.webp') !important;
-  background-position: center center !important;
-  background-size: cover !important;
-  background-repeat: no-repeat !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 .ui-layer .ui-menu--title .ui-brand {
@@ -4228,4 +4225,107 @@
       color-mix(in srgb, var(--parchment-shade) 95%, transparent) 66%,
       var(--parchment-shade) 100%
     ) !important;
+}
+
+
+/* --- UI scale safety: viewport fit, title backdrop, scrollable menus ------- */
+.ui-layer {
+  --ui-vh: calc(100vh / var(--ui-scale, 1));
+  --ui-vh: calc(100dvh / var(--ui-scale, 1));
+  --ui-vw: calc(100vw / var(--ui-scale, 1));
+}
+
+.title-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background-color: var(--parchment-bg);
+  background-image: url('../assets/main_menu_bg.webp');
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.app:has(.ui-menu--title) .title-backdrop {
+  opacity: 1;
+}
+
+.app:has(.ui-menu--title) .marathon-backdrop {
+  opacity: 0 !important;
+}
+
+.ui-layer .ui-menu {
+  max-height: var(--ui-vh, 100dvh) !important;
+}
+
+.ui-layer .ui-modal {
+  max-height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px) !important;
+}
+
+.ui-layer .ui-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto !important;
+}
+
+.ui-layer .ui-overlay,
+.ui-layer .ui-overlay--pause,
+.ui-layer .ui-overlay--results,
+.ui-layer .ui-overlay--shop,
+.ui-layer .scoreboard-overlay {
+  max-height: var(--ui-vh, 100dvh) !important;
+}
+
+.ui-layer .ui-overlay--pause .ui-pause-panel {
+  height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px) !important;
+  max-height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px) !important;
+}
+
+
+.ui-layer .ui-menu--title {
+  justify-content: flex-start !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding-bottom: calc(var(--safe-bottom) + 8px) !important;
+}
+
+.ui-layer .ui-menu--title .ui-brand {
+  flex: 0 0 auto;
+  margin-top: auto !important;
+  margin-bottom: 0 !important;
+}
+
+.ui-layer .ui-menu--title .ui-version {
+  position: static !important;
+  transform: none !important;
+  margin-top: auto !important;
+  padding-top: 10px;
+}
+
+/* Title menu compacts gracefully when UI scale shrinks the effective viewport. */
+.ui-layer .ui-menu--title {
+  padding-top: max(env(safe-area-inset-top, 0px), clamp(4px, calc(var(--ui-vh) * 0.035), 12px)) !important;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), clamp(4px, calc(var(--ui-vh) * 0.035), 12px)) !important;
+}
+
+.ui-layer .ui-menu--title .ui-brand-logo {
+  width: clamp(44px, min(18.9vmin, calc(var(--ui-vh) * 0.25)), 173px) !important;
+  margin-bottom: clamp(0px, calc(var(--ui-vh) * 0.012), 4px) !important;
+}
+
+.ui-layer .ui-menu--title .ui-logo {
+  font-size: clamp(22px, calc(var(--ui-vh) * 0.14), var(--type-hero)) !important;
+}
+
+.ui-layer .ui-menu--title .ui-tagline {
+  margin-top: clamp(3px, calc(var(--ui-vh) * 0.02), 8px) !important;
+  font-size: clamp(10px, calc(var(--ui-vh) * 0.04), var(--type-body)) !important;
+}
+
+.ui-layer .ui-menu--title .ui-play {
+  margin-top: clamp(8px, calc(var(--ui-vh) * 0.045), 30px) !important;
+  height: clamp(34px, calc(var(--ui-vh) * 0.17), var(--size-cta-h)) !important;
 }

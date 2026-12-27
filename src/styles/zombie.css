@@ -197,7 +197,7 @@
 }
 
 .zombie-boss-panel {
-  width: min(480px, 72vw);
+  width: min(480px, calc(var(--ui-vw, 100vw) * 0.72));
   padding: 7px 11px 9px;
   border: 1px solid rgba(255, 128, 100, 0.45);
   border-radius: 13px;
@@ -248,7 +248,7 @@
 }
 
 .hud-root.is-zombie .weapon-slots {
-  max-width: min(58vw, 540px);
+  max-width: min(calc(var(--ui-vw, 100vw) * 0.58), 540px);
   flex-wrap: wrap;
   row-gap: 4px;
 }
@@ -273,8 +273,8 @@
 }
 
 .zombie-shop-card {
-  width: min(1080px, 97vw);
-  max-height: 92vh;
+  width: min(1080px, calc(var(--ui-vw, 100vw) * 0.97));
+  max-height: calc(var(--ui-vh, 100vh) * 0.92);
   overflow-y: auto;
   padding: 25px 28px 22px;
   border: 1px solid var(--line-strong);
@@ -623,7 +623,7 @@
 
 /* --- Run-over results ---------------------------------------------------- */
 .zombie-results-card {
-  width: min(920px, 96vw);
+  width: min(920px, calc(var(--ui-vw, 100vw) * 0.96));
 }
 
 .zombie-results-score {
@@ -772,6 +772,6 @@
   }
 
   .zombie-boss-panel {
-    width: min(430px, 88vw);
+    width: min(430px, calc(var(--ui-vw, 100vw) * 0.88));
   }
 }

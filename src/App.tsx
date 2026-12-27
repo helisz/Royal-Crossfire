@@ -672,6 +672,7 @@ export default function App() {
       className={`app app--${phase}${isTouchUi ? ' is-touch' : ''}${gamepadUiActive ? ' is-gamepad' : ''}${showFullscreenBtn ? ' has-fullscreen-btn' : ''}${classMenu ? ' has-class-menu' : ''}`}
     >
       <canvas ref={canvasRef} className="game-canvas" aria-label="Royal Crossfire game world" />
+      <div className="title-backdrop" aria-hidden="true" />
 
       <div
         className="ui-layer"

@@ -660,7 +660,7 @@
   display: flex;
   flex-direction: column;
   width: min(560px, 100%);
-  max-height: min(88vh, 760px);
+  max-height: min(calc(var(--ui-vh, 100vh) * 0.88), 760px);
   margin-block: auto;
   overflow: hidden;
   border: 1px solid rgba(178, 229, 255, 0.22);
@@ -936,7 +936,7 @@
 
 .ui-pause-settings {
   width: 100%;
-  max-height: 56vh;
+  max-height: calc(var(--ui-vh, 100vh) * 0.56);
   overflow-y: auto;
   padding-top: 8px;
   border-top: 1px solid rgba(163, 215, 255, 0.14);
@@ -1124,7 +1124,7 @@
 
 .ui-result-board {
   width: 100%;
-  max-height: 40vh;
+  max-height: calc(var(--ui-vh, 100vh) * 0.4);
   margin-top: 2px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1452,7 +1452,7 @@
 }
 
 .zombie-boss-panel {
-  width: min(360px, 72vw);
+  width: min(360px, calc(var(--ui-vw, 100vw) * 0.72));
   padding: 6px 10px 8px;
   border-radius: 12px;
   background: rgba(20, 8, 12, 0.68);
@@ -2457,7 +2457,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: min(66.667vw, 100%);
+  width: min(calc(var(--ui-vw, 100vw) * 0.6667), 100%);
   min-width: 0;
   justify-self: end;
 }
@@ -3299,7 +3299,7 @@
 .weapon-slots--tdm {
   flex-wrap: wrap;
   row-gap: 4px;
-  max-width: min(64vw, 620px);
+  max-width: min(calc(var(--ui-vw, 100vw) * 0.64), 620px);
 }
 
 .weapon-slot .slot-icon {
@@ -4014,8 +4014,8 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(80vh, 96vw);
-  height: min(80vh, 96vw);
+  width: min(calc(var(--ui-vh, 100vh) * 0.8), calc(var(--ui-vw, 100vw) * 0.96));
+  height: min(calc(var(--ui-vh, 100vh) * 0.8), calc(var(--ui-vw, 100vw) * 0.96));
   transform: translate(-50%, -50%) rotate(var(--damage-rot, 0rad));
   transition: transform 60ms linear;
   color: #ff5a45;

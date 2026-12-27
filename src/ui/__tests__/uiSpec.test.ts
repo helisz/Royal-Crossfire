@@ -287,7 +287,7 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(read('src/game/Game.ts')).toContain('applyKillToStreak');
     // compact top scoreboard, tighter side gaps and raised shield score numbers
     const uiCss = read('src/styles/ui-spec.css');
-    expect(uiCss).toContain('width: min(404px, calc(100vw - var(--safe-left) - var(--safe-right) - 238px)) !important;');
+    expect(uiCss).toContain('width: min(404px, calc(var(--ui-vw, 100vw) - var(--safe-left) - var(--safe-right) - 238px)) !important;');
     expect(uiCss).toContain('justify-content: center !important;\n  gap: 8px !important;');
     expect(uiCss).toContain('transform: translateY(-3px);');
     // pistol ADS lowered so slide top meets reticle; LMG ADS stays lower-right/closer and converges
@@ -336,5 +336,12 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(audioSrc).toContain('bugleCountdown(): void');
     expect(audioSrc).toContain('this.bugleEnd(victory);');
     expect(read('src/game/Game.ts')).toContain('this.audio.bugleCountdown();');
+    // UI scale: unzoomed title backdrop, scale-aware effective viewport units, scrollable title/modal
+    expect(read('src/App.tsx')).toContain('<div className="title-backdrop" aria-hidden="true" />');
+    expect(uiCss).toContain('--ui-vh: calc(100dvh / var(--ui-scale, 1));');
+    expect(uiCss).toContain('.app:has(.ui-menu--title) .title-backdrop');
+    expect(uiCss).toContain('overflow-y: auto !important;\n  overflow-x: hidden !important;');
+    expect(uiCss).toContain('max-height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px) !important;');
+    expect(uiCss).toContain('width: clamp(44px, min(18.9vmin, calc(var(--ui-vh) * 0.25)), 173px) !important;');
   });
 });

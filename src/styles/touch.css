@@ -74,7 +74,7 @@
   left: 50%;
   bottom: calc(100% + 2px);
   width: max-content;
-  max-width: 78vw;
+  max-width: calc(var(--ui-vw, 100vw) * 0.78);
   color: rgba(211, 236, 255, 0.58);
   font-size: 8px;
   font-weight: 900;
@@ -415,7 +415,7 @@
 
 .app.is-touch .scoreboard-pill {
   grid-template-columns: minmax(66px, 1fr) minmax(86px, 1fr) minmax(66px, 1fr);
-  max-width: 48vw;
+  max-width: calc(var(--ui-vw, 100vw) * 0.48);
   border-radius: 14px;
 }
 
@@ -555,7 +555,7 @@
   right: auto;
   left: calc(12px + env(safe-area-inset-left, 0px));
   align-items: flex-start;
-  max-width: min(46vw, 360px);
+  max-width: min(calc(var(--ui-vw, 100vw) * 0.46), 360px);
 }
 
 .app.is-touch:not(.has-fullscreen-btn) .kill-feed {
@@ -623,7 +623,7 @@
 
   .pause-card {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    max-height: calc(100vh - 16px);
+    max-height: calc(var(--ui-vh, 100vh) - 16px);
     overflow: hidden;
     border-radius: 22px;
   }
@@ -799,7 +799,7 @@
   }
 
   .menu-modal {
-    max-height: calc(100vh - 20px);
+    max-height: calc(var(--ui-vh, 100vh) - 20px);
     border-radius: 20px;
   }
 
@@ -957,7 +957,7 @@
   .menu-panel {
     width: 100%;
     max-width: none;
-    max-height: calc(100vh - 24px);
+    max-height: calc(var(--ui-vh, 100vh) - 24px);
     border-radius: 20px;
   }
 
@@ -1180,8 +1180,8 @@
   }
 
   .results-card {
-    width: min(1080px, 98vw);
-    max-height: calc(100vh - 16px);
+    width: min(1080px, calc(var(--ui-vw, 100vw) * 0.98));
+    max-height: calc(var(--ui-vh, 100vh) - 16px);
     padding: 16px 18px 14px;
     border-radius: 22px;
   }

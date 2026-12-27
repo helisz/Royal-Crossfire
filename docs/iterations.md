@@ -293,3 +293,13 @@ User feedback after v1.0 drove one combined iteration:
   - `bugle_countdown`: 4 rising notes C5-E5-G5-C6 (2.05s), triggered after the 3-2-1 countdown reaches zero (`Game.updateCountdown` → `audio.bugleCountdown()`, 0.22s after final beep).
   - `bugle_end`: 5 falling notes G5-E5-C5-E5-C5 (4.15s), replacing the old match-end jingle; victory at normal pitch, defeat at rate 0.94/detune −25; used by TDM `endMatch` and zombie run end via `matchEnd`.
 - Browser prewarm verified all 12 buffers render with 0 errors and peaks ≤1; tests, build and UI audit pass.
+
+
+## Phase 26 — UI scale viewport fit fix
+
+- **Root cause:** `.ui-layer` uses `zoom: var(--ui-scale)`, so viewport-unit constraints (`100dvh`, `92vh`, `100vw`, …) resolved to physical viewport size and were then multiplied by the zoom (e.g. modal max-height became 2× screen at 200%, pushed off the bottom); the title menu's `background-image` lived inside the zoomed fixed layer and was cut off in mobile/WebView browsers; title content also overflowed and was clipped by `overflow: hidden`.
+- **Fix:**
+  - Added an unzoomed `.title-backdrop` outside `.ui-layer` (hides `.marathon-backdrop` while `.ui-menu--title` is present) so the main-menu illustration always covers the full viewport at every UI scale/browser.
+  - Defined `--ui-vh: calc(100dvh / var(--ui-scale, 1))` and `--ui-vw` on `.ui-layer`; converted UI shell fit constraints (menus, modals, overlays, pause panel, class panel, results/shop/HUD/touch/zombie legacy panels) to use them, and ensured modal bodies/settings/pause columns/class details/overlays scroll when content exceeds the effective viewport.
+  - `.ui-menu--title` now scrolls and places `.ui-version` in flow; logo/title/tagline/PLAY compact via `--ui-vh` so full title UI + version fits at 1264×560/200% (and 844×390/200%) with scroll fallback for extreme cases.
+  - Verified headless Chrome at 140/150/200%: title fits (`brand` ends 369 ≤ 390, `version` 377 ≤ 390 at 844×390×2; 696 ≤ 720 at 1280×720×2), settings/how-to modals fit (480px tall, body scrolls to bottom), pause main scrolls to RESUME, results/class details/deploy scroll reach bottom; 156 tests + UI audit pass.
