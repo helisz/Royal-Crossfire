@@ -58,7 +58,7 @@ describe('VitalsSystem', () => {
     expect(body).toBe(190);
     expect(limb).toBeCloseTo(104.5, 6);
     expect(limb).toBeLessThan(180);
-    expect(head).toBeCloseTo(342, 6);
+    expect(head).toBeCloseTo(570, 6);
 
     const bodyTarget = makeVitals('tdm');
     const bodyShot = bodyTarget.applyDamage(body);

@@ -198,6 +198,9 @@ export const MODEL_WEAPON_ORDER: WeaponId[] = [...ALL_WEAPON_ORDER];
 /** Player-accessible weapon pool for Zombie Survival, in shop display order (starting P-9 first, then Rustbore 12, Rattler SMG, Longshot 90, M250 Butcher). */
 export const ZOMBIE_WEAPON_ORDER: WeaponId[] = ['pistol', 'shotgun', 'smg', 'sniper', 'lmg'];
 
+/** Universal headshot damage multiplier (applies to every weapon, both teams and zombies). */
+export const HEADSHOT_DAMAGE_MULT = 3;
+
 export const WEAPONS: Record<WeaponId, WeaponDef> = {
   pistol: {
     id: 'pistol',
@@ -207,7 +210,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     blurb: 'Semi-auto. Crisp, accurate, always there when the mag runs dry.',
     mode: 'semi',
     damage: 30,
-    headMult: 2,
+    headMult: HEADSHOT_DAMAGE_MULT,
     magSize: 12,
     reserveMags: 4,
     fireInterval: 0.175,
@@ -245,7 +248,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     blurb: 'Full-auto. A noisy blizzard of lead for close and mid range.',
     mode: 'auto',
     damage: 18,
-    headMult: 1.5,
+    headMult: HEADSHOT_DAMAGE_MULT,
     magSize: 30,
     reserveMags: 3,
     fireInterval: 0.085,
@@ -283,7 +286,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     blurb: 'Bolt-action. Right-click to scope. One shot, one snow angel.',
     mode: 'bolt',
     damage: 190,
-    headMult: 1.8,
+    headMult: HEADSHOT_DAMAGE_MULT,
     limbMult: 0.55,
     magSize: 5,
     reserveMags: 2,
@@ -322,7 +325,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     blurb: 'Pump-action. Eight pellets of close-range problem solving.',
     mode: 'semi',
     damage: 30,
-    headMult: 1.5,
+    headMult: HEADSHOT_DAMAGE_MULT,
     magSize: 6,
     reserveMags: 4,
     fireInterval: 0.66,
@@ -364,7 +367,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     blurb: 'Belt-fed. Tear a hallway apart and ask questions later.',
     mode: 'auto',
     damage: 24,
-    headMult: 1.6,
+    headMult: HEADSHOT_DAMAGE_MULT,
     magSize: 80,
     reserveMags: 2,
     fireInterval: 0.075,

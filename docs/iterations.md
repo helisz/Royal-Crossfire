@@ -432,3 +432,9 @@ User feedback after v1.0 drove one combined iteration:
 - **Weapon color whitening root cause:** (1) GLB template materials were shared across clones; the first `stylizeObject` call (bot third-person `botgun` plain shader for SMG/Sniper/LMG) locked the shared material, while Pistol/Shotgun (never bot primaries) got the FP `weapon` sunlit shader. (2) The sunlit shader added unmodulated `skyReflect` + `sunSpec * 1.05` + `uSunColor * sunWrap * 0.4` on top of outgoing light, washing painted textures to white/grey; (3) non-SMG weapons were additionally tinted by `mat.color.multiplyScalar(0.82)`. First-person arms shared the same washed-out sunlit shader.
 - **Fix:** new `cloneMaterials.ts` (`cloneMeshMaterials`) called from `createWeaponGlbModel` gives every FP/bot weapon unique material instances (maps/geometry still shared); removed darken tint; `applyToonRim` sunlit branch now multiplies existing albedo lighting (`sunShade = mix(1 - 0.36*shadow, 1.04, sunFront)`, ground shade, warm sun tint, subtle specular 0.16/rim) — preserves hue while brightness follows sun angle. All five FP weapons now use `illustrated-toon-rim-weapon-...-sun` with `color ffffff`; browser verification shows Pistol/Shotgun/SMG/Sniper/LMG and blue FP arms restored to textured colors; sun-facing vs sun-away weapon crop luminance 79.6 vs 105.9.
 - Tests: new `weaponMaterials.test.ts` (material clone isolation + FP/bot shader coexistence); total 172 tests pass, tsc clean, build + UI audit PASS.
+
+
+## Phase 39 — Universal 3× headshot damage
+
+- Added `HEADSHOT_DAMAGE_MULT = 3` in `config.ts` and set `headMult` to it for all five weapons (pistol/smg/sniper/shotgun/lmg); previously 2 / 1.5 / 1.8 / 1.5 / 1.6. All damage paths (player shots, bot shots, zombie hit resolution) already consume `def.headMult`.
+- Updated config regression tests to assert every weapon has `headMult === 3` (including the shotgun).

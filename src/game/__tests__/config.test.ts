@@ -48,7 +48,7 @@ describe('game configuration', () => {
       expect(w.damage).toBeGreaterThan(0);
       expect(w.fireInterval).toBeGreaterThan(0);
       expect(w.reloadTime).toBeGreaterThan(0);
-      expect(w.headMult).toBeGreaterThanOrEqual(1);
+      expect(w.headMult).toBe(3);
     }
     expect(WEAPONS.sniper.damage).toBe(190);
     expect(WEAPONS.sniper.limbMult).toBeCloseTo(0.55, 5);
@@ -244,7 +244,7 @@ describe('game configuration', () => {
     const shotgun = WEAPONS.shotgun;
     expect(shotgun.damage).toBe(30);
     expect(shotgun.pellets).toBe(8);
-    expect(shotgun.headMult).toBe(1.5);
+    expect(shotgun.headMult).toBe(3);
     expect(shotgun.fireInterval).toBeCloseTo(0.66, 5);
     expect(shotgun.spreadStanding).toBeCloseTo(0.03, 5);
     expect(shotgun.range).toBe(40);
