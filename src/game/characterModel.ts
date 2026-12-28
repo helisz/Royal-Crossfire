@@ -433,6 +433,9 @@ export function createBotRig(
   const muzzleObj = gun.userData.muzzle as THREE.Object3D | undefined;
   if (muzzleObj) muzzleFlash.position.copy(muzzleObj.position);
   else muzzleFlash.position.set(0, 0.04, -0.45);
+  // The GLB anchor averages vertices inside the barrel. Keep depth testing
+  // against cover, but place the flare just beyond the lip, like the FP gun.
+  if (castle && muzzleObj) muzzleFlash.position.z -= 0.08;
   muzzleFlash.visible = false;
   gun.add(muzzleFlash);
 

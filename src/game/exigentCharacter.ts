@@ -484,7 +484,11 @@ function brushedSteel(source: THREE.Material, team: Team) {
       float plane = dot(normalize(normal),normalize(vec3(.32,.84,.44)));
       float band = smoothstep(.66,.71,plane)*(1.-smoothstep(.79,.85,plane));
       outgoingLight *= mix(vec3(.76,.74,.78),vec3(.65,.72,.81),steel);
-      outgoingLight += vec3(.45,.48,.52)*steel*band;
+      // A cool reflected shadow under the polished band separates overlapping plates.
+      float underside = 1. - smoothstep(-.18,.24,plane);
+      float silver = steel * smoothstep(.03,.28,diffuseColor.g);
+      outgoingLight *= 1. - silver * (.15 + .36 * underside);
+      outgoingLight += vec3(.39,.43,.49)*silver*band;
       outgoingLight *= .56 + .44*smoothstep(.06,.33,exigentNdv);
       #include <opaque_fragment>
     `);

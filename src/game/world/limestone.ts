@@ -80,6 +80,35 @@ export function limestone(paving: boolean, mobile: boolean) {
           for (let k = 0; k < 6; k++) ctx.lineTo(a + (rand() - 0.5) * 55, b + (rand() - 0.5) * 28);
           ctx.fill();
         }
+        // Broken lips along the joints. Bake the recessed face, sunlit edge and
+        // tapered pen strokes together so they share the stone's mip chain.
+        if (rand() < (paving ? 0.46 : 0.32)) {
+          const start = width * (0.1 + rand() * 0.5);
+          const span = 12 + rand() * 28;
+          const depth = 3 + rand() * 6;
+          ctx.save();
+          ctx.translate(start, height);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(span * 0.24, -depth * 0.75);
+          ctx.lineTo(span * 0.48, -depth);
+          ctx.lineTo(span * 0.59, -depth * 0.55);
+          ctx.lineTo(span, 0);
+          ctx.fillStyle = 'rgba(94,65,44,.38)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,239,197,.74)';
+          ctx.lineWidth = 1.45;
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(58,40,32,.58)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let t = 0.2; t < 0.62; t += 0.08) {
+            ctx.moveTo(span * t, 0);
+            ctx.lineTo(span * t + 2, -depth * (0.32 + rand() * 0.35));
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
         if (rand() < 0.42) {
           const a = rand() * width;
           ctx.lineWidth = 0.95;
