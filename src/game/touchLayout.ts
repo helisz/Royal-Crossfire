@@ -131,24 +131,24 @@ export function defaultTouchControlPosition(
     return { right: Math.round(safeRight), bottom: Math.round(safeBottom) };
   }
   if (id === 'fire') {
-    // Lower-left of AIM (slightly above AIM's bottom edge).
+    // Tightly hugging AIM's lower-left.
     return {
-      right: Math.round(safeRight + aimSize * 1.677 - halfSat),
-      bottom: Math.round(safeBottom + aimSize * 0.316 - halfSat),
+      right: Math.round(safeRight + aimSize * 1.33 - halfSat),
+      bottom: Math.round(safeBottom + aimSize * 0.32 - halfSat),
     };
   }
   if (id === 'reload') {
-    // Upper-left of AIM.
+    // Tightly hugging AIM's upper-left.
     return {
-      right: Math.round(safeRight + aimSize * 1.46 - halfSat),
-      bottom: Math.round(safeBottom + aimSize * 1.37 - halfSat),
+      right: Math.round(safeRight + aimSize * 1.20 - halfSat),
+      bottom: Math.round(safeBottom + aimSize * 1.06 - halfSat),
     };
   }
   if (id === 'jump') {
-    // Above AIM, horizontally centred on AIM.
+    // Tightly above AIM, horizontally centred on AIM.
     return {
       right: Math.round(safeRight + (aimSize - satSize) / 2),
-      bottom: Math.round(safeBottom + aimSize * 1.74 - halfSat),
+      bottom: Math.round(safeBottom + aimSize * 1.37 - halfSat),
     };
   }
   if (id === 'swap') {

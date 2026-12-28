@@ -47,11 +47,11 @@ describe('touch button layout preferences', () => {
     expect(positions.aim.right).toBe(Math.round(safeRight));
     expect(positions.aim.bottom).toBe(Math.round(safeBottom));
     expect(positions.jump.right).toBe(Math.round(safeRight + (aimSize - satSize) / 2));
-    expect(positions.jump.bottom).toBe(Math.round(safeBottom + aimSize * 1.74 - halfSat));
-    expect(positions.reload.right).toBe(Math.round(safeRight + aimSize * 1.46 - halfSat));
-    expect(positions.reload.bottom).toBe(Math.round(safeBottom + aimSize * 1.37 - halfSat));
-    expect(positions.fire.right).toBe(Math.round(safeRight + aimSize * 1.677 - halfSat));
-    expect(positions.fire.bottom).toBe(Math.round(safeBottom + aimSize * 0.316 - halfSat));
+    expect(positions.jump.bottom).toBe(Math.round(safeBottom + aimSize * 1.37 - halfSat));
+    expect(positions.reload.right).toBe(Math.round(safeRight + aimSize * 1.20 - halfSat));
+    expect(positions.reload.bottom).toBe(Math.round(safeBottom + aimSize * 1.06 - halfSat));
+    expect(positions.fire.right).toBe(Math.round(safeRight + aimSize * 1.33 - halfSat));
+    expect(positions.fire.bottom).toBe(Math.round(safeBottom + aimSize * 0.32 - halfSat));
     const center = (id: 'aim' | 'fire' | 'reload' | 'jump') => {
       const box = touchControlBoxSize(id, viewport);
       const p = positions[id];
@@ -65,7 +65,7 @@ describe('touch button layout preferences', () => {
     const rc = center('reload');
     const fc = center('fire');
     expect(Math.abs(jc.x - ac.x)).toBeLessThan(1);
-    expect(jc.y).toBeLessThan(ac.y - aimSize);
+    expect(jc.y).toBeLessThan(ac.y - aimSize * 0.82);
     expect(rc.x).toBeLessThan(ac.x);
     expect(rc.y).toBeLessThan(ac.y);
     expect(fc.x).toBeLessThan(ac.x);

@@ -4396,8 +4396,9 @@
 .ui-layer .touch-action-cluster {
   right: calc(var(--safe-right) + 4px) !important;
   bottom: calc(var(--safe-bottom) + 4px) !important;
-  width: calc(var(--aim-size) * 1.677 + var(--sat-size) / 2) !important;
-  height: calc(var(--aim-size) * 1.74 + var(--sat-size) / 2) !important;
+  /* Tight orbit: FIRE lower-left, RELOAD upper-left, JUMP above, all hugging AIM. */
+  width: calc(var(--aim-size) * 1.33 + var(--sat-size) / 2) !important;
+  height: calc(var(--aim-size) * 1.37 + var(--sat-size) / 2) !important;
 }
 
 /* IDs are historical: touch-btn--fire is AIM, touch-btn--aim is FIRE. */
@@ -4412,18 +4413,18 @@
 
 .ui-layer .touch-action-cluster .touch-btn--aim {
   left: auto !important;
-  right: calc(var(--aim-size) * 1.677 - var(--sat-size) / 2) !important;
+  right: calc(var(--aim-size) * 1.33 - var(--sat-size) / 2) !important;
   top: auto !important;
-  bottom: calc(var(--aim-size) * 0.316 - var(--sat-size) / 2) !important;
+  bottom: calc(var(--aim-size) * 0.32 - var(--sat-size) / 2) !important;
   width: var(--sat-size) !important;
   height: var(--sat-size) !important;
 }
 
 .ui-layer .touch-action-cluster .touch-btn--reload {
   left: auto !important;
-  right: calc(var(--aim-size) * 1.46 - var(--sat-size) / 2) !important;
+  right: calc(var(--aim-size) * 1.20 - var(--sat-size) / 2) !important;
   top: auto !important;
-  bottom: calc(var(--aim-size) * 1.37 - var(--sat-size) / 2) !important;
+  bottom: calc(var(--aim-size) * 1.06 - var(--sat-size) / 2) !important;
   width: var(--sat-size) !important;
   height: var(--sat-size) !important;
 }
@@ -4432,25 +4433,21 @@
   left: auto !important;
   right: calc((var(--aim-size) - var(--sat-size)) / 2) !important;
   top: auto !important;
-  bottom: calc(var(--aim-size) * 1.74 - var(--sat-size) / 2) !important;
+  bottom: calc(var(--aim-size) * 1.37 - var(--sat-size) / 2) !important;
   width: var(--sat-size) !important;
   height: var(--sat-size) !important;
 }
 
-/* Halve the text on the touch action buttons. */
+/* Icon-above-label captions on the touch action buttons, slightly larger for readability. */
 .ui-layer .touch-btn--reload .touch-btn-label,
 .ui-layer .touch-btn--jump .touch-btn-label,
-.ui-layer .touch-btn--aim .touch-btn-label {
-  font-size: clamp(0.3125rem, 0.6vw, 0.375rem) !important;
-  letter-spacing: 0.03em !important;
-}
-
+.ui-layer .touch-btn--aim .touch-btn-label,
 .ui-layer .touch-btn--aim .touch-btn-label--fire {
-  font-size: clamp(0.34375rem, 0.675vw, 0.40625rem) !important;
-  letter-spacing: 0.03em !important;
+  font-size: clamp(0.5rem, 1.05vw, 0.625rem) !important;
+  letter-spacing: 0.04em !important;
 }
 
 .ui-layer .touch-btn--fire .touch-fire-label {
-  font-size: clamp(0.375rem, 0.75vw, 0.475rem) !important;
-  letter-spacing: 0.03em !important;
+  font-size: clamp(0.5625rem, 1.15vw, 0.6875rem) !important;
+  letter-spacing: 0.04em !important;
 }

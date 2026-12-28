@@ -339,7 +339,7 @@ async function main() {
       const rc = [cx(layout.reload), cy(layout.reload)];
       const fc = [cx(layout.fire), cy(layout.fire)];
       if (Math.abs(jc[0] - ac[0]) > layout.aim.w * 0.2) fail(`${tag} JUMP not centred above AIM`);
-      if (jc[1] > ac[1] - layout.aim.h) fail(`${tag} JUMP not above AIM`);
+      if (jc[1] > ac[1] - layout.aim.h * 0.82) fail(`${tag} JUMP not above AIM`);
       if (!(rc[0] < ac[0] && rc[1] < ac[1])) fail(`${tag} RELOAD not upper-left of AIM`);
       if (!(fc[0] < ac[0] && fc[0] < rc[0] && fc[1] > rc[1] && fc[1] > ac[1])) fail(`${tag} FIRE not lower-left of AIM`);
       if (layout.aim.right < layout.fire.right || layout.aim.right < layout.reload.right || layout.aim.right < layout.jump.right) {

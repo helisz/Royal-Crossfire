@@ -4,7 +4,7 @@ import { audioEngine } from '../game/audio';
 import { WEAPONS } from '../game/config';
 import type { GameSnapshot } from '../game/types';
 import { useFullscreen } from './fullscreen';
-import { FullscreenIcon, JumpIcon, ReloadIcon, TargetIcon, WeaponIcon } from './icons';
+import { CrosshairIcon, FullscreenIcon, JumpIcon, ReloadIcon, TargetIcon, WeaponIcon } from './icons';
 import type { TouchControlId, TouchControlPosition, TouchLayoutState } from '../game/touchLayout';
 
 interface TouchControlsProps {
@@ -203,6 +203,7 @@ export function TouchControls({
       onUp={() => onVirtualMouse(0, false)}
       onDrag={onLook}
     >
+      <CrosshairIcon size={22} />
       <span className="touch-btn-label touch-btn-label--fire">FIRE</span>
     </HoldButton>
   );

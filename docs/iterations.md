@@ -438,3 +438,10 @@ User feedback after v1.0 drove one combined iteration:
 
 - Added `HEADSHOT_DAMAGE_MULT = 3` in `config.ts` and set `headMult` to it for all five weapons (pistol/smg/sniper/shotgun/lmg); previously 2 / 1.5 / 1.8 / 1.5 / 1.6. All damage paths (player shots, bot shots, zombie hit resolution) already consume `def.headMult`.
 - Updated config regression tests to assert every weapon has `headMult === 3` (including the shotgun).
+
+
+## Phase 40 — Tight touch action cluster, FIRE icon, larger captions
+
+- **Cluster geometry (`ui-spec.css`, `touchLayout.ts`):** small FIRE/RELOAD/JUMP buttons moved close to big AIM: cluster `width = aim*1.33 + sat/2`, `height = aim*1.37 + sat/2`; FIRE right `aim*1.33 - sat/2` / bottom `aim*0.32 - sat/2`; RELOAD right `aim*1.20 - sat/2` / bottom `aim*1.06 - sat/2`; JUMP right `(aim-sat)/2` / bottom `aim*1.37 - sat/2`. Audit JUMP-above-AIM threshold tightened accordingly (0.82×AIM); all 3 phone viewports pass no-overlap/reticle-clear/safe-margin checks.
+- **Icons + captions:** added `CrosshairIcon` in `icons.tsx` and rendered it above the FIRE label in `TouchControls.tsx`; AIM/RELOAD/JUMP keep their icons above captions. Caption sizes raised: satellite/FIRE labels `clamp(0.5rem, 1.05vw, 0.625rem)` (~8.9px visual at 844×390), AIM label `clamp(0.5625rem, 1.15vw, 0.6875rem)` (~9.7px visual); previously ~4–5px.
+- Verified 844×390 geometry: AIM 92×92 at (737,285), FIRE 58×58 at (678,319), RELOAD 58×58 at (690,251), JUMP 58×58 at (755,222); every button contains an SVG icon and label. Tests 172 pass, build + UI audit PASS.

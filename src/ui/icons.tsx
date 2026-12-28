@@ -133,6 +133,16 @@ export function WeaponIcon({ weapon, size, ...props }: IconProps & { weapon: Kil
   );
 }
 
+export function CrosshairIcon({ size, ...props }: IconProps) {
+  return (
+    <svg {...base(size, '0 0 24 24', props)} stroke="currentColor" strokeWidth="1.7" strokeLinecap="square">
+      <circle cx="12" cy="12" r="7" />
+      <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export function TargetIcon({ size, ...props }: IconProps) {
   return (
     <svg {...base(size, '0 0 24 24', props)} stroke="currentColor" strokeWidth="1.6" strokeLinecap="square">

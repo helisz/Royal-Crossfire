@@ -310,14 +310,16 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(uiCss).toContain('--sat-gap: 2px;');
     expect(uiCss).toContain('width: 24px !important;');
     // reference 4-button cluster: AIM bottom-right, JUMP above, RELOAD upper-left, FIRE lower-left
-    expect(uiCss).toContain('width: calc(var(--aim-size) * 1.677 + var(--sat-size) / 2) !important;');
-    expect(uiCss).toContain('height: calc(var(--aim-size) * 1.74 + var(--sat-size) / 2) !important;');
-    expect(uiCss).toContain('right: calc(var(--aim-size) * 1.46 - var(--sat-size) / 2) !important;');
-    expect(uiCss).toContain('bottom: calc(var(--aim-size) * 0.316 - var(--sat-size) / 2) !important;');
-    // touch action labels halved
-    expect(uiCss).toContain('font-size: clamp(0.3125rem, 0.6vw, 0.375rem) !important;');
-    expect(uiCss).toContain('font-size: clamp(0.34375rem, 0.675vw, 0.40625rem) !important;');
-    expect(uiCss).toContain('font-size: clamp(0.375rem, 0.75vw, 0.475rem) !important;');
+    expect(uiCss).toContain('width: calc(var(--aim-size) * 1.33 + var(--sat-size) / 2) !important;');
+    expect(uiCss).toContain('height: calc(var(--aim-size) * 1.37 + var(--sat-size) / 2) !important;');
+    expect(uiCss).toContain('right: calc(var(--aim-size) * 1.20 - var(--sat-size) / 2) !important;');
+    expect(uiCss).toContain('bottom: calc(var(--aim-size) * 0.32 - var(--sat-size) / 2) !important;');
+    expect(uiCss).toContain('bottom: calc(var(--aim-size) * 1.06 - var(--sat-size) / 2) !important;');
+    // every action button keeps icon + caption; labels slightly enlarged
+    expect(read('src/ui/TouchControls.tsx')).toContain('<CrosshairIcon size={22} />');
+    expect(read('src/ui/TouchControls.tsx')).toContain('touch-btn-label touch-btn-label--fire');
+    expect(uiCss).toContain('font-size: clamp(0.5rem, 1.05vw, 0.625rem) !important;');
+    expect(uiCss).toContain('font-size: clamp(0.5625rem, 1.15vw, 0.6875rem) !important;');
     expect(read('src/game/touchLayout.ts')).toContain("return Math.max(66, touchAimSize(width) * 0.625);");
     // pause/death CHANGE CLASS is parchment, death buttons share width, RESPAWN NOW is taller
     expect(uiCss).toContain('.ui-layer .hud-root .death-overlay .death-actions .death-class-btn,');
