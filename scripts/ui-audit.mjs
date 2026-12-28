@@ -264,10 +264,18 @@ async function main() {
   await audit('main');
   await clickSel('.ui-play'); await sleep(250); await audit('mode');
   await clickSel('.ui-mode-card--tdm'); await sleep(250); await audit('deploy');
+  await clickSel('.rules-toggle');
+  if (!await evalJs("!!document.querySelector('.orders-config.expanded .ui-step')")) fail('castle match rules unavailable');
+  await clickSel('.rules-toggle');
   await clickSel('.ui-back'); await sleep(120); await clickSel('.ui-back'); await sleep(160);
   await clickSel('button[aria-label="Settings"]'); await sleep(250); await audit('settings');
   await clickSel('.ui-modal-close'); await sleep(120);
   await clickSel('.ui-play'); await sleep(120); await clickSel('.ui-mode-card--tdm'); await sleep(180); await clickSel('.ui-deploy-cta'); await sleep(280); await audit('class');
+  for (const name of ['Support', 'Recon', 'Assault']) {
+    await clickSel(`.armoury-tab:nth-child(${['Assault','Support','Recon'].indexOf(name)+1})`);
+    await sleep(120);
+    if (!await evalJs(`document.querySelector('.folio h2')?.textContent === '${name}'`)) fail('castle class selection: ' + name);
+  }
 
   // Desktop HUD + pause + results
   await send('Page.navigate', { url: URL_BASE + '&t=' + Date.now() });
@@ -311,6 +319,7 @@ async function main() {
       await evalJs(force);
       await sleep(110);
     }
+    await audit(`castle touch ${w}×${h}`);
     const layout = JSON.parse(await evalJs(LAYOUT));
     const tag = `touch ${w}×${h}`;
     if (layout.overlaps.length) fail(`${tag} overlapping controls: ${layout.overlaps.join(', ')}`);
@@ -353,6 +362,13 @@ async function main() {
     }
     pass(`${tag}: safe-area margins ok`);
   }
+  const compact = await evalJs(`(() => {
+    const fx = window.__royalCrossfire.postFX;
+    return fx.composer.renderTarget1.samples === 0 && fx.colorGradePass.enabled &&
+      !fx.sharpenPass.enabled && !fx.outputPass.enabled && fx.colorGradePass.uniforms.uEdgeAA.value;
+  })()`);
+  if (!compact) fail('Castle Low: compact render path unavailable');
+  else pass('Castle Low: single illustrated output pass without MSAA');
   const errors = events.filter((e) => e.method === 'Runtime.exceptionThrown' || (e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error'));
   if (errors.length) fail(`page errors: ${JSON.stringify(errors.slice(0, 2)).slice(0, 300)}`);
   else pass('no console/page errors');

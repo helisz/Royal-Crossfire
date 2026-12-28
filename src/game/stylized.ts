@@ -175,7 +175,16 @@ export function applyToonRim(
          float toonLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
          outgoingLight = mix(vec3(toonLuma), outgoingLight, uToonSat);
          outgoingLight = max((outgoingLight - 0.16) * uToonContrast + 0.16, 0.0);
-         outgoingLight += uToonRimColor * toonRim * uToonRimStrength;${sunShading}`,
+         outgoingLight += uToonRimColor * toonRim * uToonRimStrength;${sunShading}
+         ${key === 'engraved' ? `
+         // Preserve the baked colour separation of the receiver, brass fittings and steel.
+         float warm = smoothstep(.035,.26,diffuseColor.r-diffuseColor.b);
+         float sheen = abs(dot(sunN,normalize(vec3(.14,.81,.53))));
+         float glint = smoothstep(.78,.83,sheen) * (1. - smoothstep(.91,.945,sheen));
+         vec3 alloy = mix(vec3(.66,.76,.91),vec3(1.,.81,.47),warm);
+         outgoingLight *= mix(vec3(.55,.59,.69),vec3(.78,.82,.56),warm);
+         outgoingLight += alloy * (.34*glint + .54*sunSpec);
+         outgoingLight *= .56 + .44*smoothstep(.04,.22,toonRimNdv);` : ''}`,
       );
   };
   mat.customProgramCacheKey = () =>

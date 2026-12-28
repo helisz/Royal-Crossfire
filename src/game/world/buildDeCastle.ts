@@ -1,3 +1,5 @@
+import { limestone } from './limestone';
+import { paintCastle } from './castleArt';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { stylizeObject } from '../stylized';
@@ -65,21 +67,14 @@ export function preloadCastleGltf(variant: CastleVariant): Promise<GLTF> {
           if (toon.isMeshToonMaterial) {
             if (mesh.geometry?.hasAttribute('color')) toon.vertexColors = true;
             toon.shadowSide = THREE.FrontSide;
-            // Illustrated parchment grade: desaturate the authored grey PBR stone a little,
-            // lift the shadows and push it toward warm sandstone/cream before lighting.
             if (!toon.userData.inkGraded) {
               toon.userData.inkGraded = true;
-              toon.color.multiply(new THREE.Color().setRGB(1.0, 1.0, 0.98));
-              toon.onBeforeCompile = (shader) => {
-                shader.fragmentShader = shader.fragmentShader.replace(
-                  '#include <map_fragment>',
-                  `#include <map_fragment>
-                  float inkGradeLuma = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
-                  diffuseColor.rgb = mix( vec3( inkGradeLuma ), diffuseColor.rgb, 0.95 );
-                  diffuseColor.rgb = diffuseColor.rgb * vec3( 1.06, 1.025, 0.965 ) + vec3( 0.012, 0.01, 0.006 );`,
-                );
-              };
-              toon.customProgramCacheKey = () => 'castle-ink-parchment-grade';
+              if (/DE_(ground_cobble|stone_)/.test(toon.name)) {
+                toon.map = limestone(toon.name.includes('ground'), variant === 'mobile');
+                if (toon.name.includes('dark')) toon.color.multiplyScalar(.74);
+                if (toon.name.includes('trim')) toon.color.multiplyScalar(1.08);
+              }
+              paintCastle(toon);
             }
             toon.needsUpdate = true;
           }
@@ -135,15 +130,16 @@ export function addCastleVisuals(scene: THREE.Scene, variant: CastleVariant): bo
   // glass, water, ground planes and foliage keep their clean silhouettes; architecture,
   // crates, barrels, ironwork and cloth get the ink outline.
   addInkOutlines(root, {
-    width: 0.003,
-    maxWidth: 0.17,
+    width: 0.00165,
+    maxWidth: 0.064,
     color: '#2B241E',
     skip: (mesh) => {
       const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
       const ident = `${mesh.name ?? ''} ${(mat as THREE.Material | undefined)?.name ?? ''}`;
-      return !/DE_(stone|wood|iron|gold|roof|bark|cloth|straw|coal)/.test(ident);
+      return !/DE_(stone|wood|iron|gold|roof|bark|straw|coal)/.test(ident);
     },
   });
   scene.add(root);
+
   return true;
 }

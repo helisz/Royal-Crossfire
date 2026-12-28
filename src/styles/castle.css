@@ -1,0 +1,747 @@
+/* Castle campaign. Keep control dimensions independent of the in-game render scale. */
+.briefing,
+.armoury {
+  color: var(--ink-line);
+  font: 700 clamp(14px, 1.45vw, 22px) / 1.15 var(--font-hud);
+  pointer-events: auto;
+  text-transform: uppercase;
+}
+.briefing {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(310px, 1fr);
+  gap: clamp(14px, 3vw, 58px);
+  width: min(96%, 1500px);
+  margin: auto;
+  height: calc(var(--ui-vh) - var(--safe-top) - var(--safe-bottom) - 112px);
+  min-height: 230px;
+  max-height: 800px;
+}
+.atlas {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  position: relative;
+  background: var(--ink-line);
+  outline: 2px solid var(--brass-dark);
+  outline-offset: 3px;
+}
+.atlas img,
+.atlas-caption {
+  grid-area: 1/1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+.atlas-caption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: linear-gradient(transparent 30%, rgba(43, 36, 30, 0.35) 55%, var(--ink-line));
+  padding: 4%;
+  color: var(--parchment-bg);
+}
+.atlas-caption small,
+.folio small {
+  letter-spacing: 0.12em;
+}
+.atlas-caption h2,
+.orders-scroll h2,
+.folio h2 {
+  margin: 0.14em 0;
+  font: 900 clamp(24px, 3.35vw, 56px) / 1.05 var(--font-display);
+  letter-spacing: -0.035em;
+}
+.atlas-caption p,
+.folio p {
+  margin: 0.25em 0;
+  text-transform: none;
+  font: 600 clamp(15px, 1.55vw, 23px) / 1.15 var(--font-body);
+}
+.atlas-list {
+  display: flex;
+  border-top: 1px solid var(--brass-main);
+}
+.atlas-list button,
+.folio nav button,
+.armoury-back,
+.rules-toggle {
+  font: inherit;
+  text-transform: uppercase;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  min-height: 40px;
+  padding: 0.6em 0.25em;
+}
+.atlas-list button {
+  flex: 1;
+  color: var(--parchment-bg);
+  font-size: 0.93em;
+}
+.atlas-list span {
+  display: block;
+  font-size: 0.75em;
+  margin-bottom: 0.4em;
+  color: var(--parchment-shade);
+}
+.atlas-list button[aria-pressed='true'],
+.atlas-list button:hover {
+  background: var(--team-red);
+}
+.orders {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2vh;
+}
+.orders-scroll {
+  scrollbar-color: var(--brass-main) transparent;
+  overflow: auto;
+  padding: 2px 6px 4px 2px;
+}
+.orders-scroll h2 {
+  font-size: clamp(24px, 2.45vw, 42px);
+}
+.orders .ui-deploy-cta {
+  order: 1;
+  width: 100%;
+  flex-shrink: 0;
+}
+.orders-config {
+  display: flex;
+  flex-direction: column;
+}
+.orders-config .squad-row {
+  order: -1;
+}
+.briefing .orders-config:not(.expanded) .ui-form-row:not(.squad-row) {
+  display: none !important;
+}
+.rules-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-block: 1px solid var(--brass-dark);
+  margin: 1.1em 0 0.35em;
+}
+.rules-toggle span {
+  color: var(--team-red);
+}
+.ui-layer .briefing .orders .ui-form-row {
+  display: flex !important;
+  align-items: stretch;
+  flex-direction: column;
+  padding: 0.66em 0 !important;
+  gap: 0.4em !important;
+}
+.ui-layer .briefing .orders :is(.ui-team-select, .ui-presets, .ui-seg) {
+  display: flex !important;
+  width: 100%;
+  gap: 4px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.ui-layer .briefing .orders :is(.ui-team-select, .ui-presets, .ui-seg) button {
+  flex: 1;
+  min-width: 0 !important;
+  height: clamp(36px, 6vh, 56px) !important;
+  border: 0 !important;
+  border-bottom: 2px solid var(--brass-dark) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.ui-layer .briefing .orders :is(.ui-presets, .ui-seg) button.is-active {
+  color: var(--parchment-bg) !important;
+  background: var(--ink-line) !important;
+}
+.armoury {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  background: var(--parchment-shade);
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+.armoury-art {
+  position: absolute;
+  inset: 0;
+}
+.armoury-art .class-select-bg-img {
+  object-position: left center;
+}
+.armoury .armoury-back {
+  position: absolute;
+  top: calc(var(--safe-top) + 2vh);
+  left: calc(var(--safe-left) + 2vw);
+  color: var(--parchment-bg);
+  background: var(--ink-line);
+  padding-inline: 1em;
+}
+.folio {
+  position: relative;
+  width: 58%;
+  display: flex;
+  flex-direction: column;
+  padding: calc(5vh + var(--safe-top)) calc(4vw + var(--safe-right)) calc(4vh + var(--safe-bottom)) 8%;
+  clip-path: polygon(9% 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(
+    113deg,
+    var(--parchment-shade),
+    var(--parchment-bg) 25%,
+    var(--parchment-bg) 82%,
+    var(--parchment-shade)
+  );
+}
+.folio::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 1%;
+  width: 10%;
+  background: var(--brass-dark);
+  clip-path: polygon(90% 0, 92% 0, 2% 100%, 0 100%);
+}
+.folio header,
+.folio footer,
+.folio nav,
+.armoury-primary,
+.folio b {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4em;
+}
+.folio header {
+  border-bottom: 1px solid var(--brass-dark);
+  padding-bottom: 1.5vh;
+  letter-spacing: 0.08em;
+}
+.folio header span:last-child,
+.folio small {
+  color: var(--brass-dark);
+}
+.folio nav {
+  margin: 2.6vh 0;
+}
+.folio nav button {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4em;
+  border-bottom: 2px solid var(--brass-main);
+}
+.folio nav button[aria-pressed='true'],
+.folio nav button:hover {
+  background: var(--ink-line);
+  color: var(--parchment-bg);
+}
+.folio article {
+  overflow: auto;
+  flex: 1;
+  padding-right: 0.4em;
+}
+.folio h2 {
+  font-size: min(6vw, 10vh);
+  margin: 0.06em 0;
+}
+.folio h2 + p {
+  font-size: 1.32em;
+  font-style: italic;
+}
+.armoury-primary {
+  border-block: 1px solid var(--brass-main);
+  margin: 2.5vh 0;
+  padding: 1.5vh 0;
+}
+.armoury-primary strong {
+  display: block;
+  font: 900 1.32em var(--font-display);
+  margin: 0.23em 0;
+}
+.armoury-primary img {
+  width: 44%;
+  max-height: 13vh;
+  object-fit: contain;
+}
+.folio b {
+  justify-content: flex-start;
+}
+.folio summary {
+  cursor: pointer;
+  padding: 0.65em 0;
+  color: var(--team-red);
+}
+.folio footer {
+  border-top: 1px solid var(--brass-dark);
+  padding-top: 2vh;
+}
+.folio footer small {
+  display: block;
+}
+.folio footer button {
+  width: 45%;
+}
+@media (max-height: 550px), (max-width: 900px) {
+  .briefing {
+    width: 98%;
+    gap: 14px;
+    height: calc(var(--ui-vh) - var(--safe-top) - var(--safe-bottom) - 85px);
+  }
+  .atlas-caption p,
+  .atlas-list span,
+  .orders-scroll h2,
+  .folio nav svg {
+    display: none;
+  }
+  .atlas-list button {
+    font-size: 12px;
+  }
+  .ui-layer .briefing .orders .ui-form-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 0 !important;
+  }
+  .briefing .orders .ui-form-label {
+    min-width: 68px !important;
+    width: 68px !important;
+  }
+  .briefing .rules-toggle {
+    margin: 2px 0 0;
+    font: 700 14px var(--font-hud) !important;
+  }
+  .folio {
+    width: 61%;
+    padding: calc(2vh + var(--safe-top)) calc(2vw + var(--safe-right)) calc(2vh + var(--safe-bottom)) 7%;
+  }
+  .folio nav,
+  .armoury-primary {
+    margin: 1.4vh 0;
+  }
+  .folio h2 {
+    font-size: 8.5vh;
+  }
+  .folio h2 + p {
+    font-size: 1.1em;
+  }
+  .folio footer,
+  .armoury-primary {
+    padding-block: 1vh;
+  }
+  .folio footer div {
+    font-size: 12px;
+  }
+  .armoury-primary strong {
+    font-size: 1.1em;
+  }
+  .folio header {
+    font-size: 12px;
+  }
+  .folio nav button {
+    min-height: 36px;
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  .briefing {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .atlas {
+    flex: 1 0 210px;
+  }
+  .orders {
+    flex: 1 0 270px;
+  }
+  .folio {
+    width: 100%;
+    margin-top: 25vh;
+    clip-path: none;
+  }
+  .armoury-art {
+    bottom: 50%;
+  }
+  .armoury-art .class-select-bg-img {
+    object-position: left top;
+  }
+}
+.title-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .title-sparks i {
+    position: absolute;
+    top: 80%;
+    background: var(--brass-main);
+    width: 4px;
+    height: 4px;
+    animation: castle-rise 6s linear infinite;
+  }
+  .app[data-arena='de-castle'] .ui-brand,
+  .folio article,
+  .briefing {
+    animation: castle-reveal 0.23s ease-out;
+  }
+  .app[data-arena='de-castle'] .ui-result-crest {
+    animation: castle-seal 0.4s ease-out;
+  }
+  @keyframes castle-reveal {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  @keyframes castle-rise {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    35% {
+      opacity: 0.8;
+    }
+    100% {
+      transform: translate(3vw, -66vh) rotate(480deg);
+    }
+  }
+  @keyframes castle-seal {
+    from {
+      scale: 1.6;
+      opacity: 0;
+      rotate: -12deg;
+    }
+  }
+}
+
+.app[data-arena='de-castle'] .ui-layer .hud-root .hud-top .scoreboard-pill {
+  width: min(256px, calc(var(--ui-vw) - 238px)) !important;
+  grid-template-columns: 1fr 104px 1fr !important;
+}
+.app[data-arena='de-castle'] .ui-layer .hud-root .score-team {
+  display: none !important;
+}
+.app.is-touch[data-arena='de-castle'] .ui-layer .hud-root .hud-health {
+  left: calc(var(--safe-left) + 6px) !important;
+  bottom: calc(var(--safe-bottom) + 5px) !important;
+  width: min(19vw, 192px) !important;
+  transform: none !important;
+  pointer-events: none;
+}
+.app[data-arena='de-castle'] :is(.touch-controls, .tdm-touch-layer) {
+  color: var(--ink-line);
+}
+.app[data-arena='de-castle'] .ui-layer .tdm-dock {
+  background: transparent !important;
+  border: none !important;
+}
+.app[data-arena='de-castle'] .touch-btn:not(:active):not(.is-pressed):not(.is-active) {
+  opacity: 0.76;
+}
+.app[data-arena='de-castle'] .ui-layer .tdm-dock-btn svg.cooldown-ring {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  transform: rotate(-90deg);
+  color: var(--team-red);
+  pointer-events: none;
+}
+@media (max-height: 420px) {
+  .folio h2 + p {
+    display: none;
+  }
+  .folio summary {
+    padding: 0.3em 0;
+  }
+  .folio p {
+    font-size: 14px;
+  }
+  .folio article {
+    scrollbar-color: var(--brass-main) transparent;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app[data-arena='de-castle'] .hitmarker.is-head::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 2px solid var(--brass-main);
+    rotate: 45deg;
+    animation: castle-strike 0.19s ease-out forwards;
+  }
+  @keyframes castle-strike {
+    from {
+      scale: 0.42;
+    }
+    to {
+      scale: 1.2;
+      opacity: 0;
+    }
+  }
+  .app[data-arena='de-castle'] .kill-skull-slot {
+    animation: castle-seal 0.22s ease-out;
+  }
+  .app[data-arena='de-castle'] .ui-result-stats {
+    animation: castle-reveal 0.35s 0.12s both;
+  }
+}
+
+/* Campaign HUD. Use the same silhouettes for a mouse and a thumb. */
+.app[data-arena='de-castle'] .ui-layer .hud-root .hud-top .court-score {
+  padding: 0 !important;
+  background: var(--ink-line) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  clip-path: polygon(0 0, 100% 0, 94% 93%, 68% 93%, 66% 100%, 34% 100%, 32% 93%, 6% 93%) !important;
+  color: var(--parchment-bg) !important;
+  font: 800 clamp(23px, 3.8vh, 31px) / 1 var(--font-hud) !important;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  grid-template-columns: 1fr 84px 1fr !important;
+  width: min(258px, calc(var(--ui-vw) - 242px)) !important;
+}
+.court-score b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  height: calc(100% - 7px);
+  margin-bottom: 3px;
+  border-top: 2px solid var(--brass-main);
+  color: var(--parchment-bg);
+}
+.court-blue {
+  background: var(--team-blue);
+  clip-path: polygon(3% 0, 100% 0, 100% 100%, 19% 100%);
+  padding-left: 12%;
+}
+.court-red {
+  background: var(--team-red);
+  clip-path: polygon(0 0, 97% 0, 81% 100%, 0 100%);
+  padding-right: 12%;
+}
+.court-score small {
+  display: block;
+  font: 700 10px/1.2 var(--font-hud);
+  letter-spacing: 0.1em;
+  color: var(--parchment-shade);
+}
+.court-score .urgent {
+  color: var(--brass-main);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .court-score b {
+    animation: court-mark 0.23s ease-out;
+  }
+  @keyframes court-mark {
+    from {
+      translate: 0 -4px;
+      opacity: 0.5;
+    }
+  }
+}
+.app[data-arena='de-castle'] .ui-layer .hud-root :is(.hud-health, .weapon-readout, .hud-mobile-ammo) {
+  background: rgba(43, 36, 30, 0.9) !important;
+  color: var(--parchment-bg) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: inset 0 2px var(--brass-main) !important;
+}
+.app[data-arena='de-castle'] .ui-layer .hud-root .hud-health {
+  padding: 8px 13px 9px 10px !important;
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 95% 100%, 0 100%) !important;
+}
+.app[data-arena='de-castle'] .ui-layer .hud-root .hud-health .health-main {
+  display: flex !important;
+  flex-direction: column;
+  gap: 4px !important;
+}
+.court-condition {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  font: 800 21px/1 var(--font-hud);
+  font-variant-numeric: tabular-nums;
+  color: var(--parchment-bg);
+}
+.court-condition span + span {
+  font-size: 0.83em;
+  color: var(--parchment-shade);
+}
+.app[data-arena='de-castle'] .ui-layer .hud-root .hud-health .vitals-bars {
+  gap: 3px !important;
+}
+.app[data-arena='de-castle'] .ui-layer .hud-root .hud-health .vitals-bars .vitals-frame {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  height: 7px !important;
+  min-height: 0 !important;
+  background: var(--brass-dark) !important;
+}
+.app[data-arena='de-castle'] .ui-layer .hud-root .hud-health .vitals-bars .vitals-frame--shield {
+  height: 4px !important;
+}
+.app[data-arena='de-castle'] .ui-layer .hud-root .hud-health .vitals-bars .vitals-fill--health {
+  background: var(--team-red) !important;
+}
+.app[data-arena='de-castle'] .ui-layer .hud-root .weapon-readout {
+  min-width: 146px !important;
+  gap: 1px;
+  clip-path: polygon(9% 0, 100% 0, 100% 100%, 0 100%, 0 24%) !important;
+}
+.app[data-arena='de-castle']
+  .ui-layer
+  .hud-root
+  :is(.weapon-readout, .hud-mobile-ammo)
+  :is(
+    .hud-label,
+    .ammo-mag,
+    .ammo-slash,
+    .ammo-reserve,
+    .hud-mobile-mag,
+    .hud-mobile-reserve,
+    .hud-mobile-slash,
+    .hud-mobile-weapon,
+    .status-text
+  ) {
+  color: var(--parchment-bg) !important;
+  text-shadow: none !important;
+}
+.app[data-arena='de-castle']
+  .ui-layer
+  .hud-root
+  :is(.weapon-readout, .hud-mobile-ammo)
+  :is(.hud-label, .ammo-reserve, .hud-mobile-reserve, .hud-mobile-weapon, .is-empty) {
+  color: var(--parchment-shade) !important;
+  letter-spacing: 0.05em !important;
+}
+.court-magazine {
+  width: 100%;
+  margin-top: 3px;
+  height: 5px;
+  background: var(--brass-dark);
+  mask: repeating-linear-gradient(105deg, var(--ink-line) 0 5px, transparent 5px 7px);
+}
+.court-magazine i {
+  display: block;
+  height: 100%;
+  background: var(--parchment-bg);
+}
+.court-mobile-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--brass-main);
+}
+.app[data-arena='de-castle']
+  .ui-layer
+  :is(.touch-btn, .tdm-dock-btn, .tdm-class-btn, .touch-pause, .touch-fullscreen):not(:active):not(
+    .is-pressed
+  ):not(.is-active) {
+  background: rgba(43, 36, 30, 0.84) !important;
+  border: 2px solid var(--parchment-shade) !important;
+  box-shadow: 0 0 0 1px var(--ink-line) !important;
+  color: var(--parchment-bg) !important;
+}
+.app[data-arena='de-castle']
+  .ui-layer
+  :is(.touch-btn, .tdm-dock-btn, .tdm-class-btn, .touch-pause, .touch-fullscreen):not(:active):not(
+    .is-pressed
+  ):not(.is-active)
+  :is(svg, span) {
+  color: var(--parchment-bg) !important;
+  text-shadow: none !important;
+}
+.app[data-arena='de-castle'] .ui-layer button.touch-pause .touch-pause-bar {
+  background: var(--parchment-bg) !important;
+}
+.app[data-arena='de-castle']
+  .ui-layer
+  .touch-controls
+  .touch-btn.touch-btn--aim:not(:active):not(.is-pressed) {
+  background: var(--team-red) !important;
+  opacity: 0.92;
+}
+.app[data-arena='de-castle'] .ui-layer .ui-menu--title .ui-brand .ui-play {
+  background: var(--ink-line) !important;
+  color: var(--parchment-bg) !important;
+  border: none !important;
+  box-shadow: none !important;
+  height: clamp(32px, 5vh, 44px) !important;
+  min-height: 0 !important;
+  margin-top: 7px !important;
+  width: clamp(184px, 19vw, 270px) !important;
+  letter-spacing: 0.14em !important;
+  font-size: 13px !important;
+}
+.court-quick {
+  order: -1;
+  background: var(--team-red);
+  color: var(--parchment-bg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  width: clamp(184px, 19vw, 270px);
+  font: 800 clamp(16px, 1.7vw, 24px) / 1 var(--font-hud);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 2px solid var(--ink-line);
+  box-shadow:
+    inset 0 0 0 2px var(--brass-main),
+    2px 2px 0 var(--ink-line);
+  height: clamp(40px, 7.6vh, 66px);
+  margin-top: clamp(10px, 3vh, 32px);
+}
+.app[data-arena='de-castle'] .ui-layer .ui-menu--title .ui-brand .ui-play {
+  order: 2 !important;
+}
+.ui-brand .court-quick {
+  order: 1;
+}
+.court-quick:hover {
+  background: var(--brass-dark);
+}
+.court-quick:active {
+  translate: 2px 2px;
+}
+
+.app[data-arena='de-castle'] .ui-layer .ui-brand .court-quick {
+  font: 800 clamp(16px, 1.5vw, 21px) / 1 var(--font-hud) !important;
+  white-space: nowrap;
+  letter-spacing: 0.06em !important;
+}
+.app[data-arena='de-castle'] .hud-root .court-condition span,
+.app[data-arena='de-castle'] .hud-root .court-score :is(b, div, small) {
+  font-family: var(--font-hud) !important;
+  white-space: nowrap;
+}
+.app.is-touch[data-arena='de-castle'] .hud-root .court-condition span {
+  font-size: clamp(13px, 2.2vw, 19px) !important;
+}
+.app.is-touch[data-arena='de-castle'] .ui-layer .hud-root .hud-health {
+  width: min(22vw, 186px) !important;
+}
+.app[data-arena='de-castle'] .ui-layer .hud-root .weapon-slots .weapon-slot.slot-card {
+  border: 1px solid var(--ink-line) !important;
+  border-radius: 0 !important;
+  box-shadow: inset 0 -3px var(--brass-dark) !important;
+  background: var(--parchment-bg) !important;
+}
+.app[data-arena='de-castle'] .ui-layer .hud-root .weapon-slots .weapon-slot.slot-card.is-active {
+  background: var(--parchment-shade) !important;
+  box-shadow: inset 0 -4px var(--team-red) !important;
+}

@@ -18,6 +18,7 @@ import type { MapId } from './types';
 const COLOR_GRADE_SHADER = {
   uniforms: {
     tDiffuse: { value: null },
+    uEdgeAA: { value: false },
     uSaturation: { value: 0.93 },
     uContrast: { value: 1.08 },
     uShadowTint: { value: new THREE.Color('#eef4fa') },
@@ -40,6 +41,7 @@ const COLOR_GRADE_SHADER = {
   `,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
+    uniform bool uEdgeAA;
     uniform float uSaturation;
     uniform float uContrast;
     uniform vec3 uShadowTint;
@@ -54,17 +56,23 @@ const COLOR_GRADE_SHADER = {
     uniform vec2 uTexelSize;
     varying vec2 vUv;
 
-    float lumaAt(vec2 uv) {
-      return dot(texture2D(tDiffuse, uv).rgb, vec3(0.2126, 0.7152, 0.0722));
-    }
-
     float paperHash(vec2 p) {
       return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
     }
 
     void main() {
       vec4 texel = texture2D(tDiffuse, vUv);
+      // Reuse the four ink taps on Low instead of multisampling both composer targets.
+      vec2 dx = vec2(uTexelSize.x, 0.);
+      vec2 dy = vec2(0., uTexelSize.y);
+      vec3 n = texture2D(tDiffuse, vUv - dy).rgb;
+      vec3 s = texture2D(tDiffuse, vUv + dy).rgb;
+      vec3 e = texture2D(tDiffuse, vUv + dx).rgb;
+      vec3 w = texture2D(tDiffuse, vUv - dx).rgb;
+      vec3 lum = vec3(.2126,.7152,.0722);
+      float edge = abs(dot(n-s,lum)) + abs(dot(e-w,lum));
       vec3 col = max(texel.rgb, vec3(0.0));
+      if (uEdgeAA) col = mix(col, .25 * (n+s+e+w), .36 * smoothstep(.08,.48,edge));
 
       // Gentle shadow lift so dark corners retain readable detail instead of crushing to black.
       col = col + uShadowLift * (1.0 - smoothstep(0.0, 0.25, col));
@@ -91,12 +99,6 @@ const COLOR_GRADE_SHADER = {
       col = mix(vec3(finalLuma), col, uSaturation);
 
       // Illustrated ink edges: luminance gradient darkens contours/texture lines.
-      float lC = dot(max(texture2D(tDiffuse, vUv).rgb, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
-      float lN = lumaAt(vUv + vec2(0.0, -uTexelSize.y));
-      float lS = lumaAt(vUv + vec2(0.0, uTexelSize.y));
-      float lE = lumaAt(vUv + vec2(uTexelSize.x, 0.0));
-      float lW = lumaAt(vUv - vec2(uTexelSize.x, 0.0));
-      float edge = abs(lN - lS) + abs(lE - lW);
       float ink = smoothstep(0.045, 0.28, edge) * uInkStrength;
       col = mix(col, col * 0.14 + vec3(0.075, 0.06, 0.045), ink);
 
@@ -133,6 +135,10 @@ const COLOR_GRADE_SHADER = {
       col *= 1.0 - vig * uVignette;
 
       gl_FragColor = vec4(col, texel.a);
+      #ifdef CASTLE_OUTPUT
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      #endif
     }
   `,
 };
@@ -531,8 +537,8 @@ export class PostFX {
     const mapId = this.mapId;
     const castle = mapId === 'de-castle';
     const spooky = mapId === 'spooky-house';
-    const hatchBase = castle ? 0.36 : spooky ? 0.26 : 0.28;
-    const paperBase = castle ? 0.34 : spooky ? 0.26 : 0.28;
+    const hatchBase = castle ? 0.085 : spooky ? 0.26 : 0.28;
+    const paperBase = castle ? 0.33 : spooky ? 0.26 : 0.28;
     const scale = low ? 0.75 : 1;
     u.uHatchStrength.value = opts.hatch ? hatchBase * scale : 0;
     u.uPaperStrength.value = opts.paper ? paperBase * scale : 0;
@@ -563,7 +569,7 @@ export class PostFX {
             ? { sat: 0.68, vig: 0.11, knee: 0.86, kneeStr: 0.4, lift: 0.02, ink: 0.28, shadow: '#81878f', light: '#f6e5c4', sharp: 0.36, contrast: 1.09 }
             : spooky
               ? { sat: 0.88, vig: 0.12, knee: 0.86, kneeStr: 0.38, lift: 0.042, ink: 0.28, shadow: '#707380', light: '#ffe8c4', sharp: 0.36, contrast: 1.08 }
-              : { sat: 1.0, vig: 0.12, knee: 0.86, kneeStr: 0.42, lift: 0.02, ink: 0.34, shadow: '#7d90a6', light: '#f5e4c2', sharp: 0.36, contrast: 1.1 };
+              : { sat: 0.93, vig: 0.085, knee: 0.92, kneeStr: 0.39, lift: 0.038, ink: 0.31, shadow: '#acb6c6', light: '#fff0da', sharp: 0.24, contrast: 1.045 };
     u.uSaturation.value = grade.sat;
     u.uContrast.value = grade.contrast;
     u.uVignette.value = grade.vig;
@@ -573,12 +579,12 @@ export class PostFX {
     u.uInkStrength.value = grade.ink;
     (u.uShadowTint.value as THREE.Color).set(grade.shadow);
     (u.uHighlightTint.value as THREE.Color).set(grade.light);
-    u.uHatchStrength.value = castle ? 0.36 : spooky ? 0.26 : 0.28;
-    u.uPaperStrength.value = castle ? 0.34 : spooky ? 0.26 : 0.28;
+    u.uHatchStrength.value = castle ? 0.085 : spooky ? 0.26 : 0.28;
+    u.uPaperStrength.value = castle ? 0.33 : spooky ? 0.26 : 0.28;
     this.sharpenPass.uniforms.uSharpness.value = grade.sharp;
   }
 
-  setOptions(opts: { postProcessing: boolean; antiAlias: boolean; stylePass?: boolean }): void {
+  setOptions(opts: { postProcessing: boolean; antiAlias: boolean; stylePass?: boolean; low?: boolean }): void {
     this.postProcessingEnabled = opts.postProcessing;
     this.stylePass = !!opts.stylePass;
     const full = opts.postProcessing;
@@ -592,7 +598,23 @@ export class PostFX {
     this.colorGradePass.enabled = (full && this.gradingEnabled) || style;
     // Hardware 4x MSAA keeps silhouettes crisp without SMAA's slight softening; fall back to SMAA on WebGL1.
     this.smaaPass.enabled = opts.antiAlias && !this.msaaActive;
-    this.sharpenPass.enabled = full || style;
+    const compact = this.mapId === 'de-castle' && !!opts.low && !full && style;
+    const samples = this.msaaActive && (this.mapId !== 'de-castle' || (opts.antiAlias && !compact)) ? 4 : 0;
+    const target = this.composer.renderTarget1;
+    if (samples !== target.samples) {
+      const replacement = target.clone();
+      replacement.samples = samples;
+      this.composer.reset(replacement);
+    }
+    this.colorGradePass.uniforms.uEdgeAA.value = compact && opts.antiAlias;
+    if (this.outputPass.enabled === compact) {
+      const material = this.colorGradePass.material;
+      if (compact) material.defines.CASTLE_OUTPUT = 1;
+      else delete material.defines.CASTLE_OUTPUT;
+      material.needsUpdate = true;
+    }
+    this.outputPass.enabled = !compact;
+    this.sharpenPass.enabled = !compact && (full || style);
   }
 
   setSize(width: number, height: number, pixelRatio: number): void {

@@ -8,7 +8,7 @@ import {
 } from './exigentCharacter';
 import { buildGunModel, type GunParts } from './weaponModels';
 import { stylizeObject } from './stylized';
-import { getComicFlashTexture } from './muzzleFlash.js';
+import { getComicFlashTexture, getGoldFlash } from './muzzleFlash.js';
 import { addInkOutlines } from './inkOutline';
 import {
   BOT_SHIN_FOOT_LEN,
@@ -346,6 +346,7 @@ export function createBotRig(
   weaponId: WeaponId,
   inkOutlines = false,
   inkOutlineVisible = true,
+  castle = false,
 ): BotRig {
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -389,7 +390,7 @@ export function createBotRig(
   torso.add(lUpper, lFore);
   const armLeft: ArticulatedArm = { upper: lUpper, fore: lFore, meshes: [] };
 
-  const exigentVisual: ExigentCharacterInstance | null = createExigentCharacter(team);
+  const exigentVisual: ExigentCharacterInstance | null = createExigentCharacter(team, castle);
   if (exigentVisual) {
     if (inkOutlines) {
       addInkOutlines(exigentVisual.root, {
@@ -419,13 +420,14 @@ export function createBotRig(
   weaponPivot.add(gun);
 
   const flashMat = new THREE.SpriteMaterial({
-    map: getComicFlashTexture(),
+    map: castle ? getGoldFlash() : getComicFlashTexture(),
     depthWrite: false,
     depthTest: true,
     transparent: true,
     toneMapped: false,
     fog: false,
   });
+  if (castle) flashMat.color.setRGB(2.2, 1.8, 1.12);
   const muzzleFlash = new THREE.Sprite(flashMat);
   muzzleFlash.scale.setScalar(weaponId === 'sniper' ? 0.62 : 0.42);
   const muzzleObj = gun.userData.muzzle as THREE.Object3D | undefined;

@@ -30,6 +30,7 @@ export interface MuzzleFlashConfig {
 export const FLASH_CONFIGS: Record<'pistol' | 'smg' | 'shotgun' | 'hmg' | 'sniper', MuzzleFlashConfig>;
 
 export interface MuzzleFlashOptions {
+  gold?: boolean;
   withLight?: boolean;
   renderOrder?: number;
   variant?: MuzzleFlashVariant;
@@ -48,6 +49,7 @@ export interface MuzzleFlashInstance {
   dispose(): void;
 }
 
+export function getGoldFlash(): THREE.DataTexture;
 export function getComicFlashTexture(): THREE.DataTexture;
 
 export function createMuzzleFlash(

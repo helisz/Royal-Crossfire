@@ -469,7 +469,32 @@ export function isCastleCharacterReady(): boolean {
   return !!templates.castle || !!templates.castleHi;
 }
 
-export function createExigentCharacter(team: Team): ExigentCharacterInstance | null {
+const courtArmour = new WeakMap<THREE.Material,THREE.Material>();
+
+function brushedSteel(source: THREE.Material, team: Team) {
+  const cached = courtArmour.get(source);
+  if (cached) return cached;
+  const mat = source.clone();
+  applyTeamRim(mat, team, new THREE.Color(TEAM_HIGHLIGHT[team]), .12);
+  const base = mat.onBeforeCompile;
+  mat.onBeforeCompile = (shader,renderer) => {
+    base.call(mat,shader,renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float steel = 1. - smoothstep(.03,.18,abs(diffuseColor.r - diffuseColor.b));
+      float plane = dot(normalize(normal),normalize(vec3(.32,.84,.44)));
+      float band = smoothstep(.66,.71,plane)*(1.-smoothstep(.79,.85,plane));
+      outgoingLight *= mix(vec3(.76,.74,.78),vec3(.65,.72,.81),steel);
+      outgoingLight += vec3(.45,.48,.52)*steel*band;
+      outgoingLight *= .56 + .44*smoothstep(.06,.33,exigentNdv);
+      #include <opaque_fragment>
+    `);
+  };
+  mat.customProgramCacheKey=()=> 'court-armour-'+team;
+  courtArmour.set(source,mat);
+  return mat;
+}
+
+export function createExigentCharacter(team: Team, castle = false): ExigentCharacterInstance | null {
   const source = resolveSource();
   const tpl = source ? templates[source] : undefined;
   if (!tpl) return null;
@@ -485,7 +510,10 @@ export function createExigentCharacter(team: Team): ExigentCharacterInstance | n
     if (!mesh.isSkinnedMesh) return;
     const currentMat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.Material | undefined;
     const matName = (mesh.userData.exigentMatName as string | undefined) ?? currentMat?.name;
-    if (matName && materials.has(matName)) mesh.material = materials.get(matName)!;
+    if (matName && materials.has(matName)) {
+      const sourceMat = materials.get(matName)!;
+      mesh.material = castle ? brushedSteel(sourceMat, team) : sourceMat;
+    }
     if (mesh.name.toLowerCase().includes('fp_arms')) {
       // First-person arms are exported as a second skinned mesh sharing the skeleton;
       // full-body bots only draw the complete armor mesh.
@@ -813,13 +841,14 @@ export function warmupExigentRenderer(
   renderer: THREE.WebGLRenderer,
   camera: THREE.Camera,
   _variant: CharacterVariant = 'castle',
+  castle = false,
 ): void {
   void _variant;
   const source = resolveSource();
   if (!source || !templates[source]) return;
   const scene = new THREE.Scene();
-  const blue = createExigentCharacter('blue');
-  const red = createExigentCharacter('red');
+  const blue = createExigentCharacter('blue', castle);
+  const red = createExigentCharacter('red', castle);
   if (!blue) return;
   scene.add(blue.root);
   if (red) scene.add(red.root);

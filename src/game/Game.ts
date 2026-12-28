@@ -6,7 +6,7 @@ import {
   setCastleHighRes,
   warmupExigentRenderer,
 } from './exigentCharacter';
-import { gateFrame } from './frameLimit';
+import { castleScale, gateFrame } from './frameLimit';
 import { applyKillToStreak } from './killStreak';
 import { setGeometryDetail } from './geometryKit';
 import { createZombieRig } from './zombieModels';
@@ -742,10 +742,10 @@ export class Game implements ZombieHost {
         await this.warmModeRigsForLoading();
       } else {
         warmupExigentRenderer(this.renderer, this.camera);
-        warmupExigentRenderer(this.renderer, this.camera, 'castle');
+        warmupExigentRenderer(this.renderer, this.camera, 'castle', cfg.mapId === 'de-castle');
       }
       // Compile the active post-processing pass shaders (AA / bloom / N8AO / grading / output).
-      if (this.usePostFX && this.postFX) {
+      if ((this.usePostFX || this.world.mapId === 'de-castle') && this.postFX) {
         try {
           this.viewModel.reset();
           this.postFX.render(true);
@@ -1448,7 +1448,9 @@ export class Game implements ZombieHost {
     this.perfWindowTime = 0;
     this.perfWindowFrames = 0;
     let next = this.dynamicResolutionScale;
-    if (fps < 42 && this.dynamicResolutionScale > 0.65) {
+    if (this.world.mapId === 'de-castle') {
+      next = castleScale(next, fps, this.fpsLimit);
+    } else if (fps < 42 && this.dynamicResolutionScale > 0.65) {
       next = Math.max(0.65, this.dynamicResolutionScale * 0.85);
     } else if (fps > 57 && this.dynamicResolutionScale < 1) {
       next = Math.min(1, this.dynamicResolutionScale + 0.07);
@@ -1556,6 +1558,7 @@ export class Game implements ZombieHost {
     this.postFX?.setOptions({
       postProcessing: postEnabled,
       antiAlias: next.antiAlias,
+      low: next.tier === 'low',
       stylePass: styleIllustrated,
     });
     this.applyShadowQuality();
@@ -1620,6 +1623,7 @@ export class Game implements ZombieHost {
     this.postFX?.setOptions({
       postProcessing: this.gfx.postProcessing,
       antiAlias: this.gfx.antiAlias,
+      low: this.gfx.tier === 'low',
       stylePass: true,
     });
     this.postFX?.setColorGrading(true);

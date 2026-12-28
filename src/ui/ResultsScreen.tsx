@@ -5,6 +5,7 @@ import { ScoreboardTable } from './ScoreboardTable';
 import { CrownIcon } from './icons';
 
 interface ResultsScreenProps {
+  castle?: boolean;
   result: MatchResult;
   onPlayAgain: () => void;
   onMenu: () => void;
@@ -18,8 +19,13 @@ const OUTCOME_COPY = {
   draw: { title: 'DRAW', line: 'No one leaves clean.' },
 } as const;
 
-export function ResultsScreen({ result, onPlayAgain, onMenu, onChangeMap }: ResultsScreenProps) {
+export function ResultsScreen({ castle, result, onPlayAgain, onMenu, onChangeMap }: ResultsScreenProps) {
   const copy = OUTCOME_COPY[result.outcome];
+  const line = castle ? {
+    victory: 'Your banner flies over the keep.',
+    defeat: 'The keep has fallen.',
+    draw: 'The courtyard remains contested.',
+  }[result.outcome] : copy.line;
   const p = result.player;
 
   return (
@@ -34,7 +40,7 @@ export function ResultsScreen({ result, onPlayAgain, onMenu, onChangeMap }: Resu
           <div className="ui-result-head">
             <img className="ui-result-crest" src={LOGO_MARK_URL} alt="" draggable={false} />
             <h2 className="ui-result-title typo-title-hero">{copy.title}</h2>
-            <p className="ui-result-line typo-body">{copy.line}</p>
+            <p className="ui-result-line typo-body">{line}</p>
           </div>
           <div className="ui-result-score" aria-label={'Blue ' + result.blueScore + ', Red ' + result.redScore}>
             <span className="ui-score-label">BLUE</span>

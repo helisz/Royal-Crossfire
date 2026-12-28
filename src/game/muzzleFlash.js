@@ -152,6 +152,29 @@ function resolveConfig(type, variant) {
 }
 
 let comicFlashTextureCache = null;
+let goldFlash;
+
+/** Layered flame, tapered rays and the amber envelope share one sprite draw. */
+export function getGoldFlash() {
+  if (goldFlash) return goldFlash;
+  const size = 128;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let i=0; i<size*size; i++) {
+    const x = (i%size+.5)/64-1, y = (Math.floor(i/size)+.5)/64-1;
+    const a = Math.atan2(y,x), r = Math.hypot(x,y);
+    const rays = .29 + (.48+.15*Math.cos(a*3))*Math.pow(1-Math.abs(Math.sin(a*5)),2);
+    const hot = r<rays*.72;
+    const orange = r<rays;
+    pixels.set([255,hot?245:orange?183:124,hot?172:orange?52:21,
+      hot?255:orange?247:Math.round(180*Math.max(0,1-r)**2)],4*i);
+  }
+  const tex = new THREE.DataTexture(pixels,size,size);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  tex.magFilter=tex.minFilter=THREE.LinearFilter;
+  tex.needsUpdate=true;
+  goldFlash=tex;
+  return tex;
+}
 
 /**
  * Hand-drawn comic starburst texture (DataTexture, no canvas dependency):
@@ -235,7 +258,7 @@ export function createMuzzleFlash(weaponType, options = {}) {
   offsetGroup.add(meshRoot);
 
   const material = new THREE.SpriteMaterial({
-    map: getComicFlashTexture(),
+    map: options.gold ? getGoldFlash() : getComicFlashTexture(),
     transparent: true,
     opacity: 1,
     depthTest: false,
@@ -296,6 +319,12 @@ export function createMuzzleFlash(weaponType, options = {}) {
       meshRoot.rotation.z = type === 'sniper' ? (Math.random() - 0.5) * 0.3 : Math.random() * Math.PI * 2;
     }
 
+    if (options.gold) {
+      material.rotation = Math.random() * Math.PI;
+      material.color.setRGB(2.3,1.7,1.1);
+      sx *= .84;
+      sy *= .84;
+    }
     peakScale.set(sx, sy, 1);
     meshRoot.scale.copy(peakScale);
     material.opacity = 1;

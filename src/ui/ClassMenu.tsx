@@ -1,13 +1,14 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { TDM_CLASSES, TDM_CLASS_ORDER, THROWABLES } from '../game/classes';
 import { WEAPONS } from '../game/config';
-import type { TdmClassId, WeaponId, WeaponMode } from '../game/types';
+import type { MatchConfig, TdmClassId, WeaponId, WeaponMode } from '../game/types';
 import { CLASS_BACKGROUNDS } from './classBackgrounds';
 import { ClassGlyph, SkillIcon, ThrowableIcon, WeaponIcon } from './icons';
 
 export type ClassMenuMode = 'pre' | 'live';
 
 interface ClassMenuProps {
+  match: MatchConfig;
   mode: ClassMenuMode;
   selected: TdmClassId;
   currentClassId: TdmClassId;
@@ -91,6 +92,7 @@ function WeaponDetail({
  * class's loadout and skill details below.
  */
 export function ClassMenu({
+  match,
   mode,
   selected,
   currentClassId,
@@ -126,6 +128,7 @@ export function ClassMenu({
         const step = event.code === 'ArrowRight' ? 1 : -1;
         const next = TDM_CLASS_ORDER[(idx + step + TDM_CLASS_ORDER.length) % TDM_CLASS_ORDER.length];
         handlersRef.current.onSelect(next);
+        panelRef.current?.querySelectorAll<HTMLButtonElement>('.armoury-tab')[TDM_CLASS_ORDER.indexOf(next)]?.focus();
         return;
       }
       if (event.code === 'Enter') {
@@ -191,7 +194,7 @@ export function ClassMenu({
 
   // Start keyboard focus on the selected tab so Enter/Tab work without a mouse.
   useEffect(() => {
-    const target = panelRef.current?.querySelector<HTMLElement>('.class-select-tab.is-active');
+    const target = panelRef.current?.querySelector<HTMLElement>('.class-select-tab.is-active, .folio [aria-pressed=true]');
     target?.focus({ preventScroll: true });
   }, []);
 
@@ -202,6 +205,65 @@ export function ClassMenu({
       : selected === currentClassId
         ? 'CONFIRM'
         : 'APPLY ON RESPAWN';
+  if (match.mapId === 'de-castle') {
+    const primary = WEAPONS[mainGun];
+    const secondary = WEAPONS[shortGun];
+    return (
+      <div className="armoury" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="armoury-art" aria-hidden="true">
+          {TDM_CLASS_ORDER.map(id => (
+            <img key={id} src={CLASS_BACKGROUNDS[id]} alt="" draggable={false}
+              className={'class-select-bg-img' + (id === selected ? ' is-active' : '')} />
+          ))}
+        </div>
+        <button type="button" className="armoury-back" onClick={onCancel}>
+          ←　{mode === 'pre' ? 'Back' : 'Cancel'}
+        </button>
+        <div className="folio" ref={panelRef}>
+          <header><span>{match.playerTeam} team　 /　 {title}</span>
+            <span>Castle Defense</span>
+          </header>
+          <nav role="group" aria-label="Class">
+            {TDM_CLASS_ORDER.map(id => (
+              <button type="button" key={id} aria-pressed={selected === id}
+                className="armoury-tab"
+                onClick={() => onSelect(id)}>
+                <ClassGlyph classId={id} size={18} /> {TDM_CLASSES[id].name}
+              </button>
+            ))}
+          </nav>
+          <article key={selected} aria-live="polite">
+            <h2>{selectedDef.name}</h2>
+            <p>{selectedDef.tagline}</p>
+            <div className="armoury-primary">
+              <div><small>{gamepadMode ? 'Y' : '2'}　 /　 Primary · {primary.mode}</small>
+                <strong>{primary.name}</strong>
+                <span>{primary.damage} DMG　{primary.magSize} MAG　{primary.range}m</span>
+              </div>
+              <img src={import.meta.env.BASE_URL + 'guns/' + mainGun + '.png'} alt="" />
+            </div>
+            <b><SkillIcon skill={selectedDef.skillId} size={21} />
+              {gamepadMode ? 'LB' : '4'}　{selectedDef.skillName}　 /　{selectedDef.skillCooldown}s</b>
+            <p>{selectedDef.skillBlurb}</p>
+            <details>
+              <summary>Equipment details</summary>
+              <p>{selectedDef.blurb}</p>
+              <p>{secondary.name} · {secondary.mode} · {secondary.damage} DMG · {secondary.magSize} MAG · {secondary.range}m</p>
+              <p>{gamepadMode ? 'RB' : '3'} · {throwable.name}　{throwable.blurb}</p>
+            </details>
+          </article>
+          <footer>
+            <div>
+              {mode === 'live' && <small>Now · {currentClassId} {pendingClassId && ' / Next · ' + pendingClassId}</small>}
+              <span>{gamepadMode ? 'Y' : '1'}　{secondary.name}</span>
+              <b><ThrowableIcon throwable={selectedDef.throwableId} size={16} />{throwable.name} ×{selectedDef.throwableCount}</b>
+            </div>
+            <button type="button" className="ui-cta" onClick={onConfirm}>{confirmLabel}　→</button>
+          </footer>
+        </div>
+      </div>
+    );
+  }
   const footNote =
     mode === 'pre'
       ? 'Deploying as ' + selectedDef.name

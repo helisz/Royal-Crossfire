@@ -1,3 +1,5 @@
+import { addCourtyardGallery, addMountainPass, addVault } from './castleMasonry';
+import { addCastleSkyline, addChapelLight, castleTime } from './castleArt';
 import * as THREE from 'three';
 import { NavGrid } from '../nav';
 import {
@@ -167,6 +169,7 @@ const SKY_FRAG = /* glsl */ `
   uniform vec3 sunDir;
   uniform vec3 sunColor;
   uniform float cloudAmount;
+  uniform float castleSky;
   uniform vec3 cloudColor;
   uniform vec3 cloudShade;
   uniform vec3 cloudInk;
@@ -254,11 +257,11 @@ const SKY_FRAG = /* glsl */ `
 
     if (cloudAmount > 0.001 && h > 0.004) {
       vec2 cuv = dir.xz / (max(h, 0.0) + 0.36);
-      vec2 res = cloudCluster(cuv * 1.18, mix(0.2, 0.47, cloudAmount), light2, lowSky);
+      vec2 res = cloudCluster(cuv * mix(1.18,1.68,castleSky), mix(0.2, 0.47, cloudAmount), light2, lowSky);
       float d = res.x;
       float lit = res.y;
       float mask = smoothstep(-0.011, 0.011, d);
-      float outline = 1.0 - smoothstep(0.024, 0.055, abs(d));
+      float outline = 1.0 - smoothstep(mix(.024,.003,castleSky), mix(.055,.013,castleSky), abs(d));
       float band = smoothstep(0.08, 0.27, h) * (1.0 - smoothstep(0.76, 0.97, h));
       float litStep = smoothstep(0.44, 0.54, lit);
       litStep = mix(litStep, 1.0, sunSide * 0.25);
@@ -274,7 +277,7 @@ const SKY_FRAG = /* glsl */ `
         vec2 res2 = cloudCluster(cuv * 1.85 + vec2(4.2, 7.7), mix(0.18, 0.4, cloudAmount * 0.9), light2, 0.0);
         float d2 = res2.x;
         float mask2 = smoothstep(-0.01, 0.01, d2);
-        float outline2 = 1.0 - smoothstep(0.018, 0.046, abs(d2));
+        float outline2 = 1.0 - smoothstep(mix(.018,.003,castleSky), mix(.046,.012,castleSky), abs(d2));
         float band2 = smoothstep(0.16, 0.35, h) * (1.0 - smoothstep(0.6, 0.86, h));
         float lit2 = smoothstep(0.44, 0.54, res2.y);
         vec3 fill2 = mix(mix(cloudShade, cloudColor, 0.25), cloudColor, lit2);
@@ -460,12 +463,19 @@ export class World {
     } else if (mapId === 'de-castle') {
       this.spawns = CASTLE_TEAM_SPAWNS;
       this.scene.background = new THREE.Color('#93acc4');
-      this.scene.fog = new THREE.Fog(0xeadfc6, 26, 112);
+      this.scene.fog = new THREE.Fog(0xf8e9d3, 15, 108);
       this.setupCastleLights();
       this.buildSky();
       this.buildCastleColliders();
       this.buildCastleBoundary();
-      addCastleVisuals(this.scene, castleVariant);
+      if (addCastleVisuals(this.scene, castleVariant)) {
+        const projection = addChapelLight(this.scene, getGeometryDetail() === 'low');
+        if (projection) this.track(projection);
+        this.track(addCastleSkyline(this.scene));
+        this.track(addMountainPass(this.scene));
+        this.track(addCourtyardGallery(this.scene));
+        this.track(addVault(this.scene));
+      }
       this.nav = new NavGrid({
         // NavGrid checks XZ blockers without Y: only keep ground-level solids so overhead
         // merlons/parapets never seal off gate passages for bots.
@@ -611,12 +621,12 @@ export class World {
   private setupCastleLights(): void {
     const lowDetail = getGeometryDetail() === 'low';
     // Illustrated Arcade palette: cool blue sky fill + warm sandstone bounce + golden key.
-    const ambient = new THREE.AmbientLight('#c0cfdd', lowDetail ? 0.46 : 0.55);
+    const ambient = new THREE.AmbientLight('#c5d1e5', lowDetail ? 0.75 : 0.81);
     this.scene.add(ambient);
-    const hemi = new THREE.HemisphereLight('#dbeaf6', '#b29a7b', lowDetail ? 0.9 : 1.05);
+    const hemi = new THREE.HemisphereLight('#b2d9ff', '#c09070', lowDetail ? 1.15 : 1.2);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight('#ffe9c8', 3.45);
+    const sun = new THREE.DirectionalLight('#fff0d1', 3.02);
     sun.position.set(-13, 22, 20);
     sun.target.position.set(0, 0, 0);
     sun.castShadow = true;
@@ -641,7 +651,7 @@ export class World {
     this.scene.add(fill);
     const rim = new THREE.DirectionalLight('#ffd4a8', 0.3);
     rim.position.set(16, 11, -24);
-    this.scene.add(rim);
+    if (!lowDetail) this.scene.add(rim);
 
     // Warm torch/forge pools with flicker + additive glow halos (no shadow cost).
     const makeGlowTexture = (inner: string, mid: string): THREE.CanvasTexture | null => {
@@ -686,9 +696,9 @@ export class World {
       [1.9, 3.45, 17.55, 7.5, 12, '#ffad5e', 2.2, 8.8], // South gatehouse torches
     ];
     let idx = 0;
-    // Mobile low keeps only 3 real point lights (B hall, forge, well/middle) and still
+    // Mobile low keeps two real point lights (B hall, forge) and still
     // draws every additive halo sprite; the baked AO/vertex lighting carries the rest.
-    const lowLightMask = new Set([0, 2, 3]);
+    const lowLightMask = new Set([0, 2]);
     for (let specIndex = 0; specIndex < pointSpecs.length; specIndex++) {
       const [x, y, z, intensity, distance, color, haloScale, speed] = pointSpecs[specIndex];
       let light: THREE.PointLight | null = null;
@@ -982,12 +992,13 @@ export class World {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color(isCastle ? '#6F9EC4' : isShipment ? '#8AAEC9' : '#709AC2') },
-        horizonColor: { value: new THREE.Color(isCastle ? '#f1e4c6' : isShipment ? '#efe3ca' : '#f0e7d4') },
+        topColor: { value: new THREE.Color(isCastle ? '#86b8d8' : isShipment ? '#8AAEC9' : '#709AC2') },
+        horizonColor: { value: new THREE.Color(isCastle ? '#ecdcc6' : isShipment ? '#efe3ca' : '#f0e7d4') },
         lowColor: { value: new THREE.Color(isCastle ? '#dcc8a4' : isShipment ? '#d8c9ad' : '#d9cbb1') },
         sunDir: { value: sunDir },
         sunColor: { value: new THREE.Color('#ffe7c0') },
-        cloudAmount: { value: isCastle ? 0.82 : isShipment ? 0.52 : 0.72 },
+        castleSky: { value: isCastle ? 1 : 0 },
+        cloudAmount: { value: isCastle ? 0.63 : isShipment ? 0.52 : 0.72 },
         cloudColor: { value: new THREE.Color('#fff8e8') },
         cloudShade: { value: new THREE.Color('#d9c2a0') },
         cloudInk: { value: new THREE.Color('#3B2E22') },
@@ -1863,6 +1874,7 @@ export class World {
       }
     }
 
+    if (this.mapId === 'de-castle') castleTime.value = t;
     if (this.castleFlicker.length > 0) {
       for (let i = 0; i < this.castleFlicker.length; i++) {
         const f = this.castleFlicker[i];

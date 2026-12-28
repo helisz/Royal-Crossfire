@@ -227,6 +227,7 @@ export function Hud({
 }: HudProps) {
   const { player, blueScore, redScore, timeLeft, scoreLimit, feed, weapons, scoreRows, zombie } = snapshot;
   const zombieRun = !!zombie;
+  const castle = snapshot.mapId === 'de-castle';
   const [hitmarker, setHitmarker] = useState<HitmarkerState | null>(null);
   const [immuneNotice, setImmuneNotice] = useState<{ id: number } | null>(null);
   const [shieldPing, setShieldPing] = useState<{ id: number } | null>(null);
@@ -609,6 +610,13 @@ export function Hud({
         </header>
       ) : (
         <header className="hud-top">
+          {castle ? (
+            <div className="scoreboard-pill court-score" aria-label={`Blue ${blueScore}, red ${redScore}, first to ${scoreLimit}`}>
+              <b className="court-blue" key={'b'+blueScore}><CrownIcon size={16}/>{blueScore}</b>
+              <div className={timeLeft <= 30 ? 'urgent' : ''}>{formatTime(timeLeft)}<small>FIRST TO {scoreLimit}</small></div>
+              <b className="court-red" key={'r'+redScore}>{redScore}<CrownIcon size={16}/></b>
+            </div>
+          ) : (
           <HudPlaque className="scoreboard-pill" aria-label="Match score">
             <div className="score-side score-side--blue">
               <span className="score-team typo-hud-label">BLUE</span>
@@ -629,6 +637,7 @@ export function Hud({
               <span className="score-team typo-hud-label">RED</span>
             </div>
           </HudPlaque>
+          )}
         </header>
       )}
 
@@ -762,6 +771,10 @@ export function Hud({
         aria-label={`Shield ${Math.round(clamp01(player.shield / Math.max(1, player.maxShield)) * 100)}%, health ${Math.round(clamp01(player.health / Math.max(1, player.maxHealth)) * 100)}%`}
       >
         <div className="health-main">
+          {castle && <div className="court-condition">
+            <span>✚ {Math.ceil(player.health)}</span>
+            <span>◆ {Math.ceil(player.shield)}</span>
+          </div>}
           <div className="vitals-bars">
             <div className="vitals-frame vitals-frame--shield">
               <div
@@ -794,6 +807,9 @@ export function Hud({
               {player.reserveAmmo}
             </span>
           </div>
+          {castle && <div className="court-magazine" aria-hidden="true">
+            <i style={{width: (100 * clamp01(player.ammo / Math.max(1,player.magSize)))+'%'}} />
+          </div>}
           <div className="weapon-status">
             {player.reloading ? (
               <>
@@ -880,7 +896,8 @@ export function Hud({
             ' in reserve'
           }
         >
-          <span className="hud-mobile-weapon typo-hud-label">{def.shortName}</span>
+          <span className="hud-mobile-weapon typo-hud-label">{castle && player.reloading ? 'RELOAD' : def.shortName}</span>
+          {castle && player.reloading && <div className="court-mobile-progress" style={{width: player.reloadProgress * 100 + '%'}} />}
           <span className="hud-mobile-ammo-line">
             <span className={'hud-mobile-mag typo-hud-number' + (player.ammo === 0 ? ' is-empty' : '')}>{player.ammo}</span>
             <span className="hud-mobile-slash typo-hud-number">/</span>

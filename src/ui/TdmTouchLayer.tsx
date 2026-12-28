@@ -118,6 +118,12 @@ export function TdmTouchLayer({
         if (!skillDisabled) onUseSkill();
       })}
     >
+      {snapshot.mapId === 'de-castle' && cooling && (
+        <svg className="cooldown-ring" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="18" pathLength="1" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeDasharray="1" strokeDashoffset={player.skillCooldown / classDef.skillCooldown} />
+        </svg>
+      )}
       <span className="tdm-dock-key" aria-hidden="true">4</span>
       {player.skillId ? <SkillIcon skill={player.skillId} size={18} /> : <ClassIcon size={18} />}
       <span className="tdm-dock-label">{cooling ? cooldownSeconds + 's' : 'READY'}</span>

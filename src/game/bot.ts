@@ -179,7 +179,7 @@ export class Bot implements Combatant {
     this.yaw = yaw;
     this.scanSeed = Math.random() * 10;
     this.zigzagPhase = Math.random() * Math.PI * 2;
-    this.rig = createBotRig(team, weaponId, true, game.inkOutlinesActive);
+    this.rig = createBotRig(team, weaponId, true, game.inkOutlinesActive, game.world.mapId === 'de-castle');
     this.bindRigEvents();
     this.rig.root.position.set(this.x, this.y, this.z);
     this.rig.root.rotation.y = this.yaw;
@@ -259,7 +259,7 @@ export class Bot implements Combatant {
       const mesh = obj as THREE.Mesh;
       if (mesh.geometry && !mesh.geometry.userData?.shared) mesh.geometry.dispose();
     });
-    this.rig = createBotRig(this.team, weaponId, true, this.game.inkOutlinesActive);
+    this.rig = createBotRig(this.team, weaponId, true, this.game.inkOutlinesActive, this.game.world.mapId === 'de-castle');
     this.bindRigEvents();
     this.rig.root.position.set(this.x, this.y, this.z);
     this.rig.root.rotation.y = this.yaw;

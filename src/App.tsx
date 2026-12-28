@@ -285,7 +285,7 @@ export default function App() {
       if (button.classList.contains('ui-buy')) return; // explicit success/error sound in handlers
       if (button.classList.contains('toggle')) audioEngine.uiToggle();
       else if (button.classList.contains('settings-tab')) audioEngine.uiTab();
-      else if (button.classList.contains('ui-class-card') || button.classList.contains('class-select-tab')) audioEngine.uiSelect();
+      else if (button.classList.contains('ui-class-card') || button.classList.contains('class-select-tab') || button.classList.contains('armoury-tab')) audioEngine.uiSelect();
       else if (button.classList.contains('ui-cta') || button.classList.contains('ui-play')) {
         audioEngine.uiStart();
       } else if (button.classList.contains('ui-btn--primary')) audioEngine.uiConfirm();
@@ -706,6 +706,7 @@ export default function App() {
 
   return (
     <div
+      data-arena={phase === 'menu' ? preferences.config.mapId : snapshot.mapId}
       className={`app app--${phase}${isTouchUi ? ' is-touch' : ''}${gamepadUiActive ? ' is-gamepad' : ''}${showFullscreenBtn ? ' has-fullscreen-btn' : ''}${classMenu ? ' has-class-menu' : ''}`}
     >
       <canvas ref={canvasRef} className="game-canvas" aria-label="Royal Crossfire game world" />
@@ -863,6 +864,7 @@ export default function App() {
 
       {gameVisible && phase === 'ended' && !classMenu && !snapshot.zombieResult && snapshot.result && (
         <ResultsScreen
+          castle={snapshot.mapId === 'de-castle'}
           result={snapshot.result}
           onPlayAgain={handlePlayAgain}
           onMenu={handleQuit}
@@ -872,6 +874,7 @@ export default function App() {
 
       {gameVisible && classMenu && (
         <ClassMenu
+          match={preferences.config}
           mode={classMenu.mode}
           selected={classMenu.selected}
           currentClassId={currentClassId}

@@ -561,11 +561,11 @@ export class ViewModel {
     this.weapons.clear();
   }
 
-  private createWeaponView(id: WeaponId, team: 'blue' | 'red'): WeaponView {
+  private createWeaponView(id: WeaponId, _team: 'blue' | 'red'): WeaponView {
     const type = weaponTypeOf(id);
-    void team;
+    const engraved = this.mapId === 'de-castle';
     const group = buildGunModel(id, { firstPerson: true });
-    stylizeObject(group, { rim: { color: '#ffe2ba', strength: 0.26, key: 'weapon', saturation: 1.26, contrast: 1.1, sunlit: true } });
+    stylizeObject(group, { rim: { color: '#ffe2ba', strength: engraved ? 0.12 : 0.26, key: engraved ? 'engraved' : 'weapon', saturation: engraved ? 1.03 : 1.26, contrast: 1.1, sunlit: true } });
     addInkOutlines(group, { width: 0.0021, maxWidth: 0.012, color: '#2B241E' });
     const cfg = WEAPON_VIEW_CONFIG[id];
     const hipPos = cfg.hip.pos;
@@ -588,6 +588,7 @@ export class ViewModel {
     }
 
     const muzzleFlash = createMuzzleFlash(type, {
+      gold: engraved,
       withLight: true,
       renderOrder: 20,
       variant: 'castle',
@@ -1689,6 +1690,14 @@ export class ViewModel {
       rx += w.kick * 0.092;
       ry += w.kickYaw * 0.04;
       rz += w.kickYaw * 0.022;
+
+      // Short receiver snap with a softer return. This is cosmetic and fades on ADS.
+      if (this.mapId === 'de-castle' && type === 'smg') {
+        const impulse = w.triggerPulse * (1 - ads);
+        z += impulse * .012;
+        rz -= impulse * .014;
+        rx += impulse * .011;
+      }
 
       // Look-inertia sway: weapon lags naturally behind camera turns/pitch for tactile weight (+30%).
       const swayScale = (1 - 0.35 * state.sprintAmount) * (1 - 0.72 * ads);

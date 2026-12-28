@@ -61,6 +61,7 @@ export function MainMenu({
 }: MainMenuProps) {
   const [view, setView] = useState<MenuView>(initialView);
   const [modal, setModal] = useState<MenuModal>(null);
+  const [advanced, setAdvanced] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const fullscreen = useFullscreen();
   const activeMap = MAPS.find((m) => m.id === config.mapId) ?? MAPS[0];
@@ -238,6 +239,7 @@ export function MainMenu({
   }
 
   if (view === 'deploy') {
+    const castle = activeMap.id === 'de-castle';
     return (
       <div className="ui-menu ui-menu--deploy">
         <div className="ui-topbar">
@@ -261,7 +263,25 @@ export function MainMenu({
           {helpButton}
         </div>
 
-        <div className="ui-map-layout">
+        <div className={castle ? 'briefing' : 'ui-map-layout'}>
+          {castle ? (
+            <section className="atlas">
+              <img src={import.meta.env.BASE_URL + 'arenas/de-castle.webp'} alt="" />
+              <div className="atlas-caption">
+                <small>{activeMap.size}　 /　 {activeMap.tag}</small>
+                <h2>{activeMap.name}</h2>
+                <p>{activeMap.blurb}</p>
+              </div>
+              <div className="atlas-list" role="group" aria-label="Map">
+                {visibleMaps.map((map, index) => (
+                  <button key={map.id} type="button" aria-pressed={map.id === activeMap.id}
+                    onClick={() => setConfig({ mapId: map.id })}>
+                    <span>0{index + 1}</span>{map.name}
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : (
           <div className="ui-map-column">
             <span className="ui-column-title">MAP LIST</span>
             <div className="ui-maps" role="radiogroup" aria-label="Map">
@@ -286,17 +306,19 @@ export function MainMenu({
             </div>
           </div>
 
-          <div className="ui-options-column">
+          )}
+          <div className={castle ? 'orders' : 'ui-options-column'}>
             <button
               type="button"
               className="ui-cta ui-deploy-cta"
-              aria-label="Deploy match"
+              aria-label={castle ? 'Choose class' : 'Deploy match'}
               onClick={onDeploy}
             >
-              DEPLOY
+              {castle ? 'CHOOSE CLASS　→' : 'DEPLOY'}
             </button>
-            <span className="ui-column-title">GAME OPTIONS</span>
-            <div className="ui-options">
+            {!castle && <span className="ui-column-title">GAME OPTIONS</span>}
+            <div className={castle ? 'orders-scroll' : 'ui-options'}>
+            {castle && <h2>Battle orders</h2>}
             {!isZombie && (
               <div className="ui-form-row ui-form-row--team" role="group" aria-label="Player team">
                 <span className="ui-form-label">TEAM</span>
@@ -334,7 +356,11 @@ export function MainMenu({
             </div>
 
             {!isZombie && (
-              <div className="ui-config" role="group" aria-label="Match configuration">
+              <div className={castle ? 'orders-config' + (advanced ? ' expanded' : '') : 'ui-config'} role="group" aria-label="Match configuration">
+                {castle && <button className="rules-toggle" type="button" aria-expanded={advanced}
+                  onClick={() => setAdvanced(!advanced)}>
+                  Match rules <span>{config.blueSize}v{config.redSize} · {config.scoreLimit} kills · {config.timeLimit / 60}m　{advanced ? '−' : '+'}</span>
+                </button>}
                 <div className={'ui-form-row' + (config.playerTeam === 'blue' ? ' is-player-team' : '')}>
                   <span className="ui-form-label ui-form-label--blue">
                     BLUE TEAM
@@ -385,7 +411,7 @@ export function MainMenu({
                     </button>
                   </div>
                 </div>
-                <div className="ui-form-row">
+                <div className="ui-form-row squad-row">
                   <span className="ui-form-label">SQUAD</span>
                   <div className="ui-presets" role="group" aria-label="Squad preset">
                     {PRESETS.map((n) => (
@@ -435,7 +461,7 @@ export function MainMenu({
                 </div>
               </div>
             )}
-            {!isZombie && (
+            {!isZombie && (!castle || advanced) && (
               <div className="ui-options-reset">
                 <button
                   type="button"
@@ -473,6 +499,9 @@ export function MainMenu({
         {settingsButton}
         {helpButton}
       </div>
+      {activeMap.id === 'de-castle' && <div aria-hidden="true" className="title-sparks">
+        {Array.from({length: 12}, (_, i) => <i key={i} style={{left: (30 + i * 13 % 42) + '%', animationDelay: -i * 0.53 + 's'}} />)}
+      </div>}
       <div className="ui-brand">
         <img className="ui-brand-logo" src={LOGO_MARK_URL} alt="" draggable={false} />
         <h1 className="ui-logo" aria-label={GAME_TITLE}>
@@ -482,8 +511,13 @@ export function MainMenu({
         </h1>
         <p className="ui-tagline">{TITLE_LINE}</p>
         <button type="button" className="ui-play" onClick={() => setView('mode')}>
-          PLAY
+          {activeMap.id === 'de-castle' ? 'SELECT MODE' : 'PLAY'}
         </button>
+        {activeMap.id === 'de-castle' && (
+          <button type="button" className="court-quick" onClick={() => chooseMode('tdm')}>
+            <CrownIcon size={17} /> Castle Defense <span>→</span>
+          </button>
+        )}
       </div>
       <div className="ui-version" aria-label={`Version ${APP_VERSION}`}>
         v{APP_VERSION}
