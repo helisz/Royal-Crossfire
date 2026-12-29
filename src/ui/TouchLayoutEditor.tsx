@@ -172,6 +172,10 @@ export function TouchLayoutEditor({ layout, viewport, onSave, onCancel }: TouchL
           <TargetIcon size={28} />
           <span className="touch-fire-label">AIM</span>
         </EditorButton>
+        <EditorButton {...common('killstreak')} className="touch-btn touch-btn--killstreak" label="Killstreak">
+          <span className="touch-ks-key" aria-hidden="true">4</span>
+          <span className="touch-btn-label">KS</span>
+        </EditorButton>
         <EditorButton {...common('swap')} className="touch-btn touch-btn--swap" label="Swap weapon">
           <WeaponIcon weapon="pistol" size={44} />
           <span className="touch-btn-label">SWAP</span>

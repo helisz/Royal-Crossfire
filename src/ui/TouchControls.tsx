@@ -269,6 +269,21 @@ export function TouchControls({
         </button>
       )}
 
+      {/* Killstreak (slot 4) sits immediately to the left of SWAP. */}
+      {!snapshot.zombie && player.killstreakId && (
+        <button
+          type="button"
+          className={`touch-btn touch-btn--killstreak slot-card${player.killstreakReady ? ' is-ready' : ''}${player.killstreakActive ? ' is-active' : ''}`}
+          aria-label={`Killstreak ${player.killstreakCharge}%`}
+          style={customStyle('killstreak')}
+          onPointerDown={tap(() => onVirtualKey('Digit4'))}
+        >
+          <span className="touch-ks-fill" style={{ height: `${Math.min(100, player.killstreakCharge)}%` }} aria-hidden="true" />
+          <span className="touch-ks-key" aria-hidden="true">4</span>
+          <span className="touch-btn-label">{player.killstreakReady ? 'GO' : `${player.killstreakCharge}%`}</span>
+        </button>
+      )}
+
       {/* SWAP sits just right of the centred ammo pill (outside the 2x2 action cluster). */}
       <button
         type="button"

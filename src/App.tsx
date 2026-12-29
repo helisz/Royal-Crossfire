@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { DEFAULT_PREFERENCES, GAME_TITLE, MAPS, sanitizeConfig, sanitizePreferences, sanitizeSettings } from './game/config';
 import { DEFAULT_TDM_CLASS } from './game/classes';
+import { DEFAULT_KILLSTREAK } from './game/killStreak';
 import { Game } from './game/Game';
 import { preloadCastleCharacter } from './game/exigentCharacter';
 import { preloadClassBackgrounds } from './ui/classBackgrounds';
@@ -17,7 +18,7 @@ import { preloadCastleFpArms } from './game/fpArms';
 import { audioEngine } from './game/audio';
 import { musicEngine } from './game/music';
 import { GameStore } from './game/store';
-import type { AppPreferences, GameSettings, MatchConfig, TdmClassId, PrimaryWeapon, WeaponId, ZombieStage } from './game/types';
+import type { AppPreferences, GameSettings, KillstreakId, MatchConfig, TdmClassId, PrimaryWeapon, WeaponId, ZombieStage } from './game/types';
 import { autoFireModeForMap, readAutoFireByMode, writeAutoFireByMode } from './game/autoFirePrefs';
 import {
   loadTouchLayout,
@@ -56,8 +57,8 @@ interface WaveCurtainState {
   wave: number;
 }
 type ClassMenuState =
-  | { mode: 'pre'; source: PreClassSource; selected: TdmClassId; primary: PrimaryWeapon }
-  | { mode: 'live'; source: 'pause' | 'play'; selected: TdmClassId; primary: PrimaryWeapon };
+  | { mode: 'pre'; source: PreClassSource; selected: TdmClassId; primary: PrimaryWeapon; killstreak: KillstreakId }
+  | { mode: 'live'; source: 'pause' | 'play'; selected: TdmClassId; primary: PrimaryWeapon; killstreak: KillstreakId };
 
 function loadPreferences(): AppPreferences {
   try {
@@ -501,7 +502,13 @@ export default function App() {
   const openPreClassMenu = useCallback(
     (source: PreClassSource) => {
       const config = preferences.config;
-      setClassMenu({ mode: 'pre', source, selected: config.playerClass ?? DEFAULT_TDM_CLASS, primary: config.primaryWeapon ?? 'smg' });
+      setClassMenu({
+        mode: 'pre',
+        source,
+        selected: config.playerClass ?? DEFAULT_TDM_CLASS,
+        primary: config.primaryWeapon ?? 'smg',
+        killstreak: config.killstreak ?? DEFAULT_KILLSTREAK,
+      });
     },
     [preferences.config],
   );
@@ -556,6 +563,7 @@ export default function App() {
       source: phase === 'paused' ? 'pause' : 'play',
       selected: pendingClassId ?? currentClassId,
       primary: preferences.config.primaryWeapon ?? 'smg',
+      killstreak: preferences.config.killstreak ?? DEFAULT_KILLSTREAK,
     });
     if (phase === 'playing') {
       gameRef.current?.pause('Choose your next class. It applies on your next respawn.');
@@ -569,7 +577,7 @@ export default function App() {
       }
     }
     return true;
-  }, [classMenu, phase, isZombie, zombieShopOpen, snapshot.countdown, pendingClassId, currentClassId, touchMode, preferences.config.primaryWeapon]);
+  }, [classMenu, phase, isZombie, zombieShopOpen, snapshot.countdown, pendingClassId, currentClassId, touchMode, preferences.config.primaryWeapon, preferences.config.killstreak]);
 
   const handleOpenClassFromHud = useCallback(() => {
     openLiveClass();
@@ -584,13 +592,14 @@ export default function App() {
     const selected = classMenu.selected;
     if (classMenu.mode === 'live') {
       gameRef.current?.selectClass(selected, classMenu.primary);
-      updateConfig({ ...preferences.config, playerClass: selected, primaryWeapon: classMenu.primary });
+      gameRef.current?.setKillstreak(classMenu.killstreak);
+      updateConfig({ ...preferences.config, playerClass: selected, primaryWeapon: classMenu.primary, killstreak: classMenu.killstreak });
       setClassMenu(null);
       gameRef.current?.requestResume();
       return;
     }
     const reason = classMenu.source === 'restart' ? 'restart' : classMenu.source === 'again' ? 'again' : 'new';
-    const nextConfig = sanitizeConfig({ ...preferences.config, playerClass: selected, primaryWeapon: classMenu.primary });
+    const nextConfig = sanitizeConfig({ ...preferences.config, playerClass: selected, primaryWeapon: classMenu.primary, killstreak: classMenu.killstreak });
     updateConfig(nextConfig);
     launchMatch(nextConfig, reason);
   }, [classMenu, launchMatch, preferences.config, updateConfig]);
@@ -878,6 +887,8 @@ export default function App() {
           gamepadMode={gamepadUiActive}
           primary={classMenu.primary}
           onPrimarySelect={(primary) => setClassMenu(prev => prev ? { ...prev, primary } : prev)}
+          killstreak={classMenu.killstreak}
+          onKillstreakSelect={(killstreak) => setClassMenu(prev => prev ? { ...prev, killstreak } : prev)}
           onSelect={handleClassSelect}
           onConfirm={handleClassConfirm}
           onCancel={handleClassCancel}
@@ -893,12 +904,11 @@ export default function App() {
         />
       )}
 
-      {!(phase === 'menu' || phase === 'paused' || phase === 'ended' || zombieShopOpen || countdownIntro) && (
-        <div className="rotate-device" role="status">
-          <CrownIcon size={38} />
-          <strong>ROTATE</strong>
-        </div>
-      )}
+      <div className="rotate-device" role="status" aria-live="polite">
+        <CrownIcon size={38} />
+        <strong>ROTATE TO LANDSCAPE</strong>
+        <span>This game is landscape only</span>
+      </div>
       </div>
     </div>
   );

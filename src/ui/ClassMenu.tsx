@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { TDM_CLASSES, TDM_CLASS_ORDER, THROWABLES } from '../game/classes';
 import { WEAPONS } from '../game/config';
-import type { MatchConfig, TdmClassId, PrimaryWeapon } from '../game/types';
+import { KILLSTREAK_ORDER, KILLSTREAKS } from '../game/killStreak';
+import type { KillstreakId, MatchConfig, TdmClassId, PrimaryWeapon } from '../game/types';
 import { CLASS_BACKGROUNDS } from './classBackgrounds';
 import { ClassGlyph, SkillIcon, ThrowableIcon } from './icons';
 
@@ -16,6 +17,8 @@ interface ClassMenuProps {
   gamepadMode?: boolean;
   primary: PrimaryWeapon;
   onPrimarySelect: (id: PrimaryWeapon) => void;
+  killstreak: KillstreakId;
+  onKillstreakSelect: (id: KillstreakId) => void;
   onSelect: (id: TdmClassId) => void;
   onConfirm: () => void;
   onCancel: () => void;
@@ -39,6 +42,8 @@ export function ClassMenu({
   onSelect,
   primary: mainGun,
   onPrimarySelect,
+  killstreak,
+  onKillstreakSelect,
   onConfirm,
   onCancel,
 }: ClassMenuProps) {
@@ -225,15 +230,37 @@ export function ClassMenu({
               </div>
             </section>
             {zombie ? <p className="survival-note">Survival uses its own rules. Class skills and throwables are unavailable.</p> :
-              <section className="loadout-section class-ability" aria-label="Class skill">
-                <div className="armoury-primary loadout-heading">
-                  <div><small>03　 /　 CLASS SKILL · {gamepadMode ? 'LB' : 'KEY 3'}</small>
-                    <strong>{selectedDef.skillName}</strong>
-                    <span>{selectedDef.skillCooldown}s COOLDOWN</span></div>
-                  <span className="ability-icon"><SkillIcon skill={selectedDef.skillId} size={34} /></span>
-                </div>
-                <p>{selectedDef.skillBlurb}</p>
-              </section>}
+              <>
+                <section className="loadout-section class-ability" aria-label="Class skill">
+                  <div className="armoury-primary loadout-heading">
+                    <div><small>03　 /　 CLASS SKILL · {gamepadMode ? 'LB' : 'KEY 3'}</small>
+                      <strong>{selectedDef.skillName}</strong>
+                      <span>{selectedDef.skillCooldown}s COOLDOWN</span></div>
+                    <span className="ability-icon"><SkillIcon skill={selectedDef.skillId} size={34} /></span>
+                  </div>
+                  <p>{selectedDef.skillBlurb}</p>
+                </section>
+                <section className="loadout-section killstreak-section" aria-label="Killstreak reward">
+                  <div className="armoury-primary loadout-heading">
+                    <div><small>04　 /　 KILLSTREAK · {gamepadMode ? 'D-PAD UP' : 'KEY 4'}</small>
+                      <strong>{KILLSTREAKS[killstreak].name}</strong>
+                      <span>2+ STREAK TO CHARGE · FULL AT 5</span></div>
+                  </div>
+                  <div className="killstreak-choices" role="group" aria-label="Killstreak">
+                    {KILLSTREAK_ORDER.map(id => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={killstreak === id}
+                        onClick={() => onKillstreakSelect(id)}
+                      >
+                        <span>{KILLSTREAKS[id].shortName}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="killstreak-blurb">{KILLSTREAKS[killstreak].blurb}</p>
+                </section>
+              </>}
             <details>
               <summary>Equipment details</summary>
               <p>{primary.name} · {primary.mode} · {primary.damage} DMG · {primary.magSize} MAG</p>

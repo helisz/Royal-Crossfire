@@ -390,8 +390,9 @@
 }
 
 @media (orientation: portrait) {
-  .app.is-touch .rotate-device {
-    display: flex;
+  .app .rotate-device {
+    display: flex !important;
+    z-index: 9999 !important;
   }
 }
 

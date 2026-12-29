@@ -1,4 +1,4 @@
-export type TouchControlId = 'fire' | 'aim' | 'reload' | 'jump' | 'swap' | 'throw' | 'skill';
+export type TouchControlId = 'fire' | 'aim' | 'reload' | 'jump' | 'swap' | 'throw' | 'skill' | 'killstreak';
 
 export const TOUCH_CONTROL_IDS: readonly TouchControlId[] = [
   'fire',
@@ -8,6 +8,7 @@ export const TOUCH_CONTROL_IDS: readonly TouchControlId[] = [
   'swap',
   'throw',
   'skill',
+  'killstreak',
 ];
 
 export interface TouchControlPosition {
@@ -100,7 +101,7 @@ export function touchControlBoxSize(
     const satSize = touchSatelliteSize(viewport.width);
     return { width: satSize, height: satSize };
   }
-  if (id === 'swap') {
+  if (id === 'swap' || id === 'killstreak') {
     const size = compact ? 34 : 44;
     return { width: size, height: size };
   }
@@ -151,10 +152,12 @@ export function defaultTouchControlPosition(
       bottom: Math.round(safeBottom + aimSize * 1.37 - halfSat),
     };
   }
-  if (id === 'swap') {
+  if (id === 'swap' || id === 'killstreak') {
     const size = compact ? 34 : 44;
+    const swapRight = Math.max(safeRight, viewport.width / 2 - 68 - size);
+    const gap = compact ? 4 : 6;
     return {
-      right: Math.max(safeRight, viewport.width / 2 - 68 - size),
+      right: id === 'swap' ? swapRight : swapRight + size + gap,
       bottom: (compact ? 10 : 12) + safe.bottom,
     };
   }

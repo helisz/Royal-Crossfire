@@ -4318,8 +4318,7 @@ kbd,
 }
 
 .app:has(.death-overlay) .touch-controls,
-.app:has(.death-overlay) .tdm-touch-layer,
-.app:has(.death-overlay) .rotate-device {
+.app:has(.death-overlay) .tdm-touch-layer {
   display: none !important;
 }
 

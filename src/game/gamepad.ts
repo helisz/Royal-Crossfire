@@ -12,6 +12,7 @@ export type GamepadAction =
   | 'reload'
   | 'swap'
   | 'skill'
+  | 'killstreak'
   | 'throwable'
   | 'sprint'
   | 'ads'
@@ -24,6 +25,7 @@ export const GAMEPAD_ACTIONS: readonly GamepadAction[] = [
   'reload',
   'swap',
   'skill',
+  'killstreak',
   'throwable',
   'sprint',
   'ads',
@@ -42,6 +44,7 @@ export const GAMEPAD_BUTTON_INDEX: Record<GamepadAction, number> = {
   fire: 7,
   pause: 9,
   sprint: 10,
+  killstreak: 12,
 };
 
 export const GAMEPAD_TRIGGER_THRESHOLD = 0.45;

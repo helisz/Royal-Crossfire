@@ -1223,19 +1223,19 @@
 
 .ui-layer .deploy-intro-content,
 .ui-layer .wave-transition__content {
-  color: var(--ink-outline) !important;
+  color: #f4ebd8 !important;
 }
 
 .ui-layer .deploy-intro-bg,
 .ui-layer .wave-transition__dim {
-  background: linear-gradient(180deg, #f4ebd8, #d6c4a4) !important;
+  background: #000000 !important;
 }
 
 .ui-layer .deploy-intro-count,
 .ui-layer .wave-transition__title {
-  color: var(--ink-outline) !important;
+  color: #f8f0de !important;
   font-family: var(--ink-serif) !important;
-  text-shadow: 0 3px 0 rgba(184, 148, 85, 0.35) !important;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.7), 0 0 24px rgba(184, 148, 85, 0.35) !important;
 }
 
 /* --- Touch layout editor ------------------------------------------------ */
@@ -1248,9 +1248,13 @@
   border-color: var(--brass) !important;
 }
 
-/* --- Boot, map-loading and fatal screens: parchment + new crest ---------- */
+/* --- Boot and wave/intro screens: black curtain; fatal keeps parchment -- */
 
-.ui-layer .boot-curtain,
+.ui-layer .boot-curtain {
+  background: #000000 !important;
+  color: #f4ebd8 !important;
+}
+
 .ui-layer .fatal-screen {
   background:
     radial-gradient(ellipse at 50% 30%, #fbf4e3 0%, #ecdfc3 48%, #d4be97 100%) !important;
@@ -1258,7 +1262,7 @@
 }
 
 .ui-layer .boot-wordmark {
-  color: var(--ink-outline) !important;
+  color: #f8f0de !important;
   background: none !important;
   -webkit-background-clip: initial !important;
   background-clip: initial !important;
@@ -1268,14 +1272,14 @@
   font-weight: 900 !important;
   letter-spacing: 0.07em !important;
   text-shadow:
-    0 2px 0 rgba(255, 250, 235, 0.8),
-    0 6px 0 rgba(184, 148, 85, 0.38) !important;
+    0 2px 0 rgba(0, 0, 0, 0.8),
+    0 6px 0 rgba(184, 148, 85, 0.28) !important;
   filter: none !important;
 }
 
 .ui-layer .boot-line,
 .ui-layer .boot-curtain .boot-line {
-  color: var(--ink-soft) !important;
+  color: rgba(244, 235, 216, 0.78) !important;
   font-family: var(--ink-ui) !important;
   letter-spacing: 0.14em !important;
 }
@@ -1284,7 +1288,7 @@
 .ui-layer .fatal-logo,
 .ui-layer .map-loading-icon {
   width: clamp(72px, 13vmin, 118px) !important;
-  filter: drop-shadow(0 5px 0 rgba(43, 36, 30, 0.22)) !important;
+  filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.45)) !important;
 }
 
 .ui-layer .fatal-screen h1 {

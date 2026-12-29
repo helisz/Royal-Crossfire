@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KILL_SKULL_DISPLAY_MS, KILL_STREAK_WINDOW } from '../config';
-import { applyKillToStreak } from '../killStreak';
+import { applyKillToStreak, isKillstreakId, killstreakChargeGain } from '../killStreak';
 
 describe('BF1-style kill streak scoring', () => {
   const fresh = { streak: 0, points: 0, lastKillAt: -10 };
@@ -35,5 +35,25 @@ describe('BF1-style kill streak scoring', () => {
     // Each skull stays visible for its own fixed lifetime, longer than the streak window so
     // every skull in an active streak is still on screen when the next kill lands.
     expect(KILL_SKULL_DISPLAY_MS).toBeGreaterThan(KILL_STREAK_WINDOW * 1000);
+  });
+});
+
+describe('CoD-style killstreak charge ramp', () => {
+  it('requires 2+ kills to charge and fills to 100% at 5 kills', () => {
+    expect(killstreakChargeGain(0)).toBe(0);
+    expect(killstreakChargeGain(1)).toBe(0);
+    expect(killstreakChargeGain(2)).toBe(15);
+    expect(killstreakChargeGain(3)).toBe(20);
+    expect(killstreakChargeGain(4)).toBe(30);
+    expect(killstreakChargeGain(5)).toBe(35);
+    const total = [1, 2, 3, 4, 5].reduce((sum, k) => sum + killstreakChargeGain(k), 0);
+    expect(total).toBe(100);
+  });
+
+  it('validates killstreak IDs', () => {
+    expect(isKillstreakId('clusterStrike')).toBe(true);
+    expect(isKillstreakId('cruiseMissile')).toBe(true);
+    expect(isKillstreakId('attacker')).toBe(true);
+    expect(isKillstreakId('invalid')).toBe(false);
   });
 });

@@ -13,8 +13,10 @@ export type PrimaryWeapon = Exclude<WeaponId, 'pistol'>;
 export type TdmClassId = 'assault' | 'support' | 'recon';
 export type ThrowableId = 'grenade' | 'flashbang';
 export type SkillId = 'adrenaline' | 'ammoCache' | 'mark';
-/** Weapon kill causes plus the grenade, which is a slot-3 throwable rather than a gun. */
-export type KillCause = WeaponId | 'grenade';
+export type KillstreakId = 'clusterStrike' | 'cruiseMissile' | 'attacker';
+export type KillstreakActiveKind = 'laser' | 'cruise' | 'attacker';
+/** Weapon kill causes plus the grenade and killstreak rewards. */
+export type KillCause = WeaponId | 'grenade' | 'killstreak';
 export type WeaponMode = 'semi' | 'auto' | 'bolt';
 export type GamePhase = 'menu' | 'playing' | 'paused' | 'ended';
 export type BotLane = 'west' | 'mid' | 'east';
@@ -91,6 +93,7 @@ export interface MatchConfig {
   mapId: MapId;
   playerClass: TdmClassId;
   primaryWeapon?: PrimaryWeapon;
+  killstreak?: KillstreakId;
   /** TDM: which side the player fights for. Ignored by PvE modes. */
   playerTeam: Team;
   blueSize: number;
@@ -290,6 +293,21 @@ export interface PlayerHud {
   /** Seconds until the class skill is ready; 0 when ready or unavailable. */
   skillCooldown: number;
   skillCooldownTotal: number;
+  killstreakId: KillstreakId | null;
+  /** 0..100 charge progress toward the equipped killstreak. */
+  killstreakCharge: number;
+  /** True when killstreakCharge >= 100 and ready to activate. */
+  killstreakReady: boolean;
+  /** Single-life kills feeding the current charge ramp. */
+  killstreakStreak: number;
+  /** Currently held/controlled killstreak phase, if any. */
+  killstreakActive: KillstreakActiveKind | null;
+  /** Seconds remaining until cruise missile impact. */
+  killstreakCountdown?: number;
+  /** True while cruise missile steering is unlocked (after second 1). */
+  killstreakSteerable?: boolean;
+  /** True when the cluster strike laser designator is pointed at a valid target. */
+  killstreakLaserLocked?: boolean;
 }
 
 export interface FlashHud {
@@ -319,6 +337,14 @@ export interface RadarBlip {
   yaw: number;
 }
 
+export interface CruiseTargetBox {
+  id: string;
+  /** Normalized screen coordinate 0..1 (left to right). */
+  x: number;
+  /** Normalized screen coordinate 0..1 (top to bottom). */
+  y: number;
+}
+
 export interface GameSnapshot {
   phase: GamePhase;
   mapId: MapId;
@@ -344,6 +370,10 @@ export interface GameSnapshot {
   debugColliders: boolean;
   /** Smoothed frames-per-second counter for the optional FPS HUD badge. */
   fps: number;
+  /** Projected red target boxes for live enemies during the cruise missile overhead view. */
+  cruiseTargets?: CruiseTargetBox[];
+  /** Progress (0..1) of the 8-launcher Attacker salvo overlay when active. */
+  attackerFx?: number | null;
   /** Present only while a Zombie Survival run is active. */
   zombie?: ZombieStateHud;
   /** Present after a Zombie Survival run ends. */

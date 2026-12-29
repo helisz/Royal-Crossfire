@@ -856,20 +856,22 @@
 
 /* Loadout rows share the same hierarchy and align with the angled panel. */
 .armoury .armoury-class-nav {
-  width: min(27vw, 340px);
-  grid-template-columns: minmax(0, 1fr);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  grid-template-columns: max-content;
   gap: 4px;
 }
-.armoury .class-nav-label { grid-column: 1; }
+.armoury .class-nav-label { grid-column: 1; white-space: nowrap; }
 .armoury .armoury-class-nav .armoury-tab {
   justify-content: flex-start;
+  white-space: nowrap;
   min-height: 48px;
-  padding-inline: 18px;
-  clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+  padding-inline: 16px;
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
 }
-.armoury .armoury-class-nav .armoury-tab:nth-of-type(1) { margin-left: 16px; margin-right: 0; }
-.armoury .armoury-class-nav .armoury-tab:nth-of-type(2) { margin-left: 8px; margin-right: 8px; }
-.armoury .armoury-class-nav .armoury-tab:nth-of-type(3) { margin-left: 0; margin-right: 16px; }
+.armoury .armoury-class-nav .armoury-tab:nth-of-type(1) { margin-left: 10px; margin-right: 0; }
+.armoury .armoury-class-nav .armoury-tab:nth-of-type(2) { margin-left: 5px; margin-right: 5px; }
+.armoury .armoury-class-nav .armoury-tab:nth-of-type(3) { margin-left: 0; margin-right: 10px; }
 .folio .loadout-section {
   border-top: 1px solid var(--brass-main);
   padding: 1vh 0;
@@ -902,7 +904,7 @@
   stroke: var(--parchment-bg) !important;
 }
 @media (max-height: 550px) {
-  .armoury .armoury-class-nav { width: min(30vw, 260px); }
+  .armoury .armoury-class-nav { width: max-content; }
   .armoury .armoury-class-nav .armoury-tab { min-height: 38px; padding-inline: 12px; }
   .folio .loadout-section { padding: 5px 0; }
   .folio .loadout-section .loadout-heading { min-height: 39px; }
@@ -911,7 +913,7 @@
   .folio .class-ability .ability-icon { max-height: 38px; }
 }
 @media (max-aspect-ratio: 6/5) {
-  .armoury .armoury-class-nav { top: calc(var(--safe-top) + 10vh); width: min(45vw, 245px); }
+  .armoury .armoury-class-nav { top: calc(var(--safe-top) + 10vh); width: max-content; }
   .armoury .armoury-class-nav .armoury-tab { min-height: 34px; }
   .folio { margin-top: 31vh; }
 }
@@ -946,4 +948,236 @@
   .folio h2 { font-size: min(6vh, 6vw); }
   .folio .loadout-section { padding: 2px 0; }
   .folio .sidearm-choices button { width: 100%; }
+}
+
+/* --- Killstreak (Slot 4) ------------------------------------------------ */
+
+.folio .killstreak-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.folio .killstreak-choices button {
+  min-height: 36px;
+  padding: 4px 6px;
+  background: var(--parchment-shade);
+  color: var(--ink-line);
+  border: 1px solid var(--brass-dark);
+  border-bottom: 3px solid var(--brass-main);
+  font: 700 clamp(10px, 1vw, 13px)/1.1 var(--font-hud);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.folio .killstreak-choices button[aria-pressed='true'] {
+  background: var(--ink-line);
+  color: var(--parchment-bg);
+  border-bottom-color: var(--team-red);
+}
+.folio .killstreak-blurb {
+  margin: .35em 0 0;
+  font: 600 clamp(12px, 1.05vw, 15px)/1.25 var(--font-body);
+  text-transform: none;
+}
+
+.ui-layer .weapon-slot--killstreak {
+  position: relative;
+  overflow: hidden;
+}
+.ui-layer .weapon-slot--killstreak .slot-ks-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(184, 148, 85, 0.28);
+  pointer-events: none;
+  z-index: 0;
+}
+.ui-layer .weapon-slot--killstreak.is-ready {
+  border-color: #d94a38 !important;
+  box-shadow: 0 0 12px rgba(217, 74, 56, 0.45);
+}
+.ui-layer .weapon-slot--killstreak.is-ready .slot-ks-fill {
+  background: rgba(217, 74, 56, 0.28);
+}
+.ui-layer .weapon-slot--killstreak > *:not(.slot-ks-fill) {
+  position: relative;
+  z-index: 1;
+}
+.ui-layer .slot-ks-pct {
+  font: 700 10px/1 var(--font-hud);
+  letter-spacing: .04em;
+  color: var(--ink-line);
+}
+.ui-layer .weapon-slot--killstreak.is-ready .slot-ks-pct {
+  color: #b52718;
+}
+
+.ui-layer .touch-btn--killstreak {
+  position: fixed;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+}
+.ui-layer .touch-btn--killstreak .touch-ks-fill {
+  position: absolute;
+  inset: auto 0 0 0;
+  background: rgba(184, 148, 85, 0.35);
+  pointer-events: none;
+}
+.ui-layer .touch-btn--killstreak.is-ready {
+  border-color: #d94a38 !important;
+  box-shadow: 0 0 12px rgba(217, 74, 56, 0.55);
+}
+.ui-layer .touch-btn--killstreak.is-ready .touch-ks-fill {
+  background: rgba(217, 74, 56, 0.38);
+}
+.ui-layer .touch-btn--killstreak .touch-ks-key {
+  position: relative;
+  z-index: 1;
+  font: 800 13px/1 var(--font-hud);
+}
+.ui-layer .touch-btn--killstreak .touch-btn-label {
+  position: relative;
+  z-index: 1;
+  font-size: 9px;
+}
+@media (max-height: 360px), (max-width: 640px) {
+  .ui-layer .touch-btn--killstreak {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+.ks-laser-hint {
+  position: fixed;
+  top: calc(var(--safe-top) + 18vh);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 14px;
+  background: rgba(18, 12, 10, 0.78);
+  border: 1px solid #ff3b30;
+  color: #f8f0de;
+  font-family: var(--font-hud);
+  pointer-events: none;
+  z-index: 45;
+}
+.ks-laser-hint strong {
+  font-size: 13px;
+  letter-spacing: .12em;
+  color: #ff6b61;
+}
+.ks-laser-hint span {
+  font-size: 11px;
+  opacity: .88;
+}
+
+.ks-cruise-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.55);
+}
+.ks-cruise-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96px;
+  height: 96px;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+}
+.ks-cruise-reticle::before,
+.ks-cruise-reticle::after {
+  content: '';
+  position: absolute;
+  background: rgba(255, 255, 255, 0.8);
+}
+.ks-cruise-reticle::before {
+  left: 50%;
+  top: -18px;
+  bottom: -18px;
+  width: 2px;
+  transform: translateX(-50%);
+}
+.ks-cruise-reticle::after {
+  top: 50%;
+  left: -18px;
+  right: -18px;
+  height: 2px;
+  transform: translateY(-50%);
+}
+.ks-cruise-hud {
+  position: absolute;
+  top: calc(var(--safe-top) + 18px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 16px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 80, 65, 0.75);
+  color: #f8f0de;
+  font-family: var(--font-hud);
+  letter-spacing: .08em;
+}
+.ks-cruise-hud strong { font-size: 13px; color: #ff5b4d; }
+.ks-cruise-hud span { font-size: 18px; font-weight: 800; }
+.ks-cruise-hud small { font-size: 10px; opacity: .85; }
+.ks-cruise-box {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #ff2d20;
+  box-shadow: 0 0 8px rgba(255, 45, 32, 0.75);
+}
+
+.ks-attacker-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 42;
+  overflow: hidden;
+}
+.ks-launcher {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--ks-angle));
+}
+.ks-launcher-barrel {
+  position: absolute;
+  top: -12px;
+  left: calc(46vw - min(22vw, var(--ks-p) * 32vw));
+  width: 110px;
+  height: 24px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #4b4f56, #1f2226 60%, #3a3e45);
+  border: 2px solid #b89455;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  opacity: calc(1 - max(0, (var(--ks-p) - 0.75) * 4));
+}
+.ks-launcher-flash {
+  position: absolute;
+  top: -18px;
+  left: calc(46vw - min(22vw, var(--ks-p) * 32vw) - 34px);
+  width: 38px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3b0 0%, #ff6a1a 55%, transparent 75%);
+  opacity: calc(max(0, 1 - abs(var(--ks-p) - 0.25) * 6));
 }
