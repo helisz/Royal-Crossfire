@@ -240,9 +240,12 @@ interface CastleWeaponConfig {
   motion: ReloadMotion;
 }
 
+// Hip poses bias the rear stock slightly toward screen centre while preserving the
+// bore axis convergence point on the crosshair plane: for a reduced yaw ry', the
+// compensating hip x is x' = x * tan(ry') / tan(ry). ADS poses stay untouched.
 const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
   smg: {
-    hip: { pos: [0.19, -0.095, -0.52], rot: [0.02, 0.26, 0.04], scale: 1.04 },
+    hip: { pos: [0.166, -0.095, -0.52], rot: [0.02, 0.228, 0.04], scale: 1.04 },
     ads: { pos: [0.0, -0.1295, -0.71], rot: [0.008, 0.0, 0.0] },
     adsScale: 1.48,
     motion: {
@@ -254,7 +257,7 @@ const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
     },
   },
   pistol: {
-    hip: { pos: [0.205, -0.152, -0.68], rot: [0.02, 0.2, 0.03], scale: 0.826 },
+    hip: { pos: [0.171, -0.152, -0.68], rot: [0.02, 0.168, 0.03], scale: 0.826 },
     // ADS: lowered so the top of the slide/sight lines up with the reticle centre.
     ads: { pos: [0.006, -0.072, -0.74], rot: [0.01, 0.0, 0.0] },
     adsScale: 0.9,
@@ -277,7 +280,7 @@ const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
     },
   },
   sniper: {
-    hip: { pos: [0.205, -0.17, -0.66], rot: [0.02, 0.22, 0.03], scale: 1.0 },
+    hip: { pos: [0.18, -0.17, -0.66], rot: [0.02, 0.194, 0.03], scale: 1.0 },
     ads: { pos: [0.0, -0.099, -0.74], rot: [0.008, 0.0, 0.0] },
     adsScale: 1.12,
     motion: {
@@ -298,7 +301,7 @@ const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
     },
   },
   shotgun: {
-    hip: { pos: [0.205, -0.15, -0.6], rot: [0.02, 0.22, 0.03], scale: 1.05 },
+    hip: { pos: [0.18, -0.15, -0.6], rot: [0.02, 0.194, 0.03], scale: 1.05 },
     ads: { pos: [0.0, -0.084, -0.68], rot: [0.012, 0.0, 0.0] },
     adsScale: 1.25,
     motion: {
@@ -311,7 +314,7 @@ const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
     },
   },
   rifle: {
-    hip: { pos: [0.205, -0.16, -0.68], rot: [0.02, 0.22, 0.03], scale: 0.98 },
+    hip: { pos: [0.18, -0.16, -0.68], rot: [0.02, 0.194, 0.03], scale: 0.98 },
     ads: { pos: [0.0, -0.110, -0.6], rot: [0.006, 0.0, 0.0] },
     adsScale: 1.12,
     motion: {
@@ -324,7 +327,7 @@ const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
     },
   },
   lmg: {
-    hip: { pos: [0.2, -0.2, -0.72], rot: [0.02, 0.2, 0.03], scale: 1.0 },
+    hip: { pos: [0.176, -0.2, -0.72], rot: [0.02, 0.177, 0.03], scale: 1.0 },
     // ADS keeps the 重机枪 in the lower-right instead of centring it: pulled closer, slightly
     // larger, with yaw/pitch converging the barrel back toward the screen centre.
     ads: { pos: [0.165, -0.172, -0.58], rot: [0.09, 0.16, 0.02] },

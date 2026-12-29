@@ -220,7 +220,16 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(read('src/ui/SettingsFields.tsx')).toContain('const fovPresets = [45, 60, 75, 90, 105];');
     expect(read('src/ui/SettingsFields.tsx')).not.toContain('fovPresets = [60, 75, 90, 105, 120]');
     // pistol viewmodel 30% smaller + further forward + smaller ADS
-    expect(read('src/game/viewmodel.ts')).toContain('hip: { pos: [0.205, -0.152, -0.68], rot: [0.02, 0.2, 0.03], scale: 0.826 }');
+    expect(read('src/game/viewmodel.ts')).toContain('hip: { pos: [0.171, -0.152, -0.68], rot: [0.02, 0.168, 0.03], scale: 0.826 }');
+    // all hip poses bias the rear stock left while preserving the crosshair convergence point
+    const vmHip = read('src/game/viewmodel.ts');
+    expect(vmHip).toContain('hip: { pos: [0.166, -0.095, -0.52], rot: [0.02, 0.228, 0.04], scale: 1.04 }');
+    expect(vmHip).toContain('hip: { pos: [0.18, -0.17, -0.66], rot: [0.02, 0.194, 0.03], scale: 1.0 }');
+    expect(vmHip).toContain('hip: { pos: [0.18, -0.15, -0.6], rot: [0.02, 0.194, 0.03], scale: 1.05 }');
+    expect(vmHip).toContain('hip: { pos: [0.18, -0.16, -0.68], rot: [0.02, 0.194, 0.03], scale: 0.98 }');
+    expect(vmHip).toContain('hip: { pos: [0.176, -0.2, -0.72], rot: [0.02, 0.177, 0.03], scale: 1.0 }');
+    // bots hold the weapon raised/aiming at all times (not low-ready)
+    expect(read('src/game/bot.ts')).toContain('aiming: true,');
     expect(read('src/game/viewmodel.ts')).toContain('adsScale: 0.9');
     // sniper auto bolt-cycle after firing + sound
     const vm = read('src/game/viewmodel.ts');

@@ -1306,7 +1306,8 @@ export class Bot implements Combatant {
       strafeRatio,
       airborne: this.airborne,
       velY: this.velY,
-      aiming: this.targetVisible && !!target,
+      // Bots keep the weapon shouldered in an aimed stance even while patrolling.
+      aiming: true,
       aimPitch,
       aimYaw,
       turnRate,

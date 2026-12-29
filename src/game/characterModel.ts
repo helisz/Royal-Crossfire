@@ -33,7 +33,7 @@ export interface BotAnimInput {
   airborne?: boolean;
   /** Vertical velocity while airborne (m/s). */
   velY?: number;
-  /** True while engaging/tracking a visible enemy (raises gun to shoulder aim). */
+  /** True while holding the weapon shouldered in an aim stance (bots always pass true). */
   aiming?: boolean;
   /** Desired weapon pitch in radians (positive = aiming up, negative = down). */
   aimPitch?: number;
