@@ -143,13 +143,23 @@ describe('Classic TDM maps: Royal Arena & Royal Assault', () => {
     const assaultJsonLen = assaultGlb.readUInt32LE(12);
     const assaultJson = assaultGlb.subarray(20, 20 + assaultJsonLen).toString('utf8');
     expect(assaultJson).toContain('"COLOR_0"');
-    expect(assaultJson).toContain('AS_brick_wall');
-    expect(assaultJson).toContain('AS_timber_plaster');
-    expect(assaultJson).toContain('AS_warehouse_floor');
+    expect(assaultJson).toContain('mat_ext_cobble_warm');
+    expect(assaultJson).toContain('mat_ext_facade_limestone');
+    expect(assaultJson).toContain('mat_wh_riveted_plate');
+    expect(assaultJson).toContain('mat_wh_plinth_masonry');
+    expect(assaultJson).toContain('mat_wh_gate_timber_iron');
+    expect(assaultJson).toContain('mat_int_floor_flagstone');
+    expect(assaultJson).toContain('mat_int_wall_plaster_dado');
+    expect(assaultJson).toContain('mat_int_truss_iron');
+    expect(assaultJson).toContain('mat_int_catwalk_grate');
+    expect(assaultJson).toContain('mat_prop_crate_oak');
+    expect(assaultJson).toContain('mat_prop_cargo_steam');
 
     const assaultTs = readFileSync(resolve(process.cwd(), 'src/game/world/buildRoyalAssault.ts'), 'utf8');
     expect(assaultTs).toContain('PointLight');
     expect(assaultTs).toContain('chandelierSpecs');
+    expect(assaultTs).toContain('mat_prop_sandbag_linen');
+    expect(assaultTs).toContain('mat_prop_banner_trim');
 
     const arenaTs = readFileSync(resolve(process.cwd(), 'src/game/world/buildRoyalArena.ts'), 'utf8');
     expect(arenaTs).toContain('addMerlon');
