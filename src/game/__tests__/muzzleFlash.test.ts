@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FLASH_CONFIGS, createMuzzleFlash } from '../muzzleFlash.js';
+import { FLASH_CONFIGS, createMuzzleFlash, burstFrames } from '../muzzleFlash.js';
 
 describe('muzzleFlash (Borderlands cel-shaded)', () => {
   it('defines distinct configs for all 5 weapon types', () => {
@@ -84,6 +84,37 @@ describe('muzzleFlash (Borderlands cel-shaded)', () => {
     const flash = createMuzzleFlash('lmg');
     flash.trigger(false);
     expect(flash.light?.intensity).toBeCloseTo(FLASH_CONFIGS.hmg.lightIntensity, 4);
+    flash.dispose();
+  });
+});
+
+describe('castle burst sheets', () => {
+  it('shares the three drawings for each gun and keeps all five patterns distinct', () => {
+    const weapons = ['pistol', 'smg', 'shotgun', 'lmg', 'sniper'] as const;
+    const shapes = new Set<number>();
+    for (const id of weapons) {
+      const frames = burstFrames(id);
+      expect(frames).toBe(burstFrames(id));
+      expect(frames).toHaveLength(3);
+      for (const texture of frames) {
+        const data = texture.image.data as Uint8Array;
+        shapes.add(data.reduce((sum, n) => sum + n, 0));
+      }
+    }
+    expect(shapes.size).toBe(15);
+    expect(burstFrames('lmg')).toBe(burstFrames('hmg'));
+  });
+  it('restarts a burst and respects a scoped shot', () => {
+    const flash = createMuzzleFlash('sniper', { gold: true });
+    flash.trigger(false);
+    const root = flash.group.children[0].children[0];
+    const sprite = root.children[0] as import('three').Sprite;
+    flash.update(0.05);
+    expect(sprite.material.map).toBe(burstFrames('sniper')[1]);
+    flash.trigger(false);
+    expect(sprite.material.map).toBe(burstFrames('sniper')[0]);
+    flash.trigger(true);
+    expect(root.visible).toBe(false);
     flash.dispose();
   });
 });

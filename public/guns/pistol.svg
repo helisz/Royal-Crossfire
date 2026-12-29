@@ -1,33 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="87.3 44.8 383.0 191.5" width="1024" height="512">
-<g fill="none" stroke="#2B241E" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
-
-<!-- rear sight + hammer -->
-<path d="M172 74 L190 54 L208 74 Z" fill="#B89455" stroke-width="7"/>
-<path d="M320 66 L352 60 L356 78 L326 82 Z" fill="#B89455" stroke-width="7"/>
-<path d="M196 122 C176 118 168 136 174 154 L196 158 Z" fill="#5D686E" stroke-width="7"/>
-<!-- slide / barrel -->
-<rect x="150" y="78" width="244" height="46" rx="8" fill="#8C99A1" stroke-width="9"/>
-<rect x="162" y="64" width="188" height="18" rx="5" fill="#B89455" stroke-width="7"/>
-<path d="M302 84 L372 84 L372 118 L302 118 Z" fill="#5D686E" stroke-width="6"/>
-<rect x="368" y="72" width="40" height="54" rx="6" fill="#B89455" stroke-width="8"/>
-<circle cx="388" cy="99" r="14" fill="#A63A32" stroke-width="6"/>
-<circle cx="388" cy="99" r="5" fill="#2B241E" stroke-width="0"/>
-<!-- frame -->
-<path d="M158 124 L366 124 L366 148 L266 148 L250 160 L214 160 L196 146 L158 146 Z" fill="#8C6C38" stroke-width="8"/>
-<circle cx="282" cy="136" r="14" fill="#D8B574" stroke-width="6"/>
-<circle cx="282" cy="136" r="6" fill="#2B241E" stroke-width="0"/>
-<path d="M338 130 q18 4 18 16" stroke="#D8B574" stroke-width="5" fill="none"/>
-<!-- trigger guard + trigger -->
-<path d="M252 148 C246 182 304 186 312 150" fill="#EFE5CE" stroke-width="8"/>
-<path d="M274 150 C274 168 288 170 292 152" fill="#5D686E" stroke-width="6"/>
-<!-- walnut grip -->
-<path d="M222 146 L278 146 L250 226 L170 214 Z" fill="#6E4426" stroke-width="9"/>
-<path d="M230 164 L264 162 L248 210 L190 202 Z" fill="#4A2E1C" stroke-width="4"/>
-<line x1="214" y1="174" x2="230" y2="206" stroke="#2B241E" stroke-width="3.2" stroke-linecap="round" fill="none"/><line x1="224" y1="174" x2="240" y2="206" stroke="#2B241E" stroke-width="3.2" stroke-linecap="round" fill="none"/><line x1="234" y1="174" x2="250" y2="206" stroke="#2B241E" stroke-width="3.2" stroke-linecap="round" fill="none"/><line x1="244" y1="174" x2="260" y2="206" stroke="#2B241E" stroke-width="3.2" stroke-linecap="round" fill="none"/>
-<circle cx="232" cy="186" r="10" fill="#B89455" stroke-width="5"/>
-<!-- slide serrations -->
-<line x1="334" y1="86" x2="326" y2="116" stroke="#2B241E" stroke-width="4"/><line x1="348" y1="86" x2="340" y2="116" stroke="#2B241E" stroke-width="4"/><line x1="362" y1="86" x2="354" y2="116" stroke="#2B241E" stroke-width="4"/>
-<path d="M166 90 L294 90" stroke="#EFE5CE" stroke-width="4" opacity="0.75"/>
-
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512" viewBox="0 0 160 80">
+<path fill="#2B241E" fill-rule="evenodd" stroke="#2B241E" stroke-width="1" stroke-linejoin="round" d="M31 20h6v-5h7v5h64l4-4h5v4h12v14h-11v5H86l-4 12H63l-6 16H34l10-28H32l-4-7z M66 39l-2 8h14l2-8z"/>
+<path fill="#B89455" d="M37 25h39v5H37z M51 40h10l-7 21H43z M111 22h5v11h-5z"/>
+<path fill="none" stroke="#2B241E" stroke-width="1.6" d="M44 25l-2 5m10-5-2 5m10-5-2 5m10-5-2 5M86 26h18M51 49l4 4"/>
+<circle cx="82" cy="28" r="1.6" fill="#EFE5CE" stroke="#2B241E" stroke-width=".7"/>
+<circle cx="53" cy="45" r="1.6" fill="#EFE5CE" stroke="#2B241E" stroke-width=".7"/>
 </svg>

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fitBarrel } from './barrelTrim';
 import { instantiateTemplates, mergeGroupByMaterial, type MergedMeshTemplate } from './meshBatch';
 import { createWeaponGlbModel, type WeaponGlbMeta } from './weaponGlbModels';
 import type { WeaponId } from './types';
@@ -46,6 +47,7 @@ const thirdPersonGunCache = new Map<WeaponId, CachedThirdPersonGun>();
 
 export interface GunOptions {
   firstPerson?: boolean;
+  castle?: boolean;
 }
 
 /** Named sub-objects used by the first-person reload and ADS animations. */
@@ -161,7 +163,9 @@ export function buildGunModel(weapon: WeaponId, options: GunOptions = {}): THREE
   const fp = !!options.firstPerson;
   const glb = createWeaponGlbModel(weapon);
   if (glb) {
-    return buildGlbGunGroup(weapon, glb.scene, glb.meta, fp);
+    const gun = buildGlbGunGroup(weapon, glb.scene, glb.meta, fp);
+    if (options.castle) fitBarrel(weapon, gun, glb.meta.bounds.min.z);
+    return gun;
   }
 
   // Asset not loaded yet (or failed): return an empty placeholder group. The viewmodel

@@ -1,14 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" width="512" height="256">
-<g fill="none" stroke="#2B241E" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
-
-<path d="M28 76 L82 58 L96 104 L42 118 Z" fill="#6E4426"/>
-<rect x="82" y="48" width="138" height="56" rx="8" fill="#8C99A1"/>
-<rect x="96" y="56" width="52" height="22" rx="5" fill="#B89455" stroke-width="8"/>
-<rect x="132" y="18" width="54" height="32" rx="6" fill="#B89455" stroke-width="9"/>
-<rect x="148" y="26" width="22" height="16" rx="3" fill="#EFE5CE" stroke-width="7"/>
-<rect x="220" y="58" width="66" height="32" rx="8" fill="#8C6C38" stroke-width="9"/>
-<path d="M150 104 L188 104 L180 148 L138 142 Z" fill="#C7C9BE"/>
-<path d="M108 106 L142 106 L128 146 L94 140 Z" fill="#6E4426" stroke-width="9"/>
-
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 160 80">
+<path fill="#2B241E" fill-rule="evenodd" stroke="#2B241E" stroke-width="2" stroke-linejoin="round" d="M5 31l30-5 6 5h9v-6h6v-4h8v4h29v-4h9v6h25v-6h5v7h11v-3h11v14h-11v-3h-16v5h-25v15H91V42H73l-5 8H56l-3 11H40l6-21H34L7 51z M58 41l-1 6h9l3-6z"/>
+<circle cx="81" cy="52" r="14" fill="#2B241E"/><circle cx="81" cy="52" r="10" fill="none" stroke="#B89455" stroke-width="2.5"/>
+<path fill="#B89455" d="M10 34l22-4 5 4-26 10z M52 29h39v6H52z M96 30h27v7H96z M144 27h5v10h-5z"/>
 </svg>

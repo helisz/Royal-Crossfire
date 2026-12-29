@@ -8,7 +8,7 @@ import {
 } from './exigentCharacter';
 import { buildGunModel, type GunParts } from './weaponModels';
 import { stylizeObject } from './stylized';
-import { getComicFlashTexture, getGoldFlash } from './muzzleFlash.js';
+import { getComicFlashTexture, burstFrames } from './muzzleFlash.js';
 import { addInkOutlines } from './inkOutline';
 import {
   BOT_SHIN_FOOT_LEN,
@@ -411,7 +411,7 @@ export function createBotRig(
   weaponPivot.position.set(0, 0.36, -0.05);
   torso.add(weaponPivot);
 
-  const gun = buildGunModel(weaponId, { firstPerson: false });
+  const gun = buildGunModel(weaponId, { firstPerson: false, castle });
   stylizeObject(gun, { rim: { color: '#ffd9a8', strength: 0.2, key: 'botgun', saturation: 1.22, contrast: 1.08 } });
   if (inkOutlines) {
     addInkOutlines(gun, { width: 0.0028, maxWidth: 0.12, color: '#2B241E', visible: inkOutlineVisible });
@@ -420,23 +420,23 @@ export function createBotRig(
   gun.scale.setScalar(hold.scale);
   weaponPivot.add(gun);
 
+  const frames = castle ? burstFrames(weaponId) : null;
   const flashMat = new THREE.SpriteMaterial({
-    map: castle ? getGoldFlash() : getComicFlashTexture(),
+    map: frames ? frames[0] : getComicFlashTexture(),
     depthWrite: false,
     depthTest: true,
     transparent: true,
     toneMapped: false,
     fog: false,
   });
-  if (castle) flashMat.color.setRGB(2.2, 1.8, 1.12);
+  if (castle) flashMat.color.setRGB(1.48, 1.19, 1);
   const muzzleFlash = new THREE.Sprite(flashMat);
   muzzleFlash.scale.setScalar(weaponId === 'sniper' ? 0.62 : 0.42);
   const muzzleObj = gun.userData.muzzle as THREE.Object3D | undefined;
   if (muzzleObj) muzzleFlash.position.copy(muzzleObj.position);
   else muzzleFlash.position.set(0, 0.04, -0.45);
-  // The GLB anchor averages vertices inside the barrel. Keep depth testing
-  // against cover, but place the flare just beyond the lip, like the FP gun.
-  if (castle && muzzleObj) muzzleFlash.position.z -= 0.08;
+  // Clear the barrel lip while keeping depth testing against cover.
+  if (castle && muzzleObj) muzzleFlash.position.z -= 0.035;
   muzzleFlash.visible = false;
   gun.add(muzzleFlash);
 
@@ -533,6 +533,8 @@ export function createBotRig(
   let recoilVel = 0;
   let recoilYawPos = 0;
   let recoilYawVel = 0;
+  const flashDuration = castle ? (weaponId === 'shotgun' ? 0.115 : weaponId === 'sniper' ? 0.105 : 0.078) :
+    weaponId === 'sniper' ? 0.08 : 0.05;
   let flashTime = 0;
   let flinchT = 0;
   let flinchHead = false;
@@ -752,9 +754,11 @@ export function createBotRig(
       pumpSoundSent = false;
       boltSoundSent = false;
       if (weaponId !== 'lmg' || Math.random() < 0.5) ejectShell();
-      flashTime = weaponId === 'sniper' ? 0.08 : 0.05;
+      flashTime = flashDuration;
+      if (frames) flashMat.map = frames[0];
       muzzleFlash.visible = true;
-      muzzleFlash.material.rotation = Math.random() * Math.PI * 2;
+      muzzleFlash.material.rotation = castle && (weaponId === 'sniper' || weaponId === 'shotgun')
+        ? (Math.random() - 0.5) * 0.2 : Math.random() * Math.PI * 2;
     },
 
     triggerThrow() {
@@ -841,6 +845,7 @@ export function createBotRig(
       if (flashTime > 0) {
         flashTime -= dt;
         if (flashTime <= 0) muzzleFlash.visible = false;
+        else if (frames) flashMat.map = frames[flashTime > flashDuration * .78 ? 0 : flashTime > flashDuration * .38 ? 1 : 2];
       }
       if (flinchT > 0) flinchT = Math.max(0, flinchT - dt);
       if (throwT > 0) throwT = Math.max(0, throwT - dt);

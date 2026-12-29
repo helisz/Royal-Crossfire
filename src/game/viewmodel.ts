@@ -564,7 +564,7 @@ export class ViewModel {
   private createWeaponView(id: WeaponId, _team: 'blue' | 'red'): WeaponView {
     const type = weaponTypeOf(id);
     const engraved = this.mapId === 'de-castle';
-    const group = buildGunModel(id, { firstPerson: true });
+    const group = buildGunModel(id, { firstPerson: true, castle: engraved });
     stylizeObject(group, { rim: { color: '#ffe2ba', strength: engraved ? 0.12 : 0.26, key: engraved ? 'engraved' : 'weapon', saturation: engraved ? 1.03 : 1.26, contrast: 1.1, sunlit: true } });
     addInkOutlines(group, { width: 0.0021, maxWidth: 0.012, color: '#2B241E' });
     const cfg = WEAPON_VIEW_CONFIG[id];

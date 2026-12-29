@@ -131,7 +131,13 @@ const CASTLE_OVERRIDES = {
   smg: { color: '#B89455', lightColor: '#B89455', glowColor: '#B89455', sparkColor: '#EFE5CE' },
   shotgun: { color: '#A63A32', lightColor: '#B89455', glowColor: '#B89455', sparkColor: '#EFE5CE' },
   hmg: { color: '#B89455', lightColor: '#B89455', glowColor: '#B89455', sparkColor: '#EFE5CE' },
-  sniper: { color: '#EFE5CE', lightColor: '#EFE5CE', glowColor: '#B89455', sparkColor: '#EFE5CE', smokeColor: '#8C6C38' },
+  sniper: {
+    color: '#EFE5CE',
+    lightColor: '#EFE5CE',
+    glowColor: '#B89455',
+    sparkColor: '#EFE5CE',
+    smokeColor: '#8C6C38',
+  },
 };
 
 const INK = [0x2b, 0x24, 0x1e];
@@ -152,28 +158,87 @@ function resolveConfig(type, variant) {
 }
 
 let comicFlashTextureCache = null;
-let goldFlash;
-
-/** Layered flame, tapered rays and the amber envelope share one sprite draw. */
-export function getGoldFlash() {
-  if (goldFlash) return goldFlash;
-  const size = 128;
-  const pixels = new Uint8Array(size * size * 4);
-  for (let i=0; i<size*size; i++) {
-    const x = (i%size+.5)/64-1, y = (Math.floor(i/size)+.5)/64-1;
-    const a = Math.atan2(y,x), r = Math.hypot(x,y);
-    const rays = .29 + (.48+.15*Math.cos(a*3))*Math.pow(1-Math.abs(Math.sin(a*5)),2);
-    const hot = r<rays*.72;
-    const orange = r<rays;
-    pixels.set([255,hot?245:orange?183:124,hot?172:orange?52:21,
-      hot?255:orange?247:Math.round(180*Math.max(0,1-r)**2)],4*i);
-  }
-  const tex = new THREE.DataTexture(pixels,size,size);
-  tex.colorSpace=THREE.SRGBColorSpace;
-  tex.magFilter=tex.minFilter=THREE.LinearFilter;
-  tex.needsUpdate=true;
-  goldFlash=tex;
-  return tex;
+// One cached sprite per pose, shared by the view gun and every knight.
+// [teeth, lateral jets, satellite bursts, stretch, angular bias]
+const cuts = {
+  pistol: [5, 0, 2, 1, 0.28],
+  smg: [7, 3, 3, 0.89, 0.1],
+  shotgun: [11, 2, 6, 1.22, 0.35],
+  hmg: [9, 4, 4, 1, 0],
+  sniper: [6, 2, 2, 1.55, 0],
+};
+const sheets = new Map();
+export function burstFrames(weapon) {
+  const type = normalizeWeaponType(weapon);
+  if (sheets.has(type)) return sheets.get(type);
+  const [teeth, jets, plumes, stretch, bias] = cuts[type];
+  const frames = [0, 1, 2].map((stage) => {
+    const size = 160;
+    const pixels = new Uint8Array(size * size * 4);
+    const paint = (x, y, band) => {
+      if (x < 0 || x >= size || y < 0 || y >= size) return;
+      const i = (y * size + x) * 4;
+      if (pixels[i + 1] >= band[1]) return;
+      pixels.set(band, i);
+    };
+    const ink = [79, 31, 18, 240],
+      rim = [245, 74, 16, 255],
+      amber = [255, 161, 27, 255];
+    const gold = [255, 224, 75, 255],
+      core = [255, 252, 211, 255];
+    function star(cx, cy, r, n, angle, aspect) {
+      const reach = Math.ceil(r * Math.max(aspect, 1));
+      for (let j = -reach; j <= reach; j++)
+        for (let i = -reach; i <= reach; i++) {
+          const a = Math.atan2(j, i / aspect) - angle;
+          const tooth = 1 - Math.abs(Math.sin(a * n * 0.5));
+          const d = Math.hypot(i / aspect, j);
+          const edge = r * (0.3 + (0.55 + 0.14 * Math.cos(3 * a)) * tooth * tooth);
+          if (d > edge + 1.3) continue;
+          const u = d / edge;
+          paint(cx + i, cy + j, u > 1 ? ink : u > 0.87 ? rim : u > 0.68 ? amber : u > 0.45 ? gold : core);
+        }
+    }
+    const c = size / 2;
+    const radius = [51, 63, 31][stage];
+    star(c, c, radius, teeth, bias + stage * 0.11, Math.min(stretch, 1.19));
+    for (let i = 0; i < plumes; i++) {
+      const a = bias + (i * 2 * Math.PI) / plumes + 0.32;
+      const d = [21, 37, 55][stage] + (i % 2) * 5;
+      star(
+        c + Math.round(Math.cos(a) * d),
+        c + Math.round((Math.sin(a) * d) / stretch),
+        [14, 24, 12][stage] + (i % 2) * 4,
+        4 + (i % 3),
+        a,
+        1,
+      );
+    }
+    // Muzzle-brake jets, then separate tapered streaks outside the core.
+    for (let i = 0; i < jets + teeth; i++) {
+      const jet = i < jets;
+      const a = jet ? (2 * Math.PI * i) / jets + bias : i * 2.4 + bias + 0.17 * stage;
+      const start = jet ? 8 : 40 + stage * 6 + (i % 4) * 3;
+      const end = jet ? 76 : start + 8 + (i % 3) * 4;
+      for (let t = start; t < end; t++) {
+        const width = ((jet ? 6 : 2) * (end - t)) / (end - start);
+        for (let s = -width; s <= width; s += 0.5) {
+          paint(
+            c + Math.round(Math.cos(a) * t - Math.sin(a) * s),
+            c + Math.round(Math.sin(a) * t + Math.cos(a) * s),
+            Math.abs(s) > width * 0.65 ? rim : jet ? core : gold,
+          );
+        }
+      }
+    }
+    const tex = new THREE.DataTexture(pixels, size, size);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  });
+  sheets.set(type, frames);
+  return frames;
 }
 
 /**
@@ -192,9 +257,7 @@ export function getComicFlashTexture() {
       const r = Math.hypot(u * 1.05, v * 1.18);
       const a = Math.atan2(v, u);
       const lobes =
-        0.54 +
-        0.4 * Math.pow(Math.abs(Math.cos(a * 3.5 + 0.25)), 2.2) +
-        0.05 * Math.cos(a * 7.0 + 0.7);
+        0.54 + 0.4 * Math.pow(Math.abs(Math.cos(a * 3.5 + 0.25)), 2.2) + 0.05 * Math.cos(a * 7.0 + 0.7);
       const R = 0.78 * lobes + 0.07;
       let color = null;
       if (r <= R) {
@@ -257,8 +320,9 @@ export function createMuzzleFlash(weaponType, options = {}) {
   const meshRoot = new THREE.Group();
   offsetGroup.add(meshRoot);
 
+  const frames = options.gold ? burstFrames(type) : null;
   const material = new THREE.SpriteMaterial({
-    map: options.gold ? getGoldFlash() : getComicFlashTexture(),
+    map: frames ? frames[0] : getComicFlashTexture(),
     transparent: true,
     opacity: 1,
     depthTest: false,
@@ -288,6 +352,7 @@ export function createMuzzleFlash(weaponType, options = {}) {
   function trigger(isADS = false, triggerOpts = {}) {
     activeADS = Boolean(isADS);
     activeDuration = Math.max(0.02, activeADS ? cfg.adsDuration : cfg.duration);
+    if (frames && !activeADS) activeDuration *= type === 'smg' ? 1.45 : 1.65;
     remaining = activeDuration;
 
     const randScale = cfg.scaleMin + Math.random() * (cfg.scaleMax - cfg.scaleMin);
@@ -319,11 +384,14 @@ export function createMuzzleFlash(weaponType, options = {}) {
       meshRoot.rotation.z = type === 'sniper' ? (Math.random() - 0.5) * 0.3 : Math.random() * Math.PI * 2;
     }
 
-    if (options.gold) {
-      material.rotation = Math.random() * Math.PI;
-      material.color.setRGB(2.3,1.7,1.1);
-      sx *= .84;
-      sy *= .84;
+    if (frames) {
+      material.map = frames[0];
+      const directional = type === 'sniper' || type === 'shotgun';
+      material.rotation = (Math.random() - 0.5) * (directional ? 0.22 : 1.7);
+      material.color.setRGB(1.48, 1.19, 1);
+      const scale = activeADS ? 0.78 : type === 'shotgun' ? 1.22 : 1.13;
+      sx *= scale;
+      sy *= scale;
     }
     peakScale.set(sx, sy, 1);
     meshRoot.scale.copy(peakScale);
@@ -366,8 +434,9 @@ export function createMuzzleFlash(weaponType, options = {}) {
       return;
     }
     if (meshRoot.visible) {
-      // brief comic pop: expands slightly while fading
-      const pop = 0.86 + 0.3 * (1 - Math.pow(t, 0.45));
+      if (frames) material.map = frames[t > 0.78 ? 0 : t > 0.38 ? 1 : 2];
+      // The diminishing core leaves the outlying sparks visible for one beat.
+      const pop = frames ? (t > 0.78 ? 0.91 : t > 0.38 ? 1.08 : 1.18) : 0.86 + 0.3 * (1 - Math.pow(t, 0.45));
       meshRoot.scale.set(peakScale.x * pop, peakScale.y * pop, 1);
       material.opacity = Math.min(1, Math.pow(t, 0.55) * 1.3);
     }

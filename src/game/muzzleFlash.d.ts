@@ -49,7 +49,7 @@ export interface MuzzleFlashInstance {
   dispose(): void;
 }
 
-export function getGoldFlash(): THREE.DataTexture;
+export function burstFrames(weapon: MuzzleFlashWeaponType): THREE.DataTexture[];
 export function getComicFlashTexture(): THREE.DataTexture;
 
 export function createMuzzleFlash(
