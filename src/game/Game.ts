@@ -440,6 +440,7 @@ export class Game implements ZombieHost {
   private laserGroup: THREE.Group | null = null;
   private laserBeam: THREE.Mesh | null = null;
   private laserRing: THREE.Mesh | null = null;
+  private laserPillar: THREE.Mesh | null = null;
   private laserTarget = new THREE.Vector3();
   private laserLocked = false;
   private airstrikes: Array<{
@@ -3112,6 +3113,19 @@ export class Game implements ZombieHost {
     ring.rotation.x = -Math.PI / 2;
     this.world.scene.add(ring);
     this.laserRing = ring;
+
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.18, 64, 12, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xff2424,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.46,
+        depthWrite: false,
+      }),
+    );
+    this.world.scene.add(pillar);
+    this.laserPillar = pillar;
   }
 
   private stowLaserDesignator(): void {
@@ -3136,6 +3150,12 @@ export class Game implements ZombieHost {
       this.laserRing.geometry.dispose();
       (this.laserRing.material as THREE.Material).dispose();
       this.laserRing = null;
+    }
+    if (this.laserPillar) {
+      this.world.scene.remove(this.laserPillar);
+      this.laserPillar.geometry.dispose();
+      (this.laserPillar.material as THREE.Material).dispose();
+      this.laserPillar = null;
     }
     if (this.killstreakActive === 'laser') this.killstreakActive = null;
     this.laserLocked = false;
@@ -3176,6 +3196,11 @@ export class Game implements ZombieHost {
     this.laserRing.position.set(this.laserTarget.x, this.laserTarget.y + 0.08, this.laserTarget.z);
     const pulse = 1 + Math.sin(this.time * 12) * 0.14;
     this.laserRing.scale.set(pulse, pulse, 1);
+    if (this.laserPillar) {
+      this.laserPillar.position.set(this.laserTarget.x, this.laserTarget.y + 32, this.laserTarget.z);
+      (this.laserPillar.material as THREE.MeshBasicMaterial).opacity =
+        0.38 + Math.sin(this.time * 10) * 0.12;
+    }
   }
 
   private confirmClusterStrike(): void {
@@ -3323,15 +3348,16 @@ export class Game implements ZombieHost {
     const rawSpeed = Math.max(6, Math.abs(prevY - cm.y) / Math.max(0.001, dt));
     cm.speed = damp(cm.speed, rawSpeed, 10, dt);
 
-    // Dynamic steering bank & high-speed micro-vibration; springs smoothly back to center when not steering.
+    // Dynamic steering bank & subtle non-rotational airflow buffeting; springs smoothly back to center when not steering.
     cm.tiltRight = damp(cm.tiltRight, steerRight * 0.28, 7.5, dt);
     cm.tiltFwd = damp(cm.tiltFwd, steerForward * 0.22, 7.5, dt);
-    const vibAmp = 0.008 + 0.022 * t;
-    const vibX = Math.sin(this.time * 34) * vibAmp;
-    const vibZ = Math.cos(this.time * 41) * vibAmp;
+    const airAmp = 0.012 + 0.02 * t;
+    const airX = (Math.sin(this.time * 19) * 0.6 + Math.sin(this.time * 31) * 0.4) * airAmp;
+    const airZ = (Math.cos(this.time * 23) * 0.6 + Math.cos(this.time * 37) * 0.4) * airAmp;
+    const airY = Math.sin(this.time * 27) * airAmp * 0.5;
 
-    cm.mesh.position.set(cm.x, cm.y, cm.z);
-    cm.mesh.rotation.set(Math.PI / 2 - cm.tiltFwd + vibX, 0, -cm.tiltRight + vibZ);
+    cm.mesh.position.set(cm.x + airX, cm.y + airY, cm.z + airZ);
+    cm.mesh.rotation.set(Math.PI / 2 - cm.tiltFwd, 0, -cm.tiltRight);
 
     // Smooth 1.0s camera transition: start close & level beside the missile, then arc up into overhead chase view.
     const pullU = clamp(elapsed / 1.0, 0, 1);
@@ -3347,9 +3373,9 @@ export class Game implements ZombieHost {
     const camSwayFwd = cm.tiltFwd * 1.2;
 
     this.camera.position.set(
-      cm.x - fwdX * (backDist + camSwayFwd) - rightX * camSwayRight + vibZ * 2.2,
-      cm.y + heightOffset + vibX * 1.5,
-      cm.z - fwdZ * (backDist + camSwayFwd) - rightZ * camSwayRight + vibX * 2.2,
+      cm.x - fwdX * (backDist + camSwayFwd) - rightX * camSwayRight + airX * 0.65,
+      cm.y + heightOffset + airY * 0.65,
+      cm.z - fwdZ * (backDist + camSwayFwd) - rightZ * camSwayRight + airZ * 0.65,
     );
     this.camera.up.set(0, 1, 0);
     this.camera.lookAt(cm.x + rightX * cm.tiltRight * 2.2, cm.y - lookDrop, cm.z + rightZ * cm.tiltRight * 2.2);
