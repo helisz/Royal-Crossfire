@@ -154,10 +154,10 @@ export function defaultTouchControlPosition(
   }
   if (id === 'swap' || id === 'killstreak') {
     const size = compact ? 34 : 44;
-    const swapRight = Math.max(safeRight, viewport.width / 2 - 68 - size);
     const gap = compact ? 4 : 6;
+    const ksRight = Math.max(safeRight, viewport.width / 2 - 68 - size);
     return {
-      right: id === 'swap' ? swapRight : swapRight + size + gap,
+      right: id === 'killstreak' ? ksRight : Math.max(safeRight, ksRight - size - gap),
       bottom: (compact ? 10 : 12) + safe.bottom,
     };
   }

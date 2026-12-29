@@ -1,7 +1,7 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { resolveGraphicsOptions } from '../game/config';
 import { pulseHapticPreview } from '../game/haptics';
-import type { FpsLimit, GameSettings, GraphicsQuality, ResolvedShadowQuality, TriToggle } from '../game/types';
+import type { FpsLimit, GameSettings, GraphicsQuality, ResolvedShadowQuality } from '../game/types';
 import type { TouchAimAssistPreset } from '../systems/AimAssistSystem';
 import { DropIcon, TargetIcon } from './icons';
 import { AudioSettingsFields } from './AudioSettingsFields';
@@ -61,11 +61,6 @@ export function SettingsFields({
     { id: 'off', label: 'Off' },
     { id: 'low', label: 'Low' },
     { id: 'high', label: 'High' },
-  ];
-  const inkPresets: ReadonlyArray<{ id: TriToggle; label: string }> = [
-    { id: 'auto', label: 'Auto' },
-    { id: 'on', label: 'On' },
-    { id: 'off', label: 'Off' },
   ];
   const scalePresets = [0.5, 0.65, 0.75, 1, 1.25];
   const fpsLimitPresets: ReadonlyArray<{ id: FpsLimit; label: string }> = [
@@ -233,40 +228,6 @@ export function SettingsFields({
         >
           <span className="toggle-knob" />
         </button>
-      </div>
-
-      <div className="setting-row">
-        <span className="setting-label">Ink outlines</span>
-        <div className="fov-presets quality-presets" role="group" aria-label="Ink outlines">
-          {inkPresets.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              aria-pressed={settings.inkOutlines === preset.id}
-              className={settings.inkOutlines === preset.id ? 'is-active' : ''}
-              onClick={() => set('inkOutlines', preset.id)}
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="setting-row">
-        <span className="setting-label">Hatching &amp; paper</span>
-        <div className="fov-presets quality-presets" role="group" aria-label="Hatching and paper grain">
-          {inkPresets.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              aria-pressed={settings.inkPaper === preset.id}
-              className={settings.inkPaper === preset.id ? 'is-active' : ''}
-              onClick={() => set('inkPaper', preset.id)}
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
       </div>
 
       <div className="setting-row setting-row--toggle">
@@ -574,6 +535,20 @@ export function SettingsFields({
           className={'toggle' + (settings.godMode ? ' is-on' : '')}
           onClick={() => set('godMode', !settings.godMode)}
           aria-label="Toggle god mode (player invulnerability)"
+        >
+          <span className="toggle-knob" />
+        </button>
+      </div>
+
+      <div className="setting-row setting-row--toggle">
+        <span className="setting-label">Unlimited killstreak</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings.unlimitedKillstreak}
+          className={'toggle' + (settings.unlimitedKillstreak ? ' is-on' : '')}
+          onClick={() => set('unlimitedKillstreak', !settings.unlimitedKillstreak)}
+          aria-label="Toggle unlimited killstreak (always ready)"
         >
           <span className="toggle-knob" />
         </button>

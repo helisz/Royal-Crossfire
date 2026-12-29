@@ -1550,17 +1550,12 @@ export class Game implements ZombieHost {
     return this.inkOutlinesEnabled;
   }
 
-  /** Resolve the per-setting ink outline / hatching toggles and apply them to the active scenes. */
+  /** Always keep ink outlines on and hatching/paper grain off. */
   public applyInkStyleSettings(): void {
-    const autoOutlines = this.gfx.tier !== 'low';
-    const outlinesOn =
-      this.settings.inkOutlines === 'on' ||
-      (this.settings.inkOutlines === 'auto' && autoOutlines);
-    const paperOn = this.settings.inkPaper !== 'off';
-    this.inkOutlinesEnabled = outlinesOn;
-    setInkOutlinesVisible(this.world.scene, outlinesOn);
-    setInkOutlinesVisible(this.viewModel.scene, outlinesOn);
-    this.postFX?.setInkStyle({ hatch: paperOn, paper: paperOn, tier: this.gfx.tier });
+    this.inkOutlinesEnabled = true;
+    setInkOutlinesVisible(this.world.scene, true);
+    setInkOutlinesVisible(this.viewModel.scene, true);
+    this.postFX?.setInkStyle({ hatch: false, paper: false, tier: this.gfx.tier });
   }
 
   private refreshGraphics(force = false): void {
@@ -2339,29 +2334,40 @@ export class Game implements ZombieHost {
     this.countdownRemaining = Math.max(0, this.countdownRemaining - dt);
     const current = Math.ceil(this.countdownRemaining);
 
-    const look = this.input.consumeLook();
-    if (this.settings.gamepadEnabled && this.input.getInputMode() === 'gamepad') {
-      const gp = this.input.getGamepad();
-      const sens = GAMEPAD_LOOK_RAD_PER_SEC * this.settings.gamepadSensitivity;
-      this.lookDeltaX = -gp.lookX * sens * dt;
-      this.lookDeltaY = gp.lookY * sens * dt;
-    } else {
-      const sens = 0.0021 * this.settings.sensitivity;
-      this.lookDeltaX = -look.dx * sens;
-      this.lookDeltaY = -look.dy * sens;
-    }
-    this.yaw += this.lookDeltaX;
-    this.pitch = clamp(this.pitch + this.lookDeltaY, -1.45, 1.45);
-    this.recoilPitch = damp(this.recoilPitch, 0, 12, dt);
-    this.recoilYaw = damp(this.recoilYaw, 0, 12, dt);
+    // Drain look/wheel input while the countdown camera tours the arena.
+    this.input.consumeLook();
     this.input.consumeWheel();
-    this.updateActiveCamera(dt);
+
+    // Cut to a different open scenic angle on every second of the countdown.
+    const shotIdx = Math.max(0, current - 1) % 3;
+    const progress = 1 - (this.countdownRemaining - Math.floor(this.countdownRemaining));
+    const shots: Array<{ pos: [number, number, number]; look: [number, number, number] }> =
+      this.world.mapId === 'spooky-house'
+        ? [
+            { pos: [18, 6.2, 16], look: [0, 2.5, 0] },
+            { pos: [-16, 5.4, 14], look: [0, 2.2, -2] },
+            { pos: [0, 11.5, -18], look: [0, 2.0, 2] },
+          ]
+        : [
+            { pos: [-22, 11.5, 18], look: [0, 2.2, 0] },
+            { pos: [20, 9.5, -16], look: [0, 2.5, 0] },
+            { pos: [0, 14.5, 22], look: [0, 2.0, -4] },
+          ];
+    const shot = shots[shotIdx];
+    const drift = progress * 1.4;
+    this.camera.position.set(shot.pos[0] + drift, shot.pos[1], shot.pos[2] - drift * 0.5);
+    this.camera.lookAt(shot.look[0], shot.look[1], shot.look[2]);
+    this.camera.fov = this.settings.fov + 4;
+    this.camera.updateProjectionMatrix();
 
     if (current > 0 && current !== previous) this.audio.countdownBeep(false);
     if (this.countdownRemaining <= 0) {
       this.audio.countdownBeep(true);
       this.audio.bugleCountdown();
       this.zombie?.startRunClock();
+      // Same overhead-to-horizontal drop-in animation as respawn when entering the match.
+      this.respawnDropT = 0;
+      this.playerProtectionUntil = this.time + SPAWN_PROTECTION_TIME + Game.RESPAWN_DROP_DURATION;
     }
   }
 
@@ -2888,7 +2894,7 @@ export class Game implements ZombieHost {
       return true;
     }
     if (this.killstreakActive !== null) return false;
-    if (this.killstreakCharge < 100) return false;
+    if (!this.settings.unlimitedKillstreak && this.killstreakCharge < 100) return false;
 
     const id = this.killstreakId;
     if (id === 'clusterStrike') {
@@ -2905,16 +2911,20 @@ export class Game implements ZombieHost {
     }
 
     if (id === 'cruiseMissile') {
-      this.killstreakCharge = 0;
-      this.killstreakLifeStreak = 0;
+      if (!this.settings.unlimitedKillstreak) {
+        this.killstreakCharge = 0;
+        this.killstreakLifeStreak = 0;
+      }
       this.launchCruiseMissile();
       this.publishNow();
       return true;
     }
 
     // Attacker: 8 rocket launchers from all edges of the screen converging on current target.
-    this.killstreakCharge = 0;
-    this.killstreakLifeStreak = 0;
+    if (!this.settings.unlimitedKillstreak) {
+      this.killstreakCharge = 0;
+      this.killstreakLifeStreak = 0;
+    }
     this.launchAttackerSalvo();
     this.publishNow();
     return true;
@@ -3046,8 +3056,10 @@ export class Game implements ZombieHost {
   private confirmClusterStrike(): void {
     const target = this.laserTarget.clone();
     this.stowLaserDesignator();
-    this.killstreakCharge = 0;
-    this.killstreakLifeStreak = 0;
+    if (!this.settings.unlimitedKillstreak) {
+      this.killstreakCharge = 0;
+      this.killstreakLifeStreak = 0;
+    }
     this.airstrikes.push({
       x: target.x,
       y: target.y,
@@ -5005,8 +5017,13 @@ export class Game implements ZombieHost {
         skillCooldown: pveMode ? 0 : Math.max(0, this.skillReadyAt - this.time),
         skillCooldownTotal: pveMode ? 0 : classDef.skillCooldown,
         killstreakId: pveMode ? null : this.killstreakId,
-        killstreakCharge: pveMode ? 0 : Math.round(this.killstreakCharge),
-        killstreakReady: !pveMode && this.killstreakCharge >= 100,
+        killstreakCharge: pveMode
+          ? 0
+          : this.settings.unlimitedKillstreak
+            ? 100
+            : Math.round(this.killstreakCharge),
+        killstreakReady:
+          !pveMode && (this.settings.unlimitedKillstreak || this.killstreakCharge >= 100),
         killstreakStreak: pveMode ? 0 : this.killstreakLifeStreak,
         killstreakActive: pveMode ? null : this.killstreakActive,
         killstreakCountdown:

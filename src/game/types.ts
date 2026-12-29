@@ -65,6 +65,8 @@ export interface GameSettings {
   vibration: number;
   /** Player invulnerability toggle (TDM and Zombie). */
   godMode: boolean;
+  /** Keep killstreak always ready (never consumes charge when activated). */
+  unlimitedKillstreak: boolean;
   /** Sound effect bus volume (0..1). */
   sfxVolume: number;
   /** UI interaction sound bus volume (0..1). */

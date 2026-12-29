@@ -153,8 +153,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   graphics: 'auto',
   autoFire: false,
   antiAlias: true,
-  inkOutlines: 'auto',
-  inkPaper: 'auto',
+  inkOutlines: 'on',
+  inkPaper: 'off',
   shadows: 'auto',
   resolutionScale: 0,
   postProcessing: 'auto',
@@ -162,6 +162,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   showFps: false,
   vibration: 0.7,
   godMode: false,
+  unlimitedKillstreak: false,
   sfxVolume: 0.9,
   uiVolume: 0.8,
   ambientVolume: 0.7,
@@ -595,8 +596,8 @@ export function sanitizeSettings(input: Partial<GameSettings> | null | undefined
         : DEFAULT_SETTINGS.graphics,
     autoFire: typeof raw.autoFire === 'boolean' ? raw.autoFire : DEFAULT_SETTINGS.autoFire,
     antiAlias: typeof raw.antiAlias === 'boolean' ? raw.antiAlias : DEFAULT_SETTINGS.antiAlias,
-    inkOutlines: tri(raw.inkOutlines, DEFAULT_SETTINGS.inkOutlines),
-    inkPaper: tri(raw.inkPaper, DEFAULT_SETTINGS.inkPaper),
+    inkOutlines: 'on',
+    inkPaper: 'off',
     shadows,
     resolutionScale,
     postProcessing: tri(raw.postProcessing, DEFAULT_SETTINGS.postProcessing),
@@ -607,6 +608,10 @@ export function sanitizeSettings(input: Partial<GameSettings> | null | undefined
     showFps: typeof raw.showFps === 'boolean' ? raw.showFps : DEFAULT_SETTINGS.showFps,
     vibration: Math.round(clamp(num(raw.vibration, DEFAULT_SETTINGS.vibration), 0, 1) * 20) / 20,
     godMode: typeof raw.godMode === 'boolean' ? raw.godMode : DEFAULT_SETTINGS.godMode,
+    unlimitedKillstreak:
+      typeof raw.unlimitedKillstreak === 'boolean'
+        ? raw.unlimitedKillstreak
+        : DEFAULT_SETTINGS.unlimitedKillstreak,
     sfxVolume: Math.round(clamp(num(raw.sfxVolume, DEFAULT_SETTINGS.sfxVolume), 0, 1) * 20) / 20,
     uiVolume: Math.round(clamp(num(raw.uiVolume, DEFAULT_SETTINGS.uiVolume), 0, 1) * 20) / 20,
     ambientVolume:
