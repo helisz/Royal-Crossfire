@@ -1,6 +1,8 @@
 import type { BotLane, Team } from '../types';
 import type { SpawnDef } from './mapData';
-import { CASTLE_TOWER_CIRCLES } from './castleColliders';
+import type { NavGrid } from '../nav';
+import type { NavPoint } from '../types';
+import { CASTLE_COLLIDERS, CASTLE_TOWER_CIRCLES } from './castleColliders';
 
 /**
  * DE_CASTLE (Castle Defense) — 65m x 65m asymmetric TDM map.
@@ -14,7 +16,7 @@ import { CASTLE_TOWER_CIRCLES } from './castleColliders';
 export const CASTLE_HALF = 32.3;
 /** Navigation grid half extent. */
 export const CASTLE_NAV_HALF = 32.3;
-export const CASTLE_NAV_CELL = 0.8;
+export const CASTLE_NAV_CELL = 0.625;
 
 /** Wall-walk height of the north rampart. */
 export const CASTLE_RAMPART_Y = 4.6;
@@ -89,8 +91,12 @@ export function castleGroundHeightAt(x: number, z: number): number {
     }
   }
 
+  // Garden switchbacks rise away from the centre to two flat landings.
+  if (z >= -28.145 && z < -25.545 && Math.abs(x) >= 5.85 && Math.abs(x) <= 18.2) {
+    return CASTLE_RAMPART_Y * Math.min(1, (Math.abs(x) - 5.85) / 9.1);
+  }
   // North wall walkway top.
-  if (x >= -24.05 && x <= 24.05 && z >= -24.05 && z <= -22.1) return CASTLE_RAMPART_Y;
+  if (x >= -24.05 && x <= 24.05 && z >= -25.545 && z <= -22.1) return CASTLE_RAMPART_Y;
 
   // Bridges and stone bridge stub across the dry moat (deck level 0).
   if (x >= -27.3 && x <= -24.05 && z >= -17.81 && z <= -14.95) return 0; // CT west bridge
@@ -143,10 +149,28 @@ export function castleGroundHeightAt(x: number, z: number): number {
   return 0;
 }
 
-/**
- * Bot navigation exclusion: keep bots off the dry moat, the rampart stairs/walkway
- * and the A-site platform (all are player-only routes / unreachable by the 0.34m nav step rule).
- */
+/** The side galleries share XZ with two west gates and the A platform. */
+export function onCastleGallery(x: number, z: number, feetY: number): boolean {
+  return feetY >= 4.35 && Math.abs(x) >= 18.2 && Math.abs(x) <= 22.1 && z >= -22.1 && z <= -5.2;
+}
+
+// The regular height grid includes the north wall and both sets of stairs.
+// Link each straight upper aisle to its turn on the north wall without
+// masking the separate ground-floor route under the same coordinates.
+export function castlePath(nav: NavGrid, from: NavPoint, to: NavPoint): NavPoint[] | null {
+  const aisle = (p: NavPoint) => onCastleGallery(p.x, p.z, p.y) ? Math.sign(p.x) * 20.2 : 0;
+  const start = aisle(from), end = aisle(to);
+  const deck = (x: number, z: number) => ({ x, z, y: CASTLE_RAMPART_Y });
+  if (start && start === end) return [deck(start, to.z)];
+  const entry = start ? deck(start, -23.55) : from;
+  const exit = end ? deck(end, -23.55) : to;
+  const path = nav.findPath(entry.x, entry.z, exit.x, exit.z);
+  if (!path) return null;
+  if (start) path.unshift(deck(start, from.z), entry);
+  if (end) path.push(exit, deck(end, to.z));
+  return path;
+}
+
 /** Circle collision against round towers (exact footprint vs the conservative bullet ray boxes). */
 export function castleClearOfTowerCircles(
   x: number,
@@ -195,16 +219,16 @@ export function resolveCastleTowerCircles(
   return { x: px, z: pz };
 }
 
+const upperBlockers = CASTLE_COLLIDERS.filter(c => c.mode === 'solid' && c.minY >= 4.5);
 export function castleNavExtraBlocked(x: number, z: number): boolean {
-  for (const c of CASTLE_TOWER_CIRCLES) {
-    const dx = x - c.x;
-    const dz = z - c.z;
-    const rr = c.r + 0.48;
-    if (dx * dx + dz * dz < rr * rr) return true;
-  }
   const h = castleGroundHeightAt(x, z);
-  if (h < -0.6 || h > 0.6) return true;
-  if (z >= -22.1 && z <= -13 && ((x >= -7.15 && x <= -4.55) || (x >= 5.85 && x <= 8.45))) return true;
+  if (h < -0.6 || h === CASTLE_A_PLATFORM_Y) return true;
+  if (!castleClearOfTowerCircles(x, z, 0.48, h)) return true;
+  if (h > 3.2) {
+    for (const c of upperBlockers) {
+      if (x > c.minX - .45 && x < c.maxX + .45 && z > c.minZ - .45 && z < c.maxZ + .45) return true;
+    }
+  }
   return false;
 }
 
@@ -264,7 +288,7 @@ export const CASTLE_MINIMAP = {
   ] as CastleMapRect[],
   walls: [
     // north wall
-    { x: 0, z: -23.075, w: 48.1, d: 1.95 },
+    { x: 0, z: -23.8225, w: 48.1, d: 3.445 },
     // west wall (segments around postern / main gate / CT gate)
     { x: -23.075, z: 18.6225, w: 1.95, d: 10.855 },
     { x: -23.075, z: 2.4375, w: 1.95, d: 15.535 },
@@ -333,7 +357,13 @@ export const CASTLE_MINIMAP = {
     { x: 0.65, z: 20.189, w: 22.36, d: 3.835 }, // Vestibule
     { x: 30.615, z: 8.19, w: 3.51, d: 6.5 }, // Blacksmith
   ] as CastleMapRect[],
+  galleries: [
+    { x: 0, z: -23.8225, w: 41, d: 3.445 },
+    ...[-20.15,20.15].map(x => ({ x, z: -13.65, w: 3.9, d: 16.9 })),
+  ],
   platforms: [
+    ...[-5.85,7.15].map(x => ({ x, z: -17.55, w: 2.6, d: 9.1 })),
+    ...[-12.025,12.025].map(x => ({ x, z: -26.845, w: 12.35, d: 2.6 })),
     { x: 20.02, z: -19.37, w: 4.16, d: 5.46 }, // A raised platform
   ] as CastleMapRect[],
   circles: [

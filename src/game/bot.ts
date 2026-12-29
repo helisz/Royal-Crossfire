@@ -1,3 +1,4 @@
+import { castlePath } from './world/castleData';
 import * as THREE from 'three';
 import type { Game } from './Game';
 import {
@@ -34,6 +35,7 @@ import { createBotRig } from './characterModel';
 type BotMode = 'advance' | 'investigate' | 'chase' | 'strafe' | 'hold';
 
 interface AdvanceGoal {
+  y?: number;
   x: number;
   z: number;
 }
@@ -117,6 +119,7 @@ export class Bot implements Combatant {
   targetId: string | null = null;
   private targetVisible = false;
   private lastSeenTime = -999;
+  private lastSeenY = 0;
   private lastSeenX = 0;
   private lastSeenZ = 0;
   private nextThinkAt = 0;
@@ -488,6 +491,7 @@ export class Bot implements Combatant {
       } else if (this.targetVisible) {
         // The target just slipped behind cover: remember where it was.
         this.lastSeenTime = now;
+        this.lastSeenY = current.y;
         this.lastSeenX = current.x;
         this.lastSeenZ = current.z;
       }
@@ -530,6 +534,7 @@ export class Bot implements Combatant {
       this.targetActor = chosen;
       this.targetVisible = true;
       this.lastSeenTime = now;
+      this.lastSeenY = chosen.y;
       this.lastSeenX = chosen.x;
       this.lastSeenZ = chosen.z;
     } else {
@@ -568,6 +573,16 @@ export class Bot implements Combatant {
       this.lane,
       this.isSniper,
     );
+    if (this.game.world.mapId === 'de-castle' && this.y < 1 &&
+        Math.random() < (this.isSniper ? 0.6 : 0.14)) {
+      const x = this.lane === 'west' || (this.lane === 'mid' && this.team === 'blue') ? -20.2 : 20.2;
+      const z = -7 - Math.random() * 10;
+      if (this.planPathTo(x, z, now, 4.6)) {
+        this.advanceGoal = { x, z, y: 4.6 };
+        this.arrivedAtGoal = false;
+        return;
+      }
+    }
     const cur = this.advanceGoal;
     const aggression = this.aggression;
     const candidates: Array<{ x: number; z: number; score: number }> = [];
@@ -608,8 +623,11 @@ export class Bot implements Combatant {
     this.arrivedAtGoal = false;
   }
 
-  private planPathTo(x: number, z: number, now: number): boolean {
-    this.path = this.game.world.nav.findPath(this.x, this.z, x, z);
+  private planPathTo(x: number, z: number, now: number, y = 0): boolean {
+    const world = this.game.world;
+    this.path = world.mapId === 'de-castle'
+      ? castlePath(world.nav, this, { x, z, y })
+      : world.nav.findPath(this.x, this.z, x, z);
     this.pathIndex = 0;
     this.nextPathRefreshAt = now + 0.65;
     return !!this.path && this.path.length > 0;
@@ -690,7 +708,7 @@ export class Bot implements Combatant {
           this.arrivedAtGoal = false;
           this.advanceGoal = null;
           this.pickAdvanceGoal(now);
-        } else if (!this.path && !this.planPathTo(this.advanceGoal.x, this.advanceGoal.z, now)) {
+        } else if (!this.path && !this.planPathTo(this.advanceGoal.x, this.advanceGoal.z, now, this.advanceGoal.y)) {
           this.advanceGoal = null;
           this.pickAdvanceGoal(now);
         }
@@ -699,7 +717,7 @@ export class Bot implements Combatant {
         this.arrivedAtGoal = false;
         this.advanceGoal = null;
         if (!this.path || now >= this.nextPathRefreshAt) {
-          if (!this.planPathTo(target.x, target.z, now)) {
+          if (!this.planPathTo(target.x, target.z, now, target.y)) {
             this.chaseBlockedUntil = now + 1.4;
             this.mode = 'advance';
             this.path = null;
@@ -767,7 +785,7 @@ export class Bot implements Combatant {
       this.arrivedAtGoal = false;
       if (!this.path || movedGoal || now >= this.nextPathRefreshAt) {
         this.advanceGoal = { x: this.lastSeenX, z: this.lastSeenZ };
-        if (!this.planPathTo(this.lastSeenX, this.lastSeenZ, now)) {
+        if (!this.planPathTo(this.lastSeenX, this.lastSeenZ, now, this.lastSeenY)) {
           // Last seen spot is unreachable: fall through to a fresh advance goal.
           this.mode = 'advance';
           this.advanceGoal = null;
@@ -794,7 +812,7 @@ export class Bot implements Combatant {
       this.pickAdvanceGoal(now);
     } else if (!this.path && !this.arrivedAtGoal) {
       // Retry a failed plan; drop the goal if it is still unreachable so a fresh one is picked.
-      if (!this.planPathTo(this.advanceGoal.x, this.advanceGoal.z, now)) {
+      if (!this.planPathTo(this.advanceGoal.x, this.advanceGoal.z, now, this.advanceGoal.y)) {
         this.advanceGoal = null;
         this.path = null;
       }

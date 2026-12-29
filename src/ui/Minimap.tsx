@@ -181,6 +181,10 @@ export function Minimap({ mapId, blips }: MinimapProps) {
                 {CASTLE_MINIMAP.towers.map((c, idx) => (
                   <circle key={`tower-${idx}`} cx={c.x} cy={c.z} r={c.r} className="minimap-building" />
                 ))}
+                {CASTLE_MINIMAP.galleries.map((r, idx) => (
+                  <rect key={`gallery-${idx}`} x={r.x-r.w/2} y={r.z-r.d/2} width={r.w} height={r.d}
+                    fill="none" stroke="var(--ink-line)" strokeWidth={0.28} strokeDasharray="0.8 0.4" />
+                ))}
                 {/* Bombsite landmarks */}
                 {(['A', 'B'] as const).map((label) => {
                   const site = label === 'A' ? CASTLE_SITES.a : CASTLE_SITES.b;

@@ -216,15 +216,15 @@ for sx in (-1, 1):
 # ---------------------------------------------------------------------------
 log("curtain walls")
 # North wall (walkway on top at WALK_Z)
-box_b(-OUT, OUT, INN, OUT, MOAT_FLOOR, WALK_Z, "stone_wall")
-col_bl(-OUT, OUT, INN, OUT, MOAT_FLOOR, WALK_Z, "wall", "solid", "north_wall")
+box_b(-OUT, OUT, INN, 19.65, MOAT_FLOOR, WALK_Z, "stone_wall")
+col_bl(-OUT, OUT, INN, 19.65, MOAT_FLOOR, WALK_Z, "wall", "solid", "north_wall")
 # north wall top paving strip
-box_b(-OUT + 0.15, OUT - 0.15, INN + 0.02, OUT - 0.04, WALK_Z, WALK_Z + 0.05, "stone_trim")
+box_b(-OUT + 0.15, OUT - 0.15, INN + 0.02, 19.61, WALK_Z, WALK_Z + 0.05, "stone_trim")
 # outer merlons
-merlons_x(-16.0, 16.0, OUT - 0.28, 0.42, WALK_Z, "stone_wall", h=1.1, w=0.88, gap=0.58, damage=0.20, seed=11)
+merlons_x(-11.45, 11.45, 19.37, 0.42, WALK_Z, "stone_wall", h=1.1, w=0.88, gap=0.58, damage=0.20, seed=11)
 # inner low parapet with gaps for the two rampart stairs
 # Two projecting stair landings leave both east/west arch thresholds clear.
-for xa, xb in [(-16.4, -5.5), (-3.5, 4.5), (6.5, 16.4)]:
+for xa, xb in [(-14.0, -5.5), (-3.5, 4.5), (6.5, 14.0)]:
     box_b(xa, xb, INN, INN + 0.24, WALK_Z, WALK_Z + 0.55, "stone_wall")
     box_b(xa, xb, INN - 0.02, INN + 0.28, WALK_Z + 0.55, WALK_Z + 0.66, "stone_trim")
     col_bl(xa, xb, INN, INN + 0.28, WALK_Z, WALK_Z + 0.66, "wall", "solid", "rampart_parapet")
@@ -540,6 +540,48 @@ for cx in [-4.5, 5.5]:
             col_bl(edge-.09, edge+.09, 10+i*.7, 10+(i+1)*.7, 0, (i+1)*.46+.66, name="stair_parapet")
     for i in range(20):
         col_bl(cx-1, cx+1, 10+i*.35, 10+(i+1)*.35, 0, (i+1)*.23, "wall", "ray", "stair_tread")
+
+# Outer access from the garden. Each flight turns onto a level landing.
+for side in [-1, 1]:
+    def span(a, b):
+        return sorted((side*a, side*b))
+    for i in range(20):
+        a, b = span(4.5+i*.35, 4.85+i*.35)
+        h = WALK_Z*(i+1)/20
+        box_b(a,b,19.65,21.65,0,h,"stone_dark")
+        col_bl(a,b,19.65,21.65,0,h,"wall","ray","stair_tread")
+        box_b(a,b,21.53,21.73,0,h+.65,"stone_wall")
+        col_bl(a,b,21.53,21.73,0,h+.65,name="stair_parapet")
+    a,b = span(11.5,14)
+    box_b(a,b,19.65,21.65,0,WALK_Z,"stone_wall")
+    col_bl(a,b,19.65,21.65,0,WALK_Z,name="garden_landing")
+    for xa,xb,ya,yb in [(11.5,14,21.5,21.7),(13.85,14.05,19.4,21.6)]:
+        a,b = span(xa,xb)
+        box_b(a,b,ya,yb,WALK_Z,5.42,"stone_trim")
+        col_bl(a,b,ya,yb,WALK_Z,5.42,name="landing_rail")
+
+    # Cantilevered side galleries: the two western gate lanes remain open below.
+    a,b = span(14,17)
+    box_b(a,b,4,17,4.32,WALK_Z,"stone_trim")
+    col_bl(a,b,4,17,4.32,WALK_Z,"wall","ray","gallery_deck")
+    for y in [4.35,7.55,10.6,14.65,16.6]:
+        prism_xz([(side*14.1,4.32),(side*17,4.32),(side*17,3.28)],y-.14,y+.14,"stone_dark")
+    for xa,xb,ya,yb in [(14,14.18,4,17),(14,17,4,4.18),(16.82,17,4,17)]:
+        a,b = span(xa,xb)
+        box_b(a,b,ya,yb,5.23,5.36,"stone_trim")
+        box_b(a,b,ya,yb,4.6,4.74,"stone_dark")
+        col_bl(a,b,ya,yb,4.6,5.36,name="gallery_rail")
+        n = round(max(xb-xa,yb-ya)/.5)
+        for j in range(n+1):
+            x = side*(xa+.09+(xb-xa-.18)*j/n)
+            y = ya+.09+(yb-ya-.18)*j/n
+            cyl(x,y,4.74,.09,.06,.26,"stone_trim",segs=6)
+            cyl(x,y,5,.06,.1,.23,"stone_trim",segs=6)
+    # Sheltered corner firing bay
+    a,b = span(14.2,15.05)
+    box_b(a,b,15.8,16.4,4.6,5.77,"stone_wall")
+    box_b(a-.04,b+.04,15.75,16.45,5.77,5.88,"stone_trim")
+    col_bl(a,b,15.8,16.4,4.6,5.88,name="gallery_cover")
 
 torch(-1.15, 17.05, 3.1, ox=0, oy=1, energy=55)
 torch(7.6, 17.05, 3.1, ox=0, oy=1, energy=55)
@@ -992,12 +1034,11 @@ ivy_tower(OUT, -OUT, 2.55, math.radians(288), math.radians(352), -1.5, 2.6, seed
 ivy_tower(19.2, 1.35, 1.25, math.radians(-30), math.radians(60), -1.5, 2.2, seed=54, count=20)
 
 # ---- ladders & rampart fence (all ground-level railings/chevaux removed) ----
-fence_row(15.6, 18.0, 16.4, 18.0, z0=WALK_Z, h=0.85, seed=4)
 
 ladder((-12.8, 16.15, 0.0), (-12.8, 16.97, 4.15), width=0.52, rungs=12)
 
 # ---- braziers with warm light ----
-brazier(-1.9, 17.72, z0=WALK_Z + 0.05, energy=58)
+brazier(-1.9, 17.48, z0=WALK_Z + 0.05, energy=58)
 brazier(-7.4, 8.95, z0=0.0, energy=60)
 brazier(8.15, 6.6, z0=0.0, energy=62)
 brazier(14.35, 9.55, z0=0.0, energy=60)
@@ -1113,7 +1154,7 @@ layout = {
                 "southGate": {"x": [0.4, 3.6], "y": [-21, -18.5]},
                 "east": {"x": [18.5, 21], "y": [-2.3, 0.3]},
                 "eastPostern": {"x": [18.5, 21], "y": [-10.1, -7.9]}},
-    "rampart": {"z": WALK_Z, "y": [17.0, 18.5]},
+    "rampart": {"z": WALK_Z, "y": [17.0, 19.65]},
 }
 layout["size"] = metres(MAP*2)
 layout["spawns"] = {k: [list(map(metres, p)) for p in points] for k, points in layout["spawns"].items()}

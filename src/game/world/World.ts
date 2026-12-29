@@ -69,12 +69,14 @@ import {
   CASTLE_HALF,
   CASTLE_MOAT_Y,
   CASTLE_NAV_CELL,
+  CASTLE_RAMPART_Y,
   CASTLE_NAV_HALF,
   CASTLE_TEAM_SPAWNS,
   castleBotGoalRect,
   castleClearOfTowerCircles,
   castleGroundHeightAt,
   castleNavExtraBlocked,
+  onCastleGallery,
   castleSpawnYaw,
   resolveCastleTowerCircles,
 } from './castleData';
@@ -466,7 +468,7 @@ export class World {
       this.scene.fog = new THREE.Fog(0xf8e9d3, 15, 108);
       this.setupCastleLights();
       this.buildSky();
-      this.buildCastleColliders();
+      const castleNavBoxes = this.buildCastleColliders();
       this.buildCastleBoundary();
       if (addCastleVisuals(this.scene, castleVariant)) {
         const projection = addChapelLight(this.scene, getGeometryDetail() === 'low');
@@ -477,9 +479,9 @@ export class World {
         this.track(addVault(this.scene));
       }
       this.nav = new NavGrid({
-        // NavGrid checks XZ blockers without Y: only keep ground-level solids so overhead
-        // merlons/parapets never seal off gate passages for bots.
-        blockers: this.interiorBoxes.filter((box) => box.min.y < 2.0),
+        // Walkable ramparts are grid surfaces. Raised rails are checked at
+        // the cell elevation so ground-floor paths under galleries stay open.
+        blockers: castleNavBoxes,
         groundHeight: castleGroundHeightAt,
         extraBlocked: castleNavExtraBlocked,
         bounds: {
@@ -886,12 +888,17 @@ export class World {
     return false;
   }
 
-  private buildCastleColliders(): void {
+  private buildCastleColliders(): THREE.Box3[] {
+    const blockers: THREE.Box3[] = [];
     for (const c of CASTLE_COLLIDERS) {
       const box = makeBox(c.minX, c.maxX, c.minY, c.maxY, c.minZ, c.maxZ);
-      if (c.mode === 'solid') this.interiorBoxes.push(box);
+      if (c.mode === 'solid') {
+        this.interiorBoxes.push(box);
+        if (c.minY < 2 && c.name !== 'north_wall' && c.name !== 'garden_landing') blockers.push(box);
+      }
       this.raySolids.push({ box, kind: c.kind });
     }
+    return blockers;
   }
 
   /** Invisible perimeter backstops outside the playable clamp (debug + bullet ray limit). */
@@ -2028,7 +2035,7 @@ export class World {
         : this.mapId === 'spooky-house'
           ? spookyGroundHeightAt(x, z)
           : this.mapId === 'de-castle'
-            ? castleGroundHeightAt(x, z)
+            ? onCastleGallery(x, z, feetY ?? 0) ? CASTLE_RAMPART_Y : castleGroundHeightAt(x, z)
             : groundHeightAt(x, z);
     if (!this.jumpableCover || feetY === undefined) return best;
     const limit = feetY + JUMPABLE_COVER_STEP_TOLERANCE + 0.001;

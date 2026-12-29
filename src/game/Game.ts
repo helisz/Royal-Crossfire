@@ -1,3 +1,4 @@
+import { CASTLE_HALF, onCastleGallery } from './world/castleData';
 import * as THREE from 'three';
 import { AudioManager, audioEngine } from './audio';
 import { Bot } from './bot';
@@ -3156,7 +3157,9 @@ export class Game implements ZombieHost {
       this.laserLocked = true;
     } else {
       const far = origin.clone().addScaledVector(dir, 45);
-      far.y = this.world.groundHeight(far.x, far.z);
+      far.x = this.strikeCoordinate(far.x);
+      far.z = this.strikeCoordinate(far.z);
+      far.y = this.strikeFloor(far.x, far.z);
       this.laserTarget.copy(far);
       this.laserLocked = true;
     }
@@ -3181,7 +3184,7 @@ export class Game implements ZombieHost {
       this.killstreakCharge = 0;
       this.killstreakLifeStreak = 0;
     }
-    const groundY = this.world.groundHeight(target.x, target.z);
+    const groundY = this.strikeFloor(target.x, target.z);
     // Tall vertical red laser beam + landing ring visible for 3s before missiles drop (cannot be canceled).
     const beam = new THREE.Mesh(
       new THREE.CylinderGeometry(0.16, 0.24, 70, 12, 1, true),
@@ -3229,17 +3232,26 @@ export class Game implements ZombieHost {
     this.publishNow();
   }
 
+  private strikeFloor(x: number, z: number): number {
+    return this.world.mapId === 'de-castle' && onCastleGallery(x, z, Infinity)
+      ? 4.6 : this.world.groundHeight(x, z);
+  }
+
+  private strikeCoordinate(value: number): number {
+    return this.world.mapId === 'de-castle' ? clamp(value, -CASTLE_HALF, CASTLE_HALF) : value;
+  }
+
   private launchCruiseMissile(): void {
     const fwdX = -Math.sin(this.yaw);
     const fwdZ = -Math.cos(this.yaw);
-    const targetX = this.player.x + fwdX * 14;
-    const targetZ = this.player.z + fwdZ * 14;
+    const targetX = this.strikeCoordinate(this.player.x + fwdX * 14);
+    const targetZ = this.strikeCoordinate(this.player.z + fwdZ * 14);
     const mesh = this.createMissileMesh(0.85);
     // Nose pointing straight down in world space so camera can orbit from level close-up to chase view.
     mesh.rotation.set(Math.PI / 2, 0, 0);
     mesh.position.set(targetX, 58, targetZ);
     this.world.scene.add(mesh);
-    const groundY = this.world.groundHeight(targetX, targetZ);
+    const groundY = this.strikeFloor(targetX, targetZ);
     this.cruiseMissile = {
       x: targetX,
       y: 58,
@@ -3297,7 +3309,9 @@ export class Game implements ZombieHost {
       this.input.consumeLook();
     }
 
-    const groundY = this.world.groundHeight(cm.targetX, cm.targetZ);
+    cm.targetX = this.strikeCoordinate(cm.targetX);
+    cm.targetZ = this.strikeCoordinate(cm.targetZ);
+    const groundY = this.strikeFloor(cm.targetX, cm.targetZ);
     const prevY = cm.y;
     // Accelerating descent curve: slow initial launch ramping strongly into high-speed terminal dive.
     const ease = 0.14 * t + 0.86 * Math.pow(t, 2.6);
@@ -3479,7 +3493,7 @@ export class Game implements ZombieHost {
           for (const [ox, oz] of offsets) {
             const bx = strike.x + ox + (Math.random() - 0.5) * 1.4;
             const bz = strike.z + oz + (Math.random() - 0.5) * 1.4;
-            const by = this.world.groundHeight(bx, bz) + 0.25;
+            const by = this.strikeFloor(bx, bz) + 0.25;
             const mesh = this.createMissileMesh(1.05);
             const startY = by + 36 + Math.random() * 6;
             mesh.position.set(bx, startY, bz);
@@ -3538,7 +3552,7 @@ export class Game implements ZombieHost {
       if (core) core.scale.set(1, 0.9 + Math.cos(this.time * 55) * 0.2, 1);
 
       const elapsed = this.time - this.cruiseMissile.startTime;
-      const groundY = this.world.groundHeight(this.cruiseMissile.x, this.cruiseMissile.z);
+      const groundY = this.strikeFloor(this.cruiseMissile.x, this.cruiseMissile.z);
       if (elapsed >= this.cruiseMissile.duration || this.cruiseMissile.y <= groundY + 1.6) {
         const { x, z, mesh } = this.cruiseMissile;
         this.world.scene.remove(mesh);

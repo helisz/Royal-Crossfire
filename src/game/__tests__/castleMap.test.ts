@@ -7,6 +7,8 @@ import {
   CASTLE_RED_SPAWNS,
   CASTLE_TEAM_SPAWNS,
   castleBotGoalRect,
+  castlePath,
+  CASTLE_NAV_CELL,
   castleClearOfTowerCircles,
   castleGroundHeightAt,
   castleNavExtraBlocked,
@@ -19,7 +21,7 @@ import { MAPS } from '../config';
 import { PLAYER_RADIUS } from '../config';
 
 function buildCastleNav(): NavGrid {
-  const blockers = CASTLE_COLLIDERS.filter((c) => c.mode === 'solid' && c.minY < 2.0).map(
+  const blockers = CASTLE_COLLIDERS.filter((c) => c.mode === 'solid' && c.minY < 2.0 && c.name !== 'north_wall' && c.name !== 'garden_landing').map(
     (c) =>
       new THREE.Box3(
         new THREE.Vector3(c.minX, c.minY, c.minZ),
@@ -30,7 +32,7 @@ function buildCastleNav(): NavGrid {
     blockers,
     groundHeight: castleGroundHeightAt,
     extraBlocked: castleNavExtraBlocked,
-    bounds: { xMin: -32.3, zMin: -32.3, xMax: 32.3, zMax: 32.3, cell: 0.8 },
+    bounds: { xMin: -32.3, zMin: -32.3, xMax: 32.3, zMax: 32.3, cell: CASTLE_NAV_CELL },
   });
 }
 
@@ -163,7 +165,7 @@ describe('DE Castle map data', () => {
     expect(towerBoxes.every((c) => c.mode === 'ray')).toBe(true);
   });
 
-  it('builds bot paths from both spawns to all lanes and does not path through the moat/rampart', () => {
+  it('builds bot paths from both spawns to all lanes and does not path through the moat', () => {
     const nav = buildCastleNav();
     expect(nav.getWalkableCount()).toBeGreaterThan(400);
     const ct = CASTLE_BLUE_SPAWNS[0];
@@ -181,10 +183,10 @@ describe('DE Castle map data', () => {
       expect(fromCt, `CT -> ${tx},${tz}`).not.toBeNull();
       expect(fromT, `T -> ${tx},${tz}`).not.toBeNull();
     }
-    // Moat floor and rampart are excluded from bot nav
+    // The moat remains excluded while stairs and wall walks are connected
     expect(castleNavExtraBlocked(-25.675, 15.6)).toBe(true);
-    expect(castleNavExtraBlocked(0, -23.075)).toBe(true);
-    expect(castleNavExtraBlocked(-5.85, -18.2)).toBe(true);
+    expect(castleNavExtraBlocked(0, -23.075)).toBe(false);
+    expect(castleNavExtraBlocked(-5.85, -18.2)).toBe(false);
     // Every bot goal rect has at least one reachable nav point for both teams/lanes
     for (const team of ['blue', 'red'] as const) {
       for (const lane of ['west', 'mid', 'east'] as const) {
@@ -196,6 +198,41 @@ describe('DE Castle map data', () => {
         }
       }
     }
+  });
+
+  it('keeps gates under the galleries open and routes both teams upstairs and back', () => {
+    const world = new World('de-castle');
+    try {
+      for (const z of [-16.38, -7.28]) {
+        expect(world.groundHeight(-20.2, z, 0)).toBe(0);
+        expect(world.groundHeight(-20.2, z, 4.6)).toBe(4.6);
+        expect(world.collideMove(-20.2, z, PLAYER_RADIUS, 0).moved).toBe(false);
+      }
+      for (const team of ['blue','red'] as const) {
+        const start = { ...world.spawns[team][0], y: 0 };
+        for (const x of [-20.2,20.2]) {
+          const goal = { x, y: 4.6, z: -7 };
+          for (const [a,b] of [[start,goal],[goal,start]]) {
+            const path = castlePath(world.nav,a,b);
+            expect(path, JSON.stringify([a,b])).not.toBeNull();
+            let pos = a;
+            for (const next of path!) {
+              const n = Math.ceil(Math.hypot(next.x-pos.x,next.z-pos.z)/.12);
+              const old = pos;
+              for (let i=1;i<=n;i++) {
+                const px = old.x+(next.x-old.x)*i/n, pz = old.z+(next.z-old.z)*i/n;
+                const y = world.groundHeight(px,pz,pos.y);
+                expect(Math.abs(y-pos.y)).toBeLessThan(.36);
+                const resolved = world.collideMove(px,pz,.38,pos.y);
+                expect(Math.hypot(px-resolved.x,pz-resolved.z), JSON.stringify({px,pz,y,path})).toBeLessThan(.12);
+                pos = {x:px,z:pz,y};
+              }
+            }
+            expect(pos.y).toBeCloseTo(b.y);
+          }
+        }
+      }
+    } finally { world.dispose(); }
   });
 
   it('exposes a minimap outline covering the moat, walls, towers, bridges and zones', () => {
