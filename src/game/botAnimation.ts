@@ -258,3 +258,21 @@ export function computeBotStance(
   }
   return spec;
 }
+
+// Distance per full left/right cycle. Shorten the planted interval at a run
+// so the ankle stays within reach even though the cadence is slower.
+export function plateStride(speed: number, stanceScale: number) {
+  const run = smoothStep01(speed / 4);
+  return (0.85 + 1.22 * run) * (0.65 + 0.35 * stanceScale);
+}
+
+export function plateContact(cycle: number) {
+  return Math.min(0.62, 0.68 / cycle);
+}
+
+// Heel strike, rapid compression, then a longer recovery under load.
+export function plateLoad(phase: number) {
+  const step = phase / Math.PI;
+  const t = step - Math.floor(step);
+  return smoothStep01(t / 0.24) * (1 - smoothStep01((t - 0.24) / 0.76));
+}

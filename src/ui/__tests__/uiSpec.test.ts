@@ -270,9 +270,9 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     const charSrc = read('src/game/characterModel.ts');
     expect(cfgSrc).toContain('export const PLAYER_WALK_SPEED = 4.68;');
     expect(cfgSrc).toContain('export const BOT_WALK_SPEED = 3.825;');
-    expect(charSrc).toContain('const strideCycleMeters = 1.42 * stance.strideScale;');
+    expect(charSrc).toContain('castle ? plateStride(speedMs, stance.strideScale) : 1.42 * stance.strideScale;');
     expect(charSrc).toContain('turnStepPhase = (turnStepPhase + dt * (4.2 + 4.0 * turnBlend))');
-    expect(charSrc).toContain('(0.062 + 0.016 * Math.cos(phase * 2))');
+    expect(charSrc).toContain('castle ? 0.071 + load * 0.036 : 0.062 + 0.016 * Math.cos(phase * 2)');
     const gameGait = read('src/game/Game.ts');
     expect(gameGait).toContain('this.bobPhase += dt * (wantsSprint ? 12.4 : 7.9)');
     expect(gameGait).toContain('const stride = wantsSprint ? 2.65 : 2.1;');

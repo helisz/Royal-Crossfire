@@ -5,6 +5,7 @@ import {
   computeBotStance,
   createBotPersonality,
   footGaitPose,
+  plateStride, plateContact, plateLoad,
   smoothStep01,
   solveLegIK,
   stepSpring,
@@ -84,5 +85,23 @@ describe('bot animation math', () => {
     expect(lmg.crouch).toBeGreaterThan(smg.crouch);
     expect(recon.headLead).toBeGreaterThan(1);
     expect(recon.strideScale).toBeGreaterThan(computeBotStance('pistol', 'support').strideScale);
+  });
+});
+
+describe('plate armour gait', () => {
+  it('keeps planted boots within reach and matched to ground travel', () => {
+    for (const speed of [0.6, 1.8, 3.825, 5]) {
+      const cycle = plateStride(speed, 1);
+      const contact = plateContact(cycle);
+      const at = (t: number) => footGaitPose(2 * Math.PI * speed * t / cycle, contact, cycle * contact);
+      expect(Math.abs(at(0).z)).toBeLessThanOrEqual(0.341);
+      expect(at(0.03).z - at(0).z).toBeCloseTo(speed * 0.03);
+    }
+  });
+  it('compresses after each strike and recovers before the next', () => {
+    expect(plateLoad(0)).toBe(0);
+    expect(plateLoad(0.24 * Math.PI)).toBeCloseTo(1);
+    expect(plateLoad(1.24 * Math.PI)).toBeCloseTo(1);
+    expect(plateLoad(Math.PI)).toBe(0);
   });
 });

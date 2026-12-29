@@ -16,6 +16,7 @@ import {
   createBotPersonality,
   computeBotStance,
   footGaitPose,
+  plateStride, plateContact, plateLoad,
   smoothStep01,
   solveLegIK,
 } from './botAnimation';
@@ -940,7 +941,7 @@ export function createBotRig(
       }
 
       // Smooth movement vector and layered aim.
-      const moveDamp = 1 - Math.exp(-13 * dt);
+      const moveDamp = 1 - Math.exp(-(castle ? 8.5 : 13) * dt);
       const prevMoveForward = moveForward;
       const prevMoveStrafe = moveStrafe;
       moveForward += (forwardTarget - moveForward) * moveDamp;
@@ -976,10 +977,10 @@ export function createBotRig(
       const phaseDir =
         absForward >= absStrafe ? (moveForward >= 0 ? 1 : -1) : moveStrafe >= 0 ? 1 : -1;
       // Heavier, longer-strided gait: slower cadence while keeping feet matched to ground travel.
-      const strideCycleMeters = 1.42 * stance.strideScale;
+      const strideCycleMeters = castle ? plateStride(speedMs, stance.strideScale) : 1.42 * stance.strideScale;
       if (!airborne && groundSpeedNorm > 0.05) {
-        const strideRate = ((2 * Math.PI * speedMs) / strideCycleMeters) * personality.tempo;
-        rig.walkPhase = (rig.walkPhase + dt * strideRate * phaseDir) % (Math.PI * 2);
+        const strideRate = ((2 * Math.PI * speedMs) / strideCycleMeters) * (castle ? 1 : personality.tempo);
+        rig.walkPhase = (rig.walkPhase + dt * strideRate * (castle ? 1 : phaseDir)) % (Math.PI * 2);
         if (rig.walkPhase < 0) rig.walkPhase += Math.PI * 2;
       }
 
@@ -990,10 +991,18 @@ export function createBotRig(
         jumpWindupT > 0
           ? Math.sin(Math.min(1, (1 - jumpWindupT / 0.13) * 1.35) * (Math.PI / 2))
           : 0;
-      const cycleTravel = 0.58 * strideCycleMeters * personality.stride;
-      const strideAmount = Math.min(1, Math.max(0, Math.hypot(moveForward, moveStrafe)));
-      const poseL = footGaitPose(phase, 0.58, cycleTravel, 0.16);
-      const poseR = footGaitPose(phase + Math.PI, 0.58, cycleTravel, 0.16);
+      const contact = castle ? plateContact(strideCycleMeters) : 0.58;
+      const cycleTravel = contact * strideCycleMeters * (castle ? 1 : personality.stride);
+      const magnitude = Math.hypot(moveForward, moveStrafe);
+      const strideAmount = Math.min(1, magnitude * (castle ? 2.8 : 1));
+      // Never reverse the swing animation. Project travel onto the current heading.
+      const divisor = Math.max(0.001, magnitude);
+      const longitudinal = castle ? moveForward / divisor : forwardWeight;
+      const transverse = castle ? moveStrafe / divisor : lateralWeight;
+      const lift = castle ? 0.058 + 0.049 * Math.min(1, groundSpeedNorm) : 0.16;
+      const poseL = footGaitPose(phase, contact, cycleTravel, lift);
+      const poseR = footGaitPose(phase + Math.PI, contact, cycleTravel, lift);
+      const load = castle ? plateLoad(phase) * (1 - airBlend) : 0;
 
       // Turn steps: alternate foot lifts while the body pivots.
       const turnTarget = airborne
@@ -1020,8 +1029,9 @@ export function createBotRig(
         personality.sway *
         stance.sway *
         (1 + 0.45 * lowHealthBlend);
-      const idleHipShift = idleWeight * 0.048;
+      const idleHipShift = idleWeight * (castle ? 0.024 : 0.048);
       const supportShift =
+        castle ? -Math.sin(phase + 0.35) * 0.033 * strideBlend * (1 - airBlend) :
         -Math.sin(phase) * 0.024 * strideBlend * forwardWeight * (backward ? -1 : 1);
       body.position.x =
         supportShift +
@@ -1043,7 +1053,7 @@ export function createBotRig(
       // Standing also settles into a soft-kneed ready stance rather than locked straight legs.
       const idleBreathWave = Math.sin(elapsed * 2.05 + idleSeed * 0.7) * idleFactor;
       const strideCrouch =
-        (0.062 + 0.016 * Math.cos(phase * 2)) * Math.min(1, strideBlend) +
+        (castle ? 0.071 + load * 0.036 : 0.062 + 0.016 * Math.cos(phase * 2)) * Math.min(1, strideBlend) +
         stance.crouch * 0.55 * Math.min(1, strideBlend) +
         (0.022 + stance.idleCrouch) * idleFactor +
         aimBlend * 0.018 +
@@ -1065,27 +1075,29 @@ export function createBotRig(
       // into the speed-matched foot gait while moving.
       const idleStagger =
         (stance.stagger + aimBlend * 0.02) * (1 - Math.min(1, strideBlend));
-      const zFootL = poseL.z * forwardWeight * strideAmount - idleStagger - aimBlend * 0.025;
-      const zFootR = poseR.z * forwardWeight * strideAmount + idleStagger * 0.72 + aimBlend * 0.025;
+      const zFootL = poseL.z * longitudinal * strideAmount - idleStagger - aimBlend * 0.025;
+      const zFootR = poseR.z * longitudinal * strideAmount + idleStagger * 0.72 + aimBlend * 0.025;
       const blindLiftL = Math.max(0, Math.sin(blindStaggerPhase)) * 0.065 * blindBlend;
       const blindLiftR = Math.max(0, -Math.sin(blindStaggerPhase)) * 0.065 * blindBlend;
-      const liftL = poseL.lift * strideAmount + turnLiftL * 0.09 + blindLiftL;
-      const liftR = poseR.lift * strideAmount + turnLiftR * 0.09 + blindLiftR;
+      const liftL = poseL.lift * strideAmount + turnLiftL * (castle ? 0.047 : 0.09) + blindLiftL;
+      const liftR = poseR.lift * strideAmount + turnLiftR * (castle ? 0.047 : 0.09) + blindLiftR;
       const groundTargetL = groundL - body.position.y + liftL;
       const groundTargetR = groundR - body.position.y + liftR;
       // Feet come together for a natural narrow walk; the wider ready stance is saved
       // for standing/aiming only.
-      const walkStance = 0.26 + 0.74 * (1 - Math.min(1, strideBlend));
+      const walkStance = castle ? 1.05 : 0.26 + 0.74 * (1 - Math.min(1, strideBlend));
       const outward =
         (stance.stanceWidth * walkStance +
           aimBlend * 0.012 +
           idleFactor * 0.006) *
         (1 + 0.5 * lowHealthBlend);
-      const lateralFootL = -poseL.z * lateralWeight * strideAmount;
-      const lateralFootR = -poseR.z * lateralWeight * strideAmount;
+      const lateralFootL = -poseL.z * transverse * strideAmount;
+      const lateralFootR = -poseR.z * transverse * strideAmount;
       // Counter the idle pelvis sway so the planted feet stay put (real weight shift).
-      const dxL = -outward - idleHipShift + lateralFootL;
-      const dxR = outward - idleHipShift + lateralFootR;
+      // Limit inward travel so plate greaves cannot cross during strafing.
+      const hipOffset = castle ? body.position.x : idleHipShift;
+      const dxL = -outward - hipOffset + (castle ? Math.min(0.089, lateralFootL) : lateralFootL);
+      const dxR = outward - hipOffset + (castle ? Math.max(-0.089, lateralFootR) : lateralFootR);
       const dropL = Math.max(0.22, HIP_Y - groundTargetL);
       const dropR = Math.max(0.22, HIP_Y - groundTargetR);
       const legZL = Math.max(
@@ -1228,7 +1240,7 @@ export function createBotRig(
       const torsoYaw =
         -0.11 * aimBlend +
         aimYawApplied * 0.38 +
-        Math.sin(phase) * 0.1 * strideBlend * forwardWeight * (1 - aimBlend * 0.6) +
+        Math.sin(phase) * (castle ? 0.055 : 0.1) * strideBlend * forwardWeight * (1 - aimBlend * 0.6) +
         Math.sin(elapsed * 0.62 + idleSeed) * 0.03 * idleFactor +
         moveStrafe * 0.035 * Math.min(1, strideBlend) * (1 - airBlend) +
         turnDir * turnBlend * 0.06 * (1 - aimBlend * 0.5) +
@@ -1254,7 +1266,7 @@ export function createBotRig(
         Math.sin(elapsed * 0.47 + idleSeed * 1.4 + 0.4) *
         0.065 *
         stance.headLead;
-      const headWalkBob = Math.sin(phase * 2 + 0.4) * 0.017 * Math.min(1, strideBlend);
+      const headWalkBob = Math.sin(phase * 2 + 0.4) * (castle ? 0.006 : 0.017) * Math.min(1, strideBlend);
       head.rotation.set(
         aimPitchSmooth * 0.62 * aimBlend +
           scanPitch +
@@ -1313,7 +1325,7 @@ export function createBotRig(
           Math.sin(elapsed * 23 + idleSeed) * 0.003 * lowHealthBlend,
         hold.readyPos[1] +
           (hold.aimPos[1] - hold.readyPos[1]) * aimBlend +
-          Math.sin(phase * 2) * 0.016 * strideBlend +
+          (castle ? (load - plateLoad(phase - 0.56)) * 0.013 : Math.sin(phase * 2) * 0.016) * strideBlend +
           recoilPos * 0.015 -
           landSquash * 0.02 +
           idleBreath * 0.55 -
@@ -1416,7 +1428,7 @@ export function createBotRig(
           0.28,
           // Slight upward/backward rest bias keeps the hem clear of the legs and tabard.
           -0.13 -
-            0.42 * capeWalkAmount -
+            (castle ? 0.29 : 0.42) * capeWalkAmount -
             0.18 * airBlend +
             0.2 * landSquash -
             0.06 * aimBlend +
@@ -1464,6 +1476,7 @@ export function createBotRig(
         0.12 * airBlend +
         0.055 * lowHealthBlend +
         0.04 * Math.min(2, flinchAmt);
+      if (castle) capePose.flutter *= 0.48;
       capePose.phase = phase;
       capePose.time = elapsed;
 
