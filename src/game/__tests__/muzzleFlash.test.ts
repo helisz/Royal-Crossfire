@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { FLASH_CONFIGS, createMuzzleFlash, burstFrames } from '../muzzleFlash.js';
 
 describe('muzzleFlash (Borderlands cel-shaded)', () => {
-  it('defines distinct configs for all 5 weapon types', () => {
-    expect(Object.keys(FLASH_CONFIGS)).toEqual(['pistol', 'smg', 'shotgun', 'hmg', 'sniper']);
+  it('defines distinct configs for all 6 weapon types', () => {
+    expect(Object.keys(FLASH_CONFIGS)).toEqual(['pistol', 'smg', 'shotgun', 'hmg', 'rifle', 'sniper']);
+    expect(FLASH_CONFIGS.rifle.duration).toBe(0.065);
     expect(FLASH_CONFIGS.pistol.duration).toBe(0.045);
     expect(FLASH_CONFIGS.smg.duration).toBe(0.045);
     expect(FLASH_CONFIGS.shotgun.duration).toBe(0.07);
@@ -89,8 +90,8 @@ describe('muzzleFlash (Borderlands cel-shaded)', () => {
 });
 
 describe('castle burst sheets', () => {
-  it('shares the three drawings for each gun and keeps all five patterns distinct', () => {
-    const weapons = ['pistol', 'smg', 'shotgun', 'lmg', 'sniper'] as const;
+  it('shares the three drawings for each gun and keeps all six patterns distinct', () => {
+    const weapons = ['pistol', 'smg', 'shotgun', 'lmg', 'sniper', 'rifle'] as const;
     const shapes = new Set<number>();
     for (const id of weapons) {
       const frames = burstFrames(id);
@@ -101,7 +102,7 @@ describe('castle burst sheets', () => {
         shapes.add(data.reduce((sum, n) => sum + n, 0));
       }
     }
-    expect(shapes.size).toBe(15);
+    expect(shapes.size).toBe(18);
     expect(burstFrames('lmg')).toBe(burstFrames('hmg'));
   });
   it('restarts a burst and respects a scoped shot', () => {

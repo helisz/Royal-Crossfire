@@ -182,6 +182,20 @@ const SPECS: Record<WeaponId, WeaponGripSpec> = {
     },
     0.98,
   ),
+  rifle: makeWeapon(
+    { contact: [0.026, -0.085, 0.295], grip: 'pistol', forward: [-0.16, -0.2, -0.96], back: [0.97, 0.18, 0.08] },
+    { contact: [-0.01, -0.062, -0.20], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
+    {
+      kind: 'mag',
+      magGrab: [0.0, -0.018, 0.0],
+      low: [-0.24, -0.34, 0.12],
+      rack: [0.072, -0.02, 0.145],
+      rackGrip: 'bolt',
+      rackForward: [0.25, 0.3, -0.92],
+      rackBack: [-0.25, -0.84, 0.48],
+    },
+    1.0,
+  ),
   lmg: makeWeapon(
     { contact: [0.028, -0.11, 0.207], grip: 'pistol' },
     { contact: [-0.01, -0.09, -0.245], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },

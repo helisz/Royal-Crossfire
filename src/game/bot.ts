@@ -245,9 +245,8 @@ export class Bot implements Combatant {
   }
 
   /** Swap class and weapon model while keeping the same bot entity. */
-  private applyClass(classId: TdmClassId): void {
+  private applyClass(classId: TdmClassId, weaponId: WeaponId = getClassPrimary(classId)): void {
     const classDef = TDM_CLASSES[classId];
-    const weaponId = getClassPrimary(classId);
     if (this.classId === classId && this.weaponId === weaponId) return;
     this.classId = classId;
     this.throwableId = classDef.throwableId;
@@ -266,15 +265,20 @@ export class Bot implements Combatant {
     this.game.world.scene.add(this.rig.root);
   }
 
-  /** Called by the game on respawn; a new random class is chosen by Game. */
-  respawn(spawn: { x: number; z: number }, yaw: number, classId: TdmClassId = this.classId): void {
+  /** Called by the game on respawn; a new random class/primary is chosen by Game. */
+  respawn(
+    spawn: { x: number; z: number },
+    yaw: number,
+    classId: TdmClassId = this.classId,
+    weaponId: WeaponId = getClassPrimary(classId),
+  ): void {
     this.x = spawn.x;
     this.z = spawn.z;
     this.homeX = spawn.x;
     this.homeZ = spawn.z;
     this.y = this.game.world.groundHeight(spawn.x, spawn.z);
     this.yaw = yaw;
-    this.applyClass(classId);
+    this.applyClass(classId, weaponId);
     this.vitals.resetFull();
     this.alive = true;
     this.respawnAt = 0;
@@ -1000,6 +1004,9 @@ export class Bot implements Combatant {
     this.mag -= 1;
     this.rig.triggerFire();
     this.game.fireBotShot(this, target);
+    if (this.weaponId === 'rifle' && this.mag <= 0) {
+      this.game.audio.clipPing({ x: this.x, y: this.y + 1.1, z: this.z });
+    }
     if (this.mag <= 0) {
       // Reload on the next update, after this shot has resolved.
       this.reloading = true;

@@ -3,7 +3,7 @@ import { FLASH_CONFIGS, createMuzzleFlash, type MuzzleFlashInstance } from '../g
 import { buildGunModel } from '../game/weaponModels';
 import type { WeaponId } from '../game/types';
 
-type PreviewWeapon = 'pistol' | 'smg' | 'shotgun' | 'hmg' | 'sniper';
+type PreviewWeapon = 'pistol' | 'smg' | 'shotgun' | 'hmg' | 'sniper' | 'rifle';
 
 const TO_GAME_ID: Record<PreviewWeapon, WeaponId> = {
   pistol: 'pistol',
@@ -11,6 +11,7 @@ const TO_GAME_ID: Record<PreviewWeapon, WeaponId> = {
   shotgun: 'shotgun',
   hmg: 'lmg',
   sniper: 'sniper',
+  rifle: 'rifle',
 };
 
 const HIP_POSE: Record<PreviewWeapon, { pos: [number, number, number]; rot: [number, number, number] }> = {
@@ -19,6 +20,7 @@ const HIP_POSE: Record<PreviewWeapon, { pos: [number, number, number]; rot: [num
   shotgun: { pos: [0.26, -0.285, -0.62], rot: [0.012, 0.08, 0.03] },
   hmg: { pos: [0.28, -0.31, -0.64], rot: [0.015, 0.07, 0.025] },
   sniper: { pos: [0.27, -0.26, -0.54], rot: [0.01, 0.08, 0.03] },
+  rifle: { pos: [0.26, -0.27, -0.62], rot: [0.012, 0.09, 0.03] },
 };
 
 const ADS_POSE: Record<PreviewWeapon, { pos: [number, number, number]; rot: [number, number, number] }> = {
@@ -27,6 +29,7 @@ const ADS_POSE: Record<PreviewWeapon, { pos: [number, number, number]; rot: [num
   shotgun: { pos: [0.0, -0.129, -0.54], rot: [0.02, 0.0, 0.0] },
   hmg: { pos: [0.0, -0.133, -0.56], rot: [0.02, 0.0, 0.0] },
   sniper: { pos: [0.0, -0.13, -0.52], rot: [0.01, 0.0, 0.0] },
+  rifle: { pos: [0.0, -0.082, -0.72], rot: [0.006, 0.0, 0.0] },
 };
 
 const SCALE: Record<PreviewWeapon, number> = {
@@ -35,6 +38,7 @@ const SCALE: Record<PreviewWeapon, number> = {
   shotgun: 0.48,
   hmg: 0.46,
   sniper: 0.48,
+  rifle: 0.48,
 };
 
 const FIRE_INTERVAL: Record<PreviewWeapon, number> = {
@@ -43,6 +47,7 @@ const FIRE_INTERVAL: Record<PreviewWeapon, number> = {
   shotgun: 0.55,
   hmg: 0.1,
   sniper: 0.7,
+  rifle: 0.22,
 };
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;

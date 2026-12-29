@@ -17,6 +17,8 @@ describe('weapon ADS timing and raise accuracy', () => {
       expect(ADS_RAISE_TIME[id]).toBeLessThanOrEqual(0.2);
       expect(ADS_LOWER_TIME[id]).toBeLessThanOrEqual(0.2);
     }
+    expect(ADS_RAISE_TIME.rifle).toBeCloseTo(0.22, 5);
+    expect(ADS_LOWER_TIME.rifle).toBeCloseTo(0.2, 5);
   });
 
   it('raises and lowers the HMG over 0.7s while the SMG takes 0.12s to aim', () => {
@@ -30,7 +32,7 @@ describe('weapon ADS timing and raise accuracy', () => {
 
   it('keeps the full hip-fire crosshair visible in HMG ADS only', () => {
     expect(keepsFullCrosshairInAds('lmg')).toBe(true);
-    for (const id of ['pistol', 'smg', 'shotgun', 'sniper'] as const) {
+    for (const id of ['pistol', 'smg', 'shotgun', 'sniper', 'rifle'] as const) {
       expect(keepsFullCrosshairInAds(id)).toBe(false);
     }
   });

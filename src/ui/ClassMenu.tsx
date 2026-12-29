@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { TDM_CLASSES, TDM_CLASS_ORDER, THROWABLES } from '../game/classes';
+import { TDM_CLASSES, TDM_CLASS_ORDER, TDM_PRIMARY_WEAPONS, THROWABLES } from '../game/classes';
 import { WEAPONS } from '../game/config';
 import { KILLSTREAK_ORDER, KILLSTREAKS } from '../game/killStreak';
 import type { KillstreakId, MatchConfig, TdmClassId, PrimaryWeapon } from '../game/types';
@@ -135,8 +135,8 @@ export function ClassMenu({
       if (left && !prev.left && !cycleWeapon(-1)) cycle(-1);
       if (right && !prev.right && !cycleWeapon(1)) cycle(1);
       if (y && !prev.y) {
-        const guns = ['shotgun', 'smg', 'lmg', 'sniper'] as const;
-        handlersRef.current.onPrimarySelect(guns[(guns.indexOf(handlersRef.current.primary) + 1) % guns.length]);
+        const idx = TDM_PRIMARY_WEAPONS.indexOf(handlersRef.current.primary);
+        handlersRef.current.onPrimarySelect(TDM_PRIMARY_WEAPONS[(idx + 1) % TDM_PRIMARY_WEAPONS.length]);
       }
       if (a && !prev.a) {
         const active = document.activeElement;
@@ -222,10 +222,10 @@ export function ClassMenu({
                 <img src={import.meta.env.BASE_URL + 'guns/' + mainGun + '.png'} alt="" />
               </div>
               <div className="weapon-choices primary-choices" role="group" aria-label="Primary weapon">
-                {(['shotgun', 'smg', 'lmg', 'sniper'] as const).map(id => <button key={id} type="button"
+                {TDM_PRIMARY_WEAPONS.map(id => <button key={id} type="button"
                   aria-pressed={mainGun === id} onClick={() => onPrimarySelect(id)}>
                   <img src={import.meta.env.BASE_URL + 'guns/small/' + id + '.png'} alt="" />
-                  <span>{id === 'lmg' ? 'HMG' : id.toUpperCase()}</span>
+                  <span>{id === 'lmg' ? 'HMG' : id === 'rifle' ? 'RIFLE' : id.toUpperCase()}</span>
                 </button>)}
               </div>
             </section>

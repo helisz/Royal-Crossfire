@@ -9,6 +9,7 @@ const fittings: Record<WeaponId, [number, number, number]> = {
   lmg: [0, 0.038, 0.049],
   shotgun: [0.007, 0.029, 0.028],
   sniper: [0.011, 0.024, 0.043],
+  rifle: [0, 0, 0.03],
 };
 
 const collars = new Map<WeaponId, THREE.BufferGeometry>();

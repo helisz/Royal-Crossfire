@@ -5,10 +5,11 @@ import pistolCastleUrl from '../assets/models/weapons/pistol_castle.glb?url';
 import sniperCastleUrl from '../assets/models/weapons/sniper_castle.glb?url';
 import shotgunCastleUrl from '../assets/models/weapons/shotgun_castle.glb?url';
 import lmgCastleUrl from '../assets/models/weapons/lmg_castle.glb?url';
+import rifleCastleUrl from '../assets/models/weapons/rifle_castle.glb?url';
 import type { WeaponId } from './types';
 import { cloneMeshMaterials } from './cloneMaterials';
 
-export const WEAPON_GLB_IDS: WeaponId[] = ['pistol', 'smg', 'sniper', 'shotgun', 'lmg'];
+export const WEAPON_GLB_IDS: WeaponId[] = ['pistol', 'smg', 'sniper', 'shotgun', 'lmg', 'rifle'];
 
 export interface WeaponGlbAnchors {
   rightHand: [number, number, number];
@@ -35,6 +36,7 @@ const CASTLE_URLS: Record<WeaponId, string> = {
   sniper: sniperCastleUrl,
   shotgun: shotgunCastleUrl,
   lmg: lmgCastleUrl,
+  rifle: rifleCastleUrl,
 };
 
 // All castle GLBs are exported in real metres with origin at mid-length (muzzle -Z, up +Y).
@@ -69,6 +71,12 @@ const CASTLE_ANCHORS: Record<WeaponId, WeaponGlbAnchors> = {
     rightBack: [0.22, -0.36, 0.46],
     leftHand: [-0.01, -0.09, -0.245],
     leftBack: [-0.2, -0.32, 0.12],
+  },
+  rifle: {
+    rightHand: [0.026, -0.085, 0.295],
+    rightBack: [0.22, -0.34, 0.46],
+    leftHand: [-0.01, -0.062, -0.20],
+    leftBack: [-0.19, -0.32, 0.1],
   },
 };
 

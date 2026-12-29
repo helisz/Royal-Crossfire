@@ -225,6 +225,14 @@ export function computeBotStance(
     spec.stagger = Math.max(spec.stagger, 0.075);
     spec.idleCrouch += 0.01;
     spec.sway *= 0.9;
+  } else if (weaponId === 'rifle') {
+    spec.strideScale *= 0.96;
+    spec.crouch += 0.012;
+    spec.lean += 0.008;
+    spec.stanceWidth = Math.max(spec.stanceWidth, 0.042);
+    spec.stagger = Math.max(spec.stagger, 0.08);
+    spec.sway *= 0.82;
+    spec.headLead *= 1.05;
   } else if (weaponId === 'smg' || weaponId === 'pistol') {
     spec.strideScale *= 1.06;
     spec.crouch -= 0.01;

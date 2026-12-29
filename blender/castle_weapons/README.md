@@ -12,6 +12,7 @@
 | Steampunk Sniper（长管线圈狙击枪） | `sniper_castle.glb` | 68,528 | 8,098 | `sniper_magazine`（盒式弹匣）、`sniper_bolt`（双侧拉机柄） | 500 KB |
 | Steampunk Shotgun（双管泵动/杠杆霰弹枪） | `shotgun_castle.glb` | 39,380 | 5,552 | `shotgun_pump`（胡桃木前护木+连杆）、`shotgun_shell`（可见 12 号红色霰弹） | 369 KB |
 | Steampunk HMG（重机枪） | `lmg_castle.glb` | 62,384 | 9,508 | `lmg_magazine`（黄铜弹箱+侧露弹链）、`lmg_bolt`（双侧拉机柄） | 568 KB |
+| Steampunk M1 Rifle（M1 Regent 半自动步枪） | `rifle_castle.glb` | 96,680 | 9,876 | `rifle_bolt`（右侧拉机柄/机件）、`rifle_clip`（8 发漏夹） | 598 KB |
 | 既有 Steampunk SMG | `smg_castle.glb` | 140,516 | 21,130 | `smg_magazine`（弹鼓） | 1.30 MB |
 
 四把新枪合计约 1.8 MB，仅在 `prepareMap('de-castle')` 与地图/角色资产并行加载；城堡完整武器组（含 SMG）约 3.1 MB。
@@ -22,6 +23,7 @@
 - **Sniper**：开槽方形枪口制退器、铜制散热线圈、下挂导杆/背带环；胡桃木前护木；带压力表/铜管/阀门的机匣、双侧拉机柄；大尺寸黄铜/发蓝钢瞄准镜（前后喇叭口、滚花调节环、顶/侧旋钮、双镜桥）；盒式弹匣；带贴腮木垫、嵌入式压力表、黄铜托底板/侧条的胡桃木枪托。
 - **Shotgun**：上下双管（上枪管 + 下弹仓管）、黄铜双管卡箍、开槽散热护罩；胡桃木泵动前护木与钢连杆；机匣压力表、铜管、黄铜阀/旋钮、侧装填口与可见拉机柄；大型黄铜杠杆环、双扳机；胡桃木枪托、黄铜托底板/侧条/背带环。
 - **HMG**：喇叭形枪口 + 准星、长枪管护筒、黄铜箍、密集散热片组；顶部带木质握把的提把；下挂支撑筒/导气管与折叠两脚架；机匣顶盖/表尺、侧装甲板、压力表、铜管与调节阀；侧面 5 发黄铜/铜弹链与大型黄铜弹箱；木质握把与枪托、黄铜托底板。
+- **Rifle（M1 Regent）**：参考用户提供的蒸汽朋克 M1 加兰德图建模：雕花胡桃木枪托/护木、黄铜托底板与枪托表盘、机匣黄铜雕花侧板、齿轮/压力表/铜管/阀门、肋片铜制导气管、长枪管与黄铜枪口箍、抬高觇孔照门与护翼准星、右侧拉机柄/枪机、8 发漏夹（带可见弹药与黄铜徽章）。
 
 ## 建模 / 烘焙 / 导出管线
 
@@ -35,14 +37,14 @@
 
 ```bash
 # 1) 生成高模 .blend（可选，仅用于检查/渲染；仓库已包含最终高模）
-for w in pistol sniper shotgun lmg; do
+for w in pistol sniper shotgun lmg rifle; do
   SMG_LOD=1.0 CW_BLEND=blender/castle_weapons/$w.blend \
     /Applications/Blender.app/Contents/MacOS/Blender --background \
     --python blender/castle_weapons/build_$w.py
 done
 
 # 2) 构建低模 + 烘焙 BaseColor + 拆分 + 导出 GLB（输出到 src/assets/models/weapons/）
-for w in pistol sniper shotgun lmg; do
+for w in pistol sniper shotgun lmg rifle; do
   CW_WEAPON=$w /Applications/Blender.app/Contents/MacOS/Blender --background \
     --python blender/castle_weapons/bake_export_castle.py
 done
@@ -92,3 +94,11 @@ CW_OUT=/tmp/pistol.jpg CW_SAMPLES=40 /Applications/Blender.app/Contents/MacOS/Bl
   - `de-castle`：五把蒸汽朋克武器全部加载并切换正常；新模式/换弹/泵动/ADS/投掷均无运行时异常，稳定 60 FPS；仅进入城堡时请求 `*_castle.glb`，TDM / Zombie / Destiny 不下载这些资源。
   - TDM、Zombie、Destiny：基础武器与既有手部/换弹/投掷动作不受影响，新枪口焰在各模式正常播放。
 - 实机截图见 `renders/`：`game_castle_pistol.jpg`、`game_castle_sniper.jpg`、`game_castle_shotgun.jpg`、`game_castle_lmg.jpg`、`game_castle_reload_shell.jpg`、`game_castle_fire_sheet.jpg`、`game_castle_styles_sheet.jpg`。
+
+
+## 2026-12-29 M1 Regent 半自动步枪
+
+- 新增 `build_rifle.py`（Blender MCP 建模）与 `rifle.blend` / `rifle_castle.glb`（高模 96,680 tris，低模 9,876 tris，1024² BaseColor 烘焙图集）；活动件 `rifle_bolt`（拉机柄/枪机）与 `rifle_clip`（8 发漏夹，含 8 发可见弹药）。
+- `render_gun_icon.py` 生成 `public/guns/rifle.png`（1024×512）、`public/guns/small/rifle.png`（512×256）与对应轮廓 SVG；图标均值亮度与现有枪械一致。
+- `bake_export_castle.py` 增加 `CW_WEAPON=rifle` 分支：`rifle` 分件 `BOLT/MAG`，枢轴 `rifle_bolt (0.72,0.042,-0.004)` / `rifle_clip (0.705,0,-0.086)`。
+- 游戏内：TDM 全职业可选主武器；Bot 随机装备；触屏按住 FIRE 连发，桌面/手柄单发；第 8 发触发清脆 `rifle_ping` 漏夹“叮”声并自动换弹；专属 `weapon_rifle`/`reload_rifle` 音效与枪口焰。

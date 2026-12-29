@@ -1,4 +1,4 @@
-import type { SkillId, TdmClassId, ThrowableId, WeaponId } from './types';
+import type { PrimaryWeapon, SkillId, TdmClassId, ThrowableId, WeaponId } from './types';
 
 /** Slot order for a TDM class: slot 1 is the short gun, slot 2 is the main gun. */
 export interface TdmClassDef {
@@ -17,6 +17,12 @@ export interface TdmClassDef {
 }
 
 export const TDM_CLASS_ORDER: readonly TdmClassId[] = ['assault', 'support', 'recon'];
+/** Primary weapons any TDM class may select in the armoury (including the M1 rifle). */
+export const TDM_PRIMARY_WEAPONS: readonly PrimaryWeapon[] = ['shotgun', 'smg', 'lmg', 'sniper', 'rifle'];
+export function pickTdmPrimary(rand: () => number = Math.random): PrimaryWeapon {
+  const i = Math.min(TDM_PRIMARY_WEAPONS.length - 1, Math.floor(rand() * TDM_PRIMARY_WEAPONS.length));
+  return TDM_PRIMARY_WEAPONS[Math.max(0, i)];
+}
 export const DEFAULT_TDM_CLASS: TdmClassId = 'assault';
 
 export const TDM_CLASSES: Record<TdmClassId, TdmClassDef> = {

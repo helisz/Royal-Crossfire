@@ -72,6 +72,7 @@ import {
   flashTimingsAt,
   getClassGuns,
   getClassPrimary,
+  pickTdmPrimary,
   grenadeDamageAt,
   withinFacingCone,
 } from './classes';
@@ -993,7 +994,7 @@ export class Game implements ZombieHost {
           id,
           name,
           team,
-          getClassPrimary(classId),
+          pickTdmPrimary(),
           lanes[i],
           spawn,
           this.world.spawnFacingYaw(team, spawn),
@@ -1091,7 +1092,9 @@ export class Game implements ZombieHost {
   }
 
   private resetZombieWeaponState(): void {
-    this.activeWeapon = this.matchConfig.primaryWeapon ?? 'smg';
+    const wantedPrimary = this.matchConfig.primaryWeapon ?? 'smg';
+    // The M1 rifle is TDM-only: never spawn it in Zombie Survival.
+    this.activeWeapon = wantedPrimary !== 'rifle' ? wantedPrimary : 'smg';
     this.ownedWeapons = ['pistol', this.activeWeapon];
     for (const id of MODEL_WEAPON_ORDER) {
       this.mags[id] = WEAPONS[id].magSize;
@@ -2111,7 +2114,7 @@ export class Game implements ZombieHost {
   private respawnBot(bot: Bot): void {
     const spawn = this.pickTdmRespawn(bot.team, bot.id);
     const classId = TDM_CLASS_ORDER[Math.floor(Math.random() * TDM_CLASS_ORDER.length)];
-    bot.respawn(spawn, spawn.yaw, classId);
+    bot.respawn(spawn, spawn.yaw, classId, pickTdmPrimary());
     this.effects.spawnRespawnBeacon(spawn.x, bot.y, spawn.z, bot.team, SPAWN_PROTECTION_TIME);
     this.separateActors();
   }
@@ -4303,7 +4306,10 @@ export class Game implements ZombieHost {
         // Touch AIM auto-fires while held; gamepad LT only aims and must not fire.
         wantsFire = true;
       } else {
-        wantsFire = def.mode === 'auto' ? this.input.isMouseDown(0) : this.input.wasMousePressed(0);
+        // Touch FIRE is hold-to-repeat for full-auto weapons AND the semi-auto M1 rifle;
+        // mouse/keyboard and gamepad stay single-shot per click/pull.
+        const touchHoldToFire = def.mode === 'auto' || def.id === 'rifle';
+        wantsFire = touchHoldToFire ? this.input.isMouseDown(0) : this.input.wasMousePressed(0);
       }
     } else {
       wantsFire = def.mode === 'auto' ? this.input.isMouseDown(0) : this.input.wasMousePressed(0);
@@ -4411,6 +4417,7 @@ export class Game implements ZombieHost {
     const dir = spreadDirection(baseDir, spread);
 
     this.mags[this.activeWeapon] -= 1;
+    const lastRifleRound = def.weaponType === 'rifle' && this.mags[this.activeWeapon] === 0;
     this.shotsFired++;
     this.nextPlayerFireAt = now + def.fireInterval;
     this.bloom = Math.min(def.maxBloom, this.bloom + def.bloomPerShot);
@@ -4509,6 +4516,7 @@ export class Game implements ZombieHost {
     const isADS = isSniper ? this.scoped : this.scoped || this.adsProgress > 0.35;
     this.viewModel.fire(this.activeWeapon, 1, isADS);
     this.audio.shot(this.activeWeapon);
+    if (lastRifleRound) this.audio.clipPing();
     this.haptics.shot(this.activeWeapon);
     if (this.mags[this.activeWeapon] <= 0) {
       this.handleEmptyMagazine();

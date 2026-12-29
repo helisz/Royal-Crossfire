@@ -19,6 +19,10 @@ describe('AudioManager headless safety', () => {
       audio.footstep(true, 'ice');
       audio.footstep(false, 'snow', { x: 2, y: 0, z: 2 });
       audio.reload('shotgun', 3);
+      audio.shot('rifle');
+      audio.clipPing();
+      audio.clipPing({ x: 1, y: 1, z: 1 });
+      audio.reload('rifle');
       audio.flashTinnitus(1.5);
       audio.flashbang({ x: 0, y: 0, z: 0 });
       audio.explosion({ x: 0, y: 0, z: 0 });

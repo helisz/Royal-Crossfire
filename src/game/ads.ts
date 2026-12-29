@@ -8,6 +8,7 @@ export const ADS_RAISE_TIME: Record<WeaponType, number> = {
   sniper: 0.156, // +30% scope-in time
   shotgun: 0.12,
   lmg: 0.7,
+  rifle: 0.22,
 };
 /** The HMG also lowers over 0.7s; lighter guns drop quickly. */
 export const ADS_LOWER_TIME: Record<WeaponType, number> = {
@@ -16,6 +17,7 @@ export const ADS_LOWER_TIME: Record<WeaponType, number> = {
   sniper: 0.15,
   shotgun: 0.15,
   lmg: 0.7,
+  rifle: 0.2,
 };
 /** Weapons whose shots are heavily punished while the gun is still being raised. */
 export const ADS_RAISE_SPREAD_WEAPONS: readonly WeaponType[] = ['lmg'];

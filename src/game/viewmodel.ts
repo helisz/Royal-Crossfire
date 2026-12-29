@@ -206,6 +206,26 @@ const RELOAD_MOTION: Record<WeaponType, ReloadMotion> = {
     rackRotX: 0,
     slapImpulse: 0.07,
   },
+  rifle: {
+    // M1 en-bloc clip: empty clip pops up out of the receiver, fresh clip drops in from above,
+    // then the op-rod/bolt is pushed home.
+    pose: { x: -0.02, y: 0.12, z: 0.06, rx: 0.18, ry: -0.14, rz: -0.28 },
+    tossOffset: [0, 0.22, 0.02],
+    tossSpin: [0, 0, 0],
+    swingStart: [0, 0.18, 0.02],
+    swingSpin: [0, 0, 0],
+    reachOffset: [-0.02, -0.06, 0.08],
+    handOnMag: [0, -0.018, 0],
+    drop: [0.08, 0.26],
+    insert: [0.32, 0.52],
+    reach: [0.04, 0.14],
+    ret: [0.62, 0.82],
+    rack: [0.78, 0.86, 0.97],
+    rackTravel: 0.06,
+    rackRotX: 0,
+    slapImpulse: 0.06,
+    blowback: 0.35,
+  },
 };
 
 /**
@@ -290,6 +310,19 @@ const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
       slapImpulse: 0.03,
     },
   },
+  rifle: {
+    hip: { pos: [0.205, -0.16, -0.68], rot: [0.02, 0.22, 0.03], scale: 0.98 },
+    ads: { pos: [0.0, -0.110, -0.6], rot: [0.006, 0.0, 0.0] },
+    adsScale: 1.12,
+    motion: {
+      ...RELOAD_MOTION.rifle,
+      pose: { x: -0.02, y: 0.12, z: 0.06, rx: 0.18, ry: -0.14, rz: -0.28 },
+      tossOffset: [0, 0.22, 0.02],
+      swingStart: [0, 0.18, 0.02],
+      reachOffset: [-0.02, -0.06, 0.08],
+      handOnMag: [0.0, -0.018, 0.0],
+    },
+  },
   lmg: {
     hip: { pos: [0.2, -0.2, -0.72], rot: [0.02, 0.2, 0.03], scale: 1.0 },
     // ADS keeps the 重机枪 in the lower-right instead of centring it: pulled closer, slightly
@@ -329,7 +362,7 @@ const FP_THROW_FORWARD_L: [number, number, number] = [0.22, -0.12, -0.97];
 const FP_THROW_BACK_L: [number, number, number] = [-0.94, -0.28, 0.12];
 const FP_IDENTITY_QUAT = new THREE.Quaternion();
 
-const KICK_STRENGTH: Record<WeaponType, number> = { pistol: 0.78, smg: 0.4, sniper: 1.35, shotgun: 1.5, lmg: 0.85 };
+const KICK_STRENGTH: Record<WeaponType, number> = { pistol: 0.78, smg: 0.4, sniper: 1.35, shotgun: 1.5, lmg: 0.85, rifle: 1.18 };
 // CS-style bolt-action cycle after every sniper shot (finishes inside the 1.08 s follow-up window).
 const SNIPER_BOLT_DELAY = 0.14;
 const SNIPER_BOLT_CYCLE = 0.74;
@@ -1097,7 +1130,7 @@ export class ViewModel {
       const loaded = w.parts.magazine;
       const spare = w.parts.magazineSpare;
       const straightPull =
-        type === 'lmg' || type === 'pistol' || type === 'smg' || type === 'sniper';
+        type === 'lmg' || type === 'pistol' || type === 'smg' || type === 'sniper' || type === 'rifle';
       if (p < motion.drop[1] - 0.001) {
         loaded.visible = true;
         spare.visible = false;
@@ -1673,7 +1706,7 @@ export class ViewModel {
         const blowback = this.reloadMotionFor(w, type).blowback ?? 1;
         if (type === 'pistol' && w.parts.slide && w.rest.slide) {
           w.parts.slide.position.z = w.rest.slide.position.z + Math.min(0.11, w.kick * 0.095) * blowback;
-        } else if ((type === 'smg' || type === 'lmg') && w.parts.bolt && w.rest.bolt) {
+        } else if ((type === 'smg' || type === 'lmg' || type === 'rifle') && w.parts.bolt && w.rest.bolt) {
           w.parts.bolt.position.z = w.rest.bolt.position.z + Math.min(0.08, w.kick * 0.085) * blowback;
         }
       }

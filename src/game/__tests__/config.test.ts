@@ -10,6 +10,7 @@ import {
   PLAYER_JUMP_VELOCITY,
   SCORE_LIMIT_OPTIONS,
   WEAPONS,
+  ZOMBIE_WEAPON_ORDER,
   accuracyPercent,
   damageFalloffAt,
   penetrationDamageMult,
@@ -20,10 +21,11 @@ import {
   sanitizeSettings,
   tdmTeamBotCounts,
 } from '../config';
-import { DEFAULT_TDM_CLASS, TDM_CLASSES, TDM_CLASS_ORDER, getClassGuns, getClassPrimary } from '../classes';
+import { isWeaponId } from '../types';
+import { DEFAULT_TDM_CLASS, TDM_CLASSES, TDM_CLASS_ORDER, TDM_PRIMARY_WEAPONS, getClassGuns, getClassPrimary, pickTdmPrimary } from '../classes';
 
 describe('game configuration', () => {
-  it('defines three TDM classes with different loadouts and five plausible weapons', () => {
+  it('defines three TDM classes, six plausible weapons and the TDM rifle', () => {
     expect(TDM_CLASS_ORDER).toEqual(['assault', 'support', 'recon']);
     expect(getClassGuns('assault')).toEqual(['shotgun', 'smg']);
     expect(getClassGuns('support')).toEqual(['pistol', 'lmg']);
@@ -42,7 +44,7 @@ describe('game configuration', () => {
     const primary = new Set(TDM_CLASS_ORDER.map((id) => getClassPrimary(id)));
     expect(primary.size).toBe(3);
     expect(new Set(TDM_CLASS_ORDER.flatMap((id) => getClassGuns(id))).size).toBe(5);
-    expect(ALL_WEAPON_ORDER).toEqual(['pistol', 'smg', 'sniper', 'shotgun', 'lmg']);
+    expect(ALL_WEAPON_ORDER).toEqual(['pistol', 'smg', 'sniper', 'shotgun', 'lmg', 'rifle']);
     for (const id of ALL_WEAPON_ORDER) {
       const w = WEAPONS[id];
       expect(w.damage).toBeGreaterThan(0);
@@ -59,6 +61,26 @@ describe('game configuration', () => {
     expect(reserveAmmoFor('pistol')).toBe(48);
     expect(reserveAmmoFor('smg')).toBe(90);
     expect(reserveAmmoFor('sniper')).toBe(10);
+    // M1 Regent semi-auto rifle (TDM all-class primary)
+    const rifle = WEAPONS.rifle;
+    expect(rifle.name).toBe('M1 Regent');
+    expect(rifle.shortName).toBe('REGENT');
+    expect(rifle.weaponType).toBe('rifle');
+    expect(rifle.mode).toBe('semi');
+    expect(rifle.damage).toBe(60);
+    expect(rifle.headMult).toBe(3);
+    expect(rifle.magSize).toBe(8);
+    expect(rifle.reserveMags).toBe(3);
+    expect(reserveAmmoFor('rifle')).toBe(24);
+    expect(rifle.fireInterval).toBeCloseTo(0.22, 5);
+    expect(rifle.reloadTime).toBeCloseTo(2.2, 5);
+    expect(rifle.range).toBe(120);
+    expect(TDM_PRIMARY_WEAPONS).toContain('rifle');
+    expect(TDM_PRIMARY_WEAPONS).toHaveLength(5);
+    expect(ZOMBIE_WEAPON_ORDER).not.toContain('rifle');
+    expect(isWeaponId('rifle')).toBe(true);
+    expect(pickTdmPrimary(() => 0)).toBe('shotgun');
+    expect(pickTdmPrimary(() => 0.99)).toBe('rifle');
   });
 
   it('registers Shipment as a compact 40x40 TDM map', () => {
@@ -271,7 +293,7 @@ describe('game configuration', () => {
 
 describe('selected primary weapon', () => {
   it('persists valid choices and migrates class defaults for older saved settings', () => {
-    for (const primaryWeapon of ['shotgun', 'smg', 'lmg', 'sniper'] as const) {
+    for (const primaryWeapon of ['shotgun', 'smg', 'lmg', 'sniper', 'rifle'] as const) {
       expect(sanitizeConfig({ primaryWeapon }).primaryWeapon).toBe(primaryWeapon);
     }
     expect(sanitizeConfig({ primaryWeapon: 'pistol' as never, playerClass: 'support' }).primaryWeapon).toBe('lmg');

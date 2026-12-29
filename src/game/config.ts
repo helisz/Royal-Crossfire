@@ -195,7 +195,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
 };
 
 /** Weapons that exist in the game; Zombie Survival unlocks the rest in the shop. */
-export const ALL_WEAPON_ORDER: WeaponId[] = ['pistol', 'smg', 'sniper', 'shotgun', 'lmg'];
+export const ALL_WEAPON_ORDER: WeaponId[] = ['pistol', 'smg', 'sniper', 'shotgun', 'lmg', 'rifle'];
 /** Every model that the first-person viewmodel should build. */
 export const MODEL_WEAPON_ORDER: WeaponId[] = [...ALL_WEAPON_ORDER];
 /** Player-accessible weapon pool for Zombie Survival, in shop display order (starting P-9 first, then Rustbore 12, Rattler SMG, Longshot 90, M250 Butcher). */
@@ -401,7 +401,45 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     botPauseMax: 0.7,
     botFireIntervalMult: 1.2,
   },
-
+  rifle: {
+    id: 'rifle',
+    weaponType: 'rifle',
+    name: 'M1 Regent',
+    shortName: 'REGENT',
+    blurb: 'Semi-auto. Eight rounds of steampunk authority; the en-bloc clip sings when empty.',
+    mode: 'semi',
+    damage: 60,
+    headMult: HEADSHOT_DAMAGE_MULT,
+    magSize: 8,
+    reserveMags: 3,
+    fireInterval: 0.22,
+    reloadTime: 2.2,
+    range: 120,
+    spreadStanding: 0.0085,
+    spreadMoving: 0.018,
+    spreadJumping: 0.038,
+    bloomPerShot: 0.011,
+    maxBloom: 0.032,
+    bloomRecovery: 0.032,
+    scopedSpread: 0.0018,
+    scopedMovingSpread: 0.0075,
+    scopeFov: 58,
+    scopeSens: 0.62,
+    scopedMoveMult: 0.82,
+    recoilPitch: 0.024,
+    recoilYaw: 0.009,
+    recoilRecovery: 8.5,
+    crosshairMinPx: 5,
+    moveSpeedMult: 0.9,
+    botAimErrorDeg: 1.75,
+    botRangeMin: 6,
+    botRangeMax: 45,
+    botBurstMin: 1,
+    botBurstMax: 1,
+    botPauseMin: 0.34,
+    botPauseMax: 0.62,
+    botFireIntervalMult: 1.25,
+  },
 };
 
 /** Convert a weapon's spare magazine capacity into an exact reserve bullet count. */
@@ -662,7 +700,7 @@ export function sanitizeConfig(input: Partial<MatchConfig> | null | undefined): 
   return {
     mapId,
     playerClass,
-    primaryWeapon: raw.primaryWeapon === 'shotgun' || raw.primaryWeapon === 'smg' || raw.primaryWeapon === 'lmg' || raw.primaryWeapon === 'sniper' ? raw.primaryWeapon : (playerClass === 'support' ? 'lmg' : playerClass === 'recon' ? 'sniper' : 'smg'),
+    primaryWeapon: raw.primaryWeapon === 'shotgun' || raw.primaryWeapon === 'smg' || raw.primaryWeapon === 'lmg' || raw.primaryWeapon === 'sniper' || raw.primaryWeapon === 'rifle' ? raw.primaryWeapon : (playerClass === 'support' ? 'lmg' : playerClass === 'recon' ? 'sniper' : 'smg'),
     killstreak: raw.killstreak === 'clusterStrike' || raw.killstreak === 'cruiseMissile' || raw.killstreak === 'attacker' ? raw.killstreak : 'clusterStrike',
     playerTeam,
     blueSize: clampTeam(raw.blueSize, DEFAULT_MATCH_CONFIG.blueSize),

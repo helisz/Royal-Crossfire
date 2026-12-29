@@ -144,6 +144,15 @@ function buildGlbGunGroup(
       parts.loadingShell = shell;
     }
   }
+  if (weapon === 'rifle') {
+    const bolt = model.getObjectByName('rifle_bolt');
+    if (bolt) parts.bolt = bolt;
+    const clip = model.getObjectByName('rifle_clip');
+    if (clip) {
+      if (fp) cloneMagazineSpare(group, parts, clip, 'rifle_clip_spare');
+      else parts.magazine = clip;
+    }
+  }
 
   const muzzle = new THREE.Object3D();
   muzzle.position.copy(meta.muzzle);
@@ -164,7 +173,7 @@ export function buildGunModel(weapon: WeaponId, options: GunOptions = {}): THREE
   const glb = createWeaponGlbModel(weapon);
   if (glb) {
     const gun = buildGlbGunGroup(weapon, glb.scene, glb.meta, fp);
-    if (options.castle) fitBarrel(weapon, gun, glb.meta.bounds.min.z);
+    if (options.castle && weapon !== 'rifle') fitBarrel(weapon, gun, glb.meta.bounds.min.z);
     return gun;
   }
 

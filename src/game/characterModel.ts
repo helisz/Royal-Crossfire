@@ -172,6 +172,16 @@ function weaponHold(weaponId: WeaponId): WeaponHoldSpec {
       leftGripLocal: [-0.01, -0.05, -0.205],
     };
   }
+  if (weaponId === 'rifle') {
+    return {
+      aimPos: [0.19, 0.0, -0.25],
+      readyPos: [0.17, -0.135, -0.18],
+      readyRot: [-0.46, 0.21, 0.16],
+      scale: 0.95,
+      rightGripLocal: [0.026, -0.085, 0.295],
+      leftGripLocal: [-0.01, -0.062, -0.2],
+    };
+  }
   if (weaponId === 'lmg') {
     return {
       aimPos: [0.2, -0.02, -0.25],
@@ -756,7 +766,9 @@ export function createBotRig(
               ? 7.2
               : weaponId === 'lmg'
                 ? 5.8
-                : 4.8;
+                : weaponId === 'rifle'
+                  ? 7.8
+                  : 4.8;
       const scaledKick = kick * personality.recoil;
       recoilVel += scaledKick;
       recoilYawVel += (Math.random() - 0.5) * kick * 1.4;

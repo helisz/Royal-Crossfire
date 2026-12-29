@@ -98,8 +98,8 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(read('src/styles/ink-ui.css')).not.toContain('brightness(0.32)');
   });
 
-  it('ships model-based silhouette SVG + rendered PNG weapon icons for all 5 guns', () => {
-    for (const weapon of ['pistol', 'smg', 'sniper', 'shotgun', 'lmg']) {
+  it('ships model-based silhouette SVG + rendered PNG weapon icons for all 6 guns', () => {
+    for (const weapon of ['pistol', 'smg', 'sniper', 'shotgun', 'lmg', 'rifle']) {
       const svgPath = `public/guns/${weapon}.svg`;
       const pngPath = `public/guns/${weapon}.png`;
       expect(existsSync(resolve(ROOT, svgPath)), `${svgPath} exists`).toBe(true);
@@ -130,6 +130,7 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
       'src/assets/models/weapons/sniper_castle.glb': ['T_Sniper_BaseColor'],
       'src/assets/models/weapons/shotgun_castle.glb': ['T_Shotgun_BaseColor'],
       'src/assets/models/weapons/lmg_castle.glb': ['T_Lmg_BaseColor'],
+      'src/assets/models/weapons/rifle_castle.glb': ['rifle_base'],
     };
     for (const [rel, names] of Object.entries(expected)) {
       const gltf = readGlbJson(rel);
@@ -383,6 +384,14 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(weaponStylizedSrc).toContain('outgoingLight *= sunShade');
     expect(read('src/game/weaponGlbModels.ts')).toContain('cloneMeshMaterials(scene);');
     expect(read('src/game/weaponGlbModels.ts')).not.toContain('mat.color.multiplyScalar(darken);');
+    // M1 Regent: touch-only hold-to-fire, en-bloc clip ping on last round, all-class primary + bots
+    const gameCombat = read('src/game/Game.ts');
+    expect(gameCombat).toContain('const touchHoldToFire = def.mode === \'auto\' || def.id === \'rifle\';');
+    expect(gameCombat).toContain('if (lastRifleRound) this.audio.clipPing();');
+    expect(gameCombat).toContain('pickTdmPrimary()');
+    expect(read('src/game/audio.ts')).toContain("rifle_ping");
+    expect(read('src/game/audio.ts')).toContain('clipPing(spatial?: Spatial): void');
+    expect(read('src/ui/ClassMenu.tsx')).toContain('TDM_PRIMARY_WEAPONS.map');
     expect(uiCss).toContain('.app:has(.ui-menu--title) .title-backdrop');
     expect(uiCss).toContain('overflow-y: auto !important;\n  overflow-x: hidden !important;');
     expect(uiCss).toContain('max-height: calc(var(--ui-vh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px) !important;');

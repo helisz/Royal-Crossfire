@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 
-export type MuzzleFlashWeaponType = 'pistol' | 'smg' | 'shotgun' | 'hmg' | 'lmg' | 'sniper';
+export type MuzzleFlashWeaponType = 'pistol' | 'smg' | 'shotgun' | 'hmg' | 'lmg' | 'sniper' | 'rifle';
 export type MuzzleFlashVariant = 'base' | 'castle';
 
 export interface MuzzleFlashConfig {
@@ -27,7 +27,7 @@ export interface MuzzleFlashConfig {
   starScale?: number;
 }
 
-export const FLASH_CONFIGS: Record<'pistol' | 'smg' | 'shotgun' | 'hmg' | 'sniper', MuzzleFlashConfig>;
+export const FLASH_CONFIGS: Record<'pistol' | 'smg' | 'shotgun' | 'hmg' | 'sniper' | 'rifle', MuzzleFlashConfig>;
 
 export interface MuzzleFlashOptions {
   gold?: boolean;

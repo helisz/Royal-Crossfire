@@ -15,6 +15,7 @@ const WEAPON_PULSE_MS: Record<WeaponType, number> = {
   shotgun: 40,
   lmg: 22,
   sniper: 46,
+  rifle: 34,
 };
 
 interface RumbleSpec {
@@ -29,6 +30,7 @@ const WEAPON_RUMBLE: Record<WeaponType, RumbleSpec> = {
   shotgun: { duration: 130, strong: 0.85, weak: 0.65 },
   lmg: { duration: 70, strong: 0.5, weak: 0.55 },
   sniper: { duration: 160, strong: 0.95, weak: 0.55 },
+  rifle: { duration: 92, strong: 0.68, weak: 0.62 },
 };
 
 interface GamepadVibrationActuator {

@@ -467,6 +467,52 @@ const SOUND_SPECS: Record<string, SoundSpec> = {
       tone(c, bus, 'square', 370, 240, 0.034, 0.035, 0.072);
     },
   },
+  weapon_rifle: {
+    duration: 1.15,
+    build: (c, o, n) => {
+      const bus = reverbBus(c, o, { seconds: 1.35, decay: 2.5, damp: 0.2, wet: 0.34, preDelay: 0.018, lowpass: 2400, lowShelf: 7 });
+      // authoritative M1-style black-powder crack: sharp high crack + warm wooden body + brass ring
+      burst(c, bus, n, 0.075, 0.4, 'highpass', 2300, 0.72);
+      burst(c, bus, n, 0.16, 0.44, 'bandpass', 1180, 0.55, 0.003, 0.008, 560);
+      burst(c, bus, n, 0.3, 0.38, 'lowpass', 560, 0.4, 0.004, 0.008);
+      tone(c, bus, 'sine', 112, 36, 0.34, 0.46);
+      tone(c, bus, 'triangle', 205, 82, 0.14, 0.14, 0.005);
+      metalRing(c, bus, 470, 0.3, 0.055, 0.014, [1, 1.38, 1.92, 2.47]);
+      steamChuff(c, bus, n, 0.25, 0.055, 0.06, 1050);
+    },
+  },
+  rifle_ping: {
+    duration: 0.82,
+    build: (c, o, n) => {
+      // Crisp M1 en-bloc clip eject "ding": bright high inharmonic brass/steel ring
+      const bus = reverbBus(c, o, { seconds: 0.55, decay: 3.2, damp: 0.38, wet: 0.18, preDelay: 0.006, lowpass: 7200 });
+      burst(c, bus, n, 0.014, 0.2, 'highpass', 5600, 0.9);
+      metalRing(c, bus, 2520, 0.54, 0.38, 0.0, [1, 1.47, 2.02, 2.6, 3.18, 3.84]);
+      metalRing(c, bus, 3680, 0.42, 0.16, 0.006, [1, 1.52, 2.14, 2.83]);
+      burst(c, bus, n, 0.022, 0.11, 'bandpass', 4300, 1.3, 0.002);
+      tone(c, bus, 'sine', 3150, 2860, 0.22, 0.09, 0.003);
+    },
+  },
+  reload_rifle: {
+    duration: 2.2,
+    build: (c, o, n) => {
+      const bus = reverbBus(c, o, { seconds: 0.42, decay: 3.0, damp: 0.5, wet: 0.12 });
+      // latch + empty clip slide out
+      burst(c, bus, n, 0.04, 0.13, 'bandpass', 1800, 1.0, 0.08);
+      metalRing(c, bus, 1650, 0.16, 0.08, 0.1, [1, 1.5, 2.15, 2.8]);
+      burst(c, bus, n, 0.16, 0.09, 'bandpass', 900, 0.7, 0.26, 0.03);
+      // fresh en-bloc clip slides down into the receiver and seats
+      burst(c, bus, n, 0.24, 0.11, 'bandpass', 1250, 0.7, 0.56, 0.04, 780);
+      burst(c, bus, n, 0.06, 0.17, 'lowpass', 520, 0.8, 0.98);
+      tone(c, bus, 'triangle', 195, 105, 0.08, 0.12, 0.98);
+      metalRing(c, bus, 980, 0.18, 0.06, 0.99, [1, 1.5, 2.1]);
+      // bolt / operating rod slammed home and locked
+      burst(c, bus, n, 0.05, 0.18, 'bandpass', 1450, 1.1, 1.42);
+      metalRing(c, bus, 2100, 0.2, 0.09, 1.43, [1, 1.55, 2.25, 2.9]);
+      burst(c, bus, n, 0.06, 0.15, 'highpass', 2600, 0.9, 1.78);
+      tone(c, bus, 'triangle', 240, 150, 0.07, 0.09, 1.78);
+    },
+  },
   weapon_sniper: {
     duration: 1.8,
     build: (c, o, n) => {
@@ -1027,9 +1073,11 @@ const PREWARM_ORDER = [
   'weapon_shotgun',
   'weapon_lmg',
   'weapon_sniper',
-  'empty',
+  'weapon_rifle',
+  'rifle_ping',
   'reload_mag',
   'reload_shotgun',
+  'reload_rifle',
   'reload_done',
   'switch_weapon',
   'weapon_ready',
@@ -1469,6 +1517,7 @@ export class AudioManager {
     const casingName =
       type === 'shotgun' ? 'casing_shotgun'
       : type === 'sniper' ? 'casing_sniper'
+      : type === 'rifle' ? 'casing_sniper'
       : type === 'lmg' || type === 'hmg' ? 'casing_lmg'
       : type === 'smg' ? 'casing_smg'
       : 'casing_pistol';
@@ -1500,8 +1549,22 @@ export class AudioManager {
     this.play2d('empty', { gain: 0.85, detune: (Math.random() - 0.5) * 40 });
   }
 
+  /** M1 en-bloc clip eject "ding" when the last round is fired. */
+  clipPing(spatial?: Spatial): void {
+    if (spatial) {
+      this.play3d('rifle_ping', spatial, { gain: 1.05, refDistance: 6, rolloff: 1.2 });
+    } else {
+      this.play2d('rifle_ping', { gain: 0.96, delay: 0.06, detune: (Math.random() - 0.5) * 30 });
+    }
+  }
+
   reload(weaponId: WeaponId, shells = 1): void {
-    if ((WEAPONS[weaponId]?.weaponType ?? weaponId) === 'shotgun') {
+    const type = WEAPONS[weaponId]?.weaponType ?? weaponId;
+    if (type === 'rifle') {
+      this.play2d('reload_rifle', { gain: 0.9, detune: (Math.random() - 0.5) * 24 });
+      return;
+    }
+    if (type === 'shotgun') {
       const count = Math.max(1, Math.min(6, Math.round(shells)));
       for (let i = 0; i < count; i++) {
         this.play2d('reload_shotgun', {

@@ -1,7 +1,7 @@
 """Build low-LOD + bake BaseColor atlas + export one de-castle steampunk weapon GLB.
 
 Run:  CW_WEAPON=pistol Blender --background --python blender/castle_weapons/bake_export_castle.py
-Env:  CW_WEAPON (pistol|sniper|shotgun|lmg), CW_LOD (default 0.18), CW_BAKE_SIZE (default 1024)
+Env:  CW_WEAPON (pistol|sniper|shotgun|lmg|rifle), CW_LOD (default 0.18), CW_BAKE_SIZE (default 1024)
 """
 import bpy
 import bmesh
@@ -37,12 +37,14 @@ PARTS = {
     'sniper': [('BOLT', ('bolt_',)), ('MAG', ('mag_',))],
     'shotgun': [('PUMP', ('pump_',)), ('SHELL', ('shell_',))],
     'lmg': [('BOLT', ('bolt_',)), ('MAG', ('mag_',))],
+    'rifle': [('BOLT', ('bolt_',)), ('MAG', ('clip_',))],
 }[WEAPON]
 PART_EXPORT_NAME = {
     'pistol': {'SLIDE': 'pistol_slide', 'MAG': 'pistol_magazine'},
     'sniper': {'BOLT': 'sniper_bolt', 'MAG': 'sniper_magazine'},
     'shotgun': {'PUMP': 'shotgun_pump', 'SHELL': 'shotgun_shell'},
     'lmg': {'BOLT': 'lmg_bolt', 'MAG': 'lmg_magazine'},
+    'rifle': {'BOLT': 'rifle_bolt', 'MAG': 'rifle_clip'},
 }[WEAPON]
 # Blender-space pivots (x forward, z up) for moving mechanical parts.
 PIVOTS = {
@@ -50,6 +52,7 @@ PIVOTS = {
     'sniper': {'MAG': (0.708, 0.0, -0.048), 'BOLT': (0.742, 0.0, 0.021)},
     'shotgun': {'PUMP': (0.270, 0.0, -0.030), 'SHELL': (0.520, 0.0, 0.086)},
     'lmg': {'MAG': (0.562, 0.0, -0.058), 'BOLT': (0.680, 0.0, 0.028)},
+    'rifle': {'MAG': (0.705, 0.0, -0.086), 'BOLT': (0.720, 0.042, -0.004)},
 }[WEAPON]
 BODY_NAME = f'{WEAPON}_castle'
 MAT_NAME = f'{WEAPON.capitalize()}_Castle'

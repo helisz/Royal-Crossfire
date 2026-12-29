@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { createBotRig } from '../characterModel';
 
 describe('castle armour rig', () => {
-  it.each(['pistol', 'smg', 'shotgun', 'lmg', 'sniper'] as const)('keeps boots apart and aim steady with %s', (id) => {
+  it.each(['pistol', 'smg', 'shotgun', 'lmg', 'sniper', 'rifle'] as const)('keeps boots apart and aim steady with %s', (id) => {
     const rig = createBotRig('blue', id, false, false, true);
     const left = new Vector3();
     const right = new Vector3();

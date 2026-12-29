@@ -2,13 +2,14 @@ import type { AimAssistPreset, TouchAimAssistPreset } from '../systems/AimAssist
 
 export type Team = 'blue' | 'red';
 export type Difficulty = 'easy' | 'normal' | 'hard';
-export type WeaponType = 'pistol' | 'smg' | 'sniper' | 'shotgun' | 'lmg';
+export type WeaponType = 'pistol' | 'smg' | 'sniper' | 'shotgun' | 'lmg' | 'rifle';
 export type WeaponId =
   | 'pistol'
   | 'smg'
   | 'sniper'
   | 'shotgun'
-  | 'lmg';
+  | 'lmg'
+  | 'rifle';
 export type PrimaryWeapon = Exclude<WeaponId, 'pistol'>;
 export type TdmClassId = 'assault' | 'support' | 'recon';
 export type ThrowableId = 'grenade' | 'flashbang';
@@ -451,7 +452,7 @@ export const PLAYER_ID = 'player';
 export const PLAYER_NAME = 'YOU';
 
 export function isWeaponId(value: unknown): value is WeaponId {
-  return (value === 'pistol' || value === 'smg' || value === 'sniper' || value === 'shotgun' || value === 'lmg');
+  return (value === 'pistol' || value === 'smg' || value === 'sniper' || value === 'shotgun' || value === 'lmg' || value === 'rifle');
 }
 
 export function isDifficulty(value: unknown): value is Difficulty {

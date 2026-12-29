@@ -322,7 +322,7 @@ async function main() {
   }
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   await sleep(150);
-  for (let i = 1; i <= 4; i++) {
+  for (let i = 1; i <= 5; i++) {
     await clickSel('.primary-choices button:nth-child(' + i + ')');
     if (!await evalJs(`document.querySelector('.primary-choices button:nth-child(${i})')?.getAttribute('aria-pressed') === 'true'`))
       fail('Primary weapon selection failed: ' + i);
