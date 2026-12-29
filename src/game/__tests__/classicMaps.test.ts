@@ -107,4 +107,26 @@ describe('Classic TDM maps: Royal Arena & Royal Assault', () => {
     );
     expect(castleCss).toContain('width: min(140px, 18vw) !important;');
   });
+
+  it('splits TDM maps into half-height Orchestration (4) and Classic (3) tabs in MainMenu', () => {
+    const tdm = MAPS.filter((m) => m.mode === 'tdm');
+    const orchestration = tdm.filter((m) => !m.classic);
+    const classic = tdm.filter((m) => !!m.classic);
+    expect(orchestration.map((m) => m.id)).toEqual([
+      'de-castle',
+      'ice-arena',
+      'shipment',
+      'italian-town',
+    ]);
+    expect(classic.map((m) => m.id)).toEqual(['de-dust2', 'royal-arena', 'royal-assault']);
+
+    const menuTsx = readFileSync(resolve(process.cwd(), 'src/ui/MainMenu.tsx'), 'utf8');
+    const castleCss = readFileSync(resolve(process.cwd(), 'src/styles/castle.css'), 'utf8');
+    expect(menuTsx).toContain('className="atlas-tabs"');
+    expect(menuTsx).toContain('Orchestration');
+    expect(menuTsx).toContain('Classic');
+    expect(castleCss).toContain('.atlas-tabs button {');
+    expect(castleCss).toContain('height: 28px;');
+    expect(castleCss).toContain('height: 20px;');
+  });
 });

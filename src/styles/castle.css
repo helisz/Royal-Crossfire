@@ -59,6 +59,43 @@
   text-transform: none;
   font: 600 clamp(15px, 1.55vw, 23px) / 1.15 var(--font-body);
 }
+.atlas-nav {
+  display: flex;
+  flex-direction: column;
+}
+.atlas-tabs {
+  display: flex;
+  border-top: 1px solid var(--brass-main);
+  background: rgba(28, 22, 17, 0.96);
+}
+.atlas-tabs button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-height: 0;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--parchment-shade);
+  font: 700 0.72em / 1 var(--font-hud);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.atlas-tabs button + button {
+  border-left: 1px solid rgba(184, 148, 85, 0.28);
+}
+.atlas-tabs button:hover {
+  color: var(--parchment-bg);
+  background: rgba(184, 148, 85, 0.14);
+}
+.atlas-tabs button[aria-selected='true'] {
+  color: var(--parchment-bg);
+  background: rgba(184, 148, 85, 0.24);
+  box-shadow: inset 0 -2px 0 var(--brass-main);
+}
 .atlas-list {
   display: flex;
   border-top: 1px solid var(--brass-main);
@@ -299,6 +336,10 @@
   .orders-scroll h2,
   .folio nav svg {
     display: none;
+  }
+  .atlas-tabs button {
+    height: 20px;
+    font-size: 10px;
   }
   .atlas-list button {
     font-size: 12px;

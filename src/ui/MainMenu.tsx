@@ -35,10 +35,13 @@ interface MainMenuProps {
 
 type MenuView = 'home' | 'mode' | 'deploy';
 type MenuModal = 'settings' | 'howto' | null;
+type MapTab = 'orchestration' | 'classic';
 
 const PRESETS = [1, 3, 5, 10];
 const DIFFICULTY_ORDER: Difficulty[] = ['easy', 'normal', 'hard'];
 const TDM_MAPS = MAPS.filter((m) => m.mode === 'tdm');
+const TDM_ORCHESTRATION_MAPS = TDM_MAPS.filter((m) => !m.classic);
+const TDM_CLASSIC_MAPS = TDM_MAPS.filter((m) => !!m.classic);
 const ZOMBIE_MAPS = MAPS.filter((m) => m.mode === 'zombie');
 const TITLE_LINE = 'Where crowns are forged in fire.';
 
@@ -61,11 +64,21 @@ export function MainMenu({
   const fullscreen = useFullscreen();
   const activeMap = MAPS.find((m) => m.id === config.mapId) ?? MAPS[0];
   const activeMode = activeMap.mode;
+  const [mapTab, setMapTab] = useState<MapTab>(activeMap.classic ? 'classic' : 'orchestration');
   const lastTdmMapRef = useRef<MapId>(activeMap.mode === 'tdm' ? activeMap.id : TDM_MAPS[0].id);
+  const lastTabMapRef = useRef<Record<MapTab, MapId>>({
+    orchestration: !activeMap.classic && activeMap.mode === 'tdm' ? activeMap.id : TDM_ORCHESTRATION_MAPS[0].id,
+    classic: activeMap.classic ? activeMap.id : TDM_CLASSIC_MAPS[0].id,
+  });
 
   useEffect(() => {
-    if (activeMap.mode === 'tdm') lastTdmMapRef.current = activeMap.id;
-  }, [activeMap.id, activeMap.mode]);
+    if (activeMap.mode === 'tdm') {
+      lastTdmMapRef.current = activeMap.id;
+      const tab: MapTab = activeMap.classic ? 'classic' : 'orchestration';
+      lastTabMapRef.current[tab] = activeMap.id;
+      setMapTab(tab);
+    }
+  }, [activeMap.id, activeMap.mode, activeMap.classic]);
 
   useEffect(() => {
     if (!modal) return;
@@ -103,6 +116,15 @@ export function MainMenu({
   };
 
   const setConfig = (patch: Partial<MatchConfig>) => onConfigChange({ ...config, ...patch });
+  const selectMapTab = (tab: MapTab) => {
+    setMapTab(tab);
+    const list = tab === 'classic' ? TDM_CLASSIC_MAPS : TDM_ORCHESTRATION_MAPS;
+    if (!list.some((m) => m.id === activeMap.id)) {
+      const remembered = lastTabMapRef.current[tab];
+      const nextId = list.some((m) => m.id === remembered) ? remembered : list[0].id;
+      setConfig({ mapId: nextId });
+    }
+  };
   const setTeam = (team: 'blue' | 'red', value: number) => {
     const clamped = Math.max(TEAM_SIZE_MIN, Math.min(TEAM_SIZE_MAX, value));
     if (team === 'blue') setConfig({ blueSize: clamped });
@@ -127,8 +149,12 @@ export function MainMenu({
     setView('deploy');
   };
 
-  const visibleMaps = activeMode === 'zombie' ? ZOMBIE_MAPS : TDM_MAPS;
   const isZombie = activeMode === 'zombie';
+  const visibleMaps = isZombie
+    ? ZOMBIE_MAPS
+    : mapTab === 'classic'
+      ? TDM_CLASSIC_MAPS
+      : TDM_ORCHESTRATION_MAPS;
 
   const fullscreenButton =
     fullscreen.supported && !fullscreen.isFullscreen ? (
@@ -323,28 +349,50 @@ export function MainMenu({
               </small>
               <h2>{activeMap.name}</h2><p>{activeMap.blurb}</p>
             </div>
-            <div className="atlas-list" role="group" aria-label="Map">
-              {visibleMaps.map((map, index) => <button key={map.id} type="button" aria-pressed={map.id === activeMap.id}
-                onClick={() => setConfig({ mapId: map.id })}>
-                <span>0{index + 1}</span>{map.name}
-                {map.classic && (
-                  <em
-                    style={{
-                      marginLeft: 6,
-                      padding: '1px 5px',
-                      background: '#a8332c',
-                      color: '#f8efe0',
-                      borderRadius: 2,
-                      fontStyle: 'normal',
-                      fontSize: '0.68em',
-                      fontWeight: 800,
-                      letterSpacing: '0.06em',
-                    }}
+            <div className="atlas-nav">
+              {!isZombie && (
+                <div className="atlas-tabs" role="tablist" aria-label="Map collection">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mapTab === 'orchestration'}
+                    onClick={() => selectMapTab('orchestration')}
                   >
-                    CLASSIC
-                  </em>
-                )}
-              </button>)}
+                    Orchestration
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mapTab === 'classic'}
+                    onClick={() => selectMapTab('classic')}
+                  >
+                    Classic
+                  </button>
+                </div>
+              )}
+              <div className="atlas-list" role="group" aria-label="Map">
+                {visibleMaps.map((map, index) => <button key={map.id} type="button" aria-pressed={map.id === activeMap.id}
+                  onClick={() => setConfig({ mapId: map.id })}>
+                  <span>0{index + 1}</span>{map.name}
+                  {map.classic && (
+                    <em
+                      style={{
+                        marginLeft: 6,
+                        padding: '1px 5px',
+                        background: '#a8332c',
+                        color: '#f8efe0',
+                        borderRadius: 2,
+                        fontStyle: 'normal',
+                        fontSize: '0.68em',
+                        fontWeight: 800,
+                        letterSpacing: '0.06em',
+                      }}
+                    >
+                      CLASSIC
+                    </em>
+                  )}
+                </button>)}
+              </div>
             </div>
           </section>
           <div className="orders">
