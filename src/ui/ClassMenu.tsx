@@ -1,9 +1,9 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef } from 'react';
 import { TDM_CLASSES, TDM_CLASS_ORDER, THROWABLES } from '../game/classes';
 import { WEAPONS } from '../game/config';
-import type { MatchConfig, TdmClassId, WeaponId, WeaponMode } from '../game/types';
+import type { MatchConfig, TdmClassId, PrimaryWeapon } from '../game/types';
 import { CLASS_BACKGROUNDS } from './classBackgrounds';
-import { ClassGlyph, SkillIcon, ThrowableIcon, WeaponIcon } from './icons';
+import { ClassGlyph, SkillIcon, ThrowableIcon } from './icons';
 
 export type ClassMenuMode = 'pre' | 'live';
 
@@ -14,73 +14,11 @@ interface ClassMenuProps {
   currentClassId: TdmClassId;
   pendingClassId: TdmClassId | null;
   gamepadMode?: boolean;
+  primary: PrimaryWeapon;
+  onPrimarySelect: (id: PrimaryWeapon) => void;
   onSelect: (id: TdmClassId) => void;
   onConfirm: () => void;
   onCancel: () => void;
-}
-
-const CLASS_ACCENTS: Record<TdmClassId, string> = {
-  assault: 'var(--brass-main)',
-  support: 'var(--brass-main)',
-  recon: 'var(--brass-main)',
-};
-
-const MODE_LABEL: Record<WeaponMode, string> = {
-  auto: 'AUTO',
-  semi: 'SEMI',
-  bolt: 'BOLT',
-};
-
-function SlotKey({ slot, gamepadMode }: { slot: string; gamepadMode: boolean }) {
-  return (
-    <span className={'cs-slot-key' + (gamepadMode ? ' cs-slot-key--pad' : '')}>{slot}</span>
-  );
-}
-
-function WeaponDetail({
-  weapon,
-  label,
-  slot,
-  gamepadMode,
-}: {
-  weapon: WeaponId;
-  label: string;
-  slot: string;
-  gamepadMode: boolean;
-}) {
-  const def = WEAPONS[weapon];
-  return (
-    <div className="cs-weapon">
-      <div className="cs-weapon-head">
-        <SlotKey slot={slot} gamepadMode={gamepadMode} />
-        <span className="cs-weapon-role">{label}</span>
-        <span className="cs-weapon-mode">{MODE_LABEL[def.mode]}</span>
-      </div>
-      <div className="cs-weapon-body">
-        <span className="cs-weapon-icon" aria-hidden="true">
-          <WeaponIcon weapon={weapon} size={132} />
-        </span>
-        <div className="cs-weapon-copy">
-          <strong className="cs-weapon-name">{def.name}</strong>
-          <span className="cs-weapon-short">{def.shortName}</span>
-          <div className="cs-weapon-stats">
-            <span>
-              <em>DMG</em>
-              <b>{def.damage}</b>
-            </span>
-            <span>
-              <em>MAG</em>
-              <b>{def.magSize}</b>
-            </span>
-            <span>
-              <em>RANGE</em>
-              <b>{def.range}m</b>
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 /**
@@ -99,18 +37,20 @@ export function ClassMenu({
   pendingClassId,
   gamepadMode = false,
   onSelect,
+  primary: mainGun,
+  onPrimarySelect,
   onConfirm,
   onCancel,
 }: ClassMenuProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const selectedDef = TDM_CLASSES[selected];
   const throwable = THROWABLES[selectedDef.throwableId];
-  const [shortGun, mainGun] = selectedDef.guns;
-  const accent = CLASS_ACCENTS[selected];
+  const shortGun = 'pistol';
+  const zombie = match.mapId === 'spooky-house';
 
   // Keep latest callbacks for the global key/gamepad handlers without resubscribing.
-  const handlersRef = useRef({ onSelect, onConfirm, onCancel, selected, mode, currentClassId });
-  handlersRef.current = { onSelect, onConfirm, onCancel, selected, mode, currentClassId };
+  const handlersRef = useRef({ onSelect, onConfirm, onCancel, onPrimarySelect, primary: mainGun, selected, mode, currentClassId });
+  handlersRef.current = { onSelect, onConfirm, onCancel, onPrimarySelect, primary: mainGun, selected, mode, currentClassId };
 
   // Escape closes the dialog; left/right arrows cycle through the three classes.
   useEffect(() => {
@@ -121,7 +61,7 @@ export function ClassMenu({
         handlersRef.current.onCancel();
         return;
       }
-      if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') {
+      if ((event.code === 'ArrowLeft' || event.code === 'ArrowRight') && !(event.target as HTMLElement | null)?.closest('.weapon-choices')) {
         event.preventDefault();
         event.stopPropagation();
         const idx = Math.max(0, TDM_CLASS_ORDER.indexOf(handlersRef.current.selected));
@@ -148,7 +88,7 @@ export function ClassMenu({
   useEffect(() => {
     if (!gamepadMode) return;
     let raf = 0;
-    const prev = { lb: false, rb: false, left: false, right: false, a: false, b: false };
+    const prev = { lb: false, rb: false, left: false, right: false, a: false, b: false, y: false };
     const poll = () => {
       raf = requestAnimationFrame(poll);
       if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
@@ -172,14 +112,32 @@ export function ClassMenu({
       const right = down(15);
       const a = down(0);
       const b = down(1);
+      const y = down(3);
       const cycle = (step: number) => {
         const idx = Math.max(0, TDM_CLASS_ORDER.indexOf(handlersRef.current.selected));
         const next = TDM_CLASS_ORDER[(idx + step + TDM_CLASS_ORDER.length) % TDM_CLASS_ORDER.length];
         handlersRef.current.onSelect(next);
       };
-      if ((lb && !prev.lb) || (left && !prev.left)) cycle(-1);
-      if ((rb && !prev.rb) || (right && !prev.right)) cycle(1);
-      if (a && !prev.a) handlersRef.current.onConfirm();
+      const cycleWeapon = (step: number) => {
+        const buttons = [...(panelRef.current?.querySelectorAll<HTMLButtonElement>('.weapon-choices button') ?? [])];
+        const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        if (index < 0) return false;
+        buttons[(index + step + buttons.length) % buttons.length].focus();
+        return true;
+      };
+      if (lb && !prev.lb) cycle(-1);
+      if (rb && !prev.rb) cycle(1);
+      if (left && !prev.left && !cycleWeapon(-1)) cycle(-1);
+      if (right && !prev.right && !cycleWeapon(1)) cycle(1);
+      if (y && !prev.y) {
+        const guns = ['shotgun', 'smg', 'lmg', 'sniper'] as const;
+        handlersRef.current.onPrimarySelect(guns[(guns.indexOf(handlersRef.current.primary) + 1) % guns.length]);
+      }
+      if (a && !prev.a) {
+        const active = document.activeElement;
+        if (active instanceof HTMLButtonElement && active.closest('.weapon-choices')) active.click();
+        else handlersRef.current.onConfirm();
+      }
       if (b && !prev.b) handlersRef.current.onCancel();
       prev.lb = lb;
       prev.rb = rb;
@@ -187,6 +145,7 @@ export function ClassMenu({
       prev.right = right;
       prev.a = a;
       prev.b = b;
+      prev.y = y;
     };
     raf = requestAnimationFrame(poll);
     return () => cancelAnimationFrame(raf);
@@ -205,7 +164,7 @@ export function ClassMenu({
       : selected === currentClassId
         ? 'CONFIRM'
         : 'APPLY ON RESPAWN';
-  if (match.mapId === 'de-castle') {
+  {
     const primary = WEAPONS[mainGun];
     const secondary = WEAPONS[shortGun];
     return (
@@ -221,7 +180,7 @@ export function ClassMenu({
         </button>
         <div className="folio" ref={panelRef}>
           <header><span>{match.playerTeam} team　 /　 {title}</span>
-            <span>Castle Defense</span>
+            <span>{match.mapId === 'spooky-house' ? 'Zombie survival' : 'Team deathmatch'}</span>
           </header>
           <nav role="group" aria-label="Class">
             {TDM_CLASS_ORDER.map(id => (
@@ -236,27 +195,35 @@ export function ClassMenu({
             <h2>{selectedDef.name}</h2>
             <p>{selectedDef.tagline}</p>
             <div className="armoury-primary">
-              <div><small>{gamepadMode ? 'Y' : '2'}　 /　 Primary · {primary.mode}</small>
+              <div><small>{gamepadMode ? 'Y' : '2'}　 /　 Primary · {primary.mode}{gamepadMode ? '　 /　 Y to change' : ''}</small>
                 <strong>{primary.name}</strong>
                 <span>{primary.damage} DMG　{primary.magSize} MAG　{primary.range}m</span>
               </div>
               <img src={import.meta.env.BASE_URL + 'guns/' + mainGun + '.png'} alt="" />
             </div>
-            <b><SkillIcon skill={selectedDef.skillId} size={21} />
+            <div className="weapon-choices" role="group" aria-label="Primary weapon">
+              {(['shotgun', 'smg', 'lmg', 'sniper'] as const).map(id => <button key={id} type="button"
+                aria-pressed={mainGun === id} onClick={() => onPrimarySelect(id)}>
+                <img src={import.meta.env.BASE_URL + 'guns/small/' + id + '.png'} alt="" />
+                <span>{id === 'lmg' ? 'HMG' : id.toUpperCase()}</span>
+              </button>)}
+            </div>
+            {zombie ? <p className="survival-note">Survival uses its own rules. Class skills and throwables are unavailable.</p> : <><b><SkillIcon skill={selectedDef.skillId} size={21} />
               {gamepadMode ? 'LB' : '4'}　{selectedDef.skillName}　 /　{selectedDef.skillCooldown}s</b>
             <p>{selectedDef.skillBlurb}</p>
+            </>}
             <details>
               <summary>Equipment details</summary>
-              <p>{selectedDef.blurb}</p>
+              <p>{primary.name} · {primary.mode} · {primary.damage} DMG · {primary.magSize} MAG</p>
               <p>{secondary.name} · {secondary.mode} · {secondary.damage} DMG · {secondary.magSize} MAG · {secondary.range}m</p>
-              <p>{gamepadMode ? 'RB' : '3'} · {throwable.name}　{throwable.blurb}</p>
+              {!zombie && <p>{gamepadMode ? 'RB' : '3'} · {throwable.name}　{throwable.blurb}</p>}
             </details>
           </article>
           <footer>
             <div>
               {mode === 'live' && <small>Now · {currentClassId} {pendingClassId && ' / Next · ' + pendingClassId}</small>}
               <span>{gamepadMode ? 'Y' : '1'}　{secondary.name}</span>
-              <b><ThrowableIcon throwable={selectedDef.throwableId} size={16} />{throwable.name} ×{selectedDef.throwableCount}</b>
+              {!zombie && <b><ThrowableIcon throwable={selectedDef.throwableId} size={16} />{throwable.name} ×{selectedDef.throwableCount}</b>}
             </div>
             <button type="button" className="ui-cta" onClick={onConfirm}>{confirmLabel}　→</button>
           </footer>
@@ -264,159 +231,4 @@ export function ClassMenu({
       </div>
     );
   }
-  const footNote =
-    mode === 'pre'
-      ? 'Deploying as ' + selectedDef.name
-      : selected === currentClassId
-        ? 'Keeping ' + selectedDef.name + ' for next life'
-        : selectedDef.name + ' applies on next respawn';
-  const kicker =
-    mode === 'pre'
-      ? '// TDM · PRE-MATCH LOADOUT · ' + title
-      : '// TDM · RESPAWN LOADOUT · ' + title;
-
-  return (
-    <div
-      className={'ui-overlay ui-class-overlay class-select class-select--' + selected}
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      style={{ '--cs-accent': accent } as CSSProperties}
-    >
-      <div className="class-select-bg" aria-hidden="true">
-        {TDM_CLASS_ORDER.map((id) => (
-          <img
-            key={id}
-            src={CLASS_BACKGROUNDS[id]}
-            alt=""
-            draggable={false}
-            loading="eager"
-            decoding="async"
-            className={'class-select-bg-img' + (id === selected ? ' is-active' : '')}
-          />
-        ))}
-        <div className="class-select-bg-scrim" />
-      </div>
-
-      <button
-        type="button"
-        className="ui-btn class-select-back"
-        onClick={onCancel}
-        aria-label={mode === 'pre' ? 'Back' : 'Cancel'}
-      >
-        <span aria-hidden="true">←</span> {mode === 'pre' ? 'BACK' : 'CANCEL'}
-      </button>
-
-      <div className="class-select-panel" ref={panelRef}>
-        <p className="class-select-kicker">{kicker}</p>
-
-        <div className="class-select-top">
-          <div className="class-select-tabs" role="tablist" aria-label="Class">
-            {TDM_CLASS_ORDER.map((id) => {
-              const def = TDM_CLASSES[id];
-              const isSelected = id === selected;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  className={
-                    'class-select-tab class-select-tab--' + id + (isSelected ? ' is-active' : '')
-                  }
-                  onClick={() => onSelect(id)}
-                >
-                  <span className="class-select-tab-glyph" aria-hidden="true">
-                    <ClassGlyph classId={id} size={20} />
-                  </span>
-                  <span className="class-select-tab-copy">
-                    <strong>{def.name}</strong>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <button
-            type="button"
-            className="ui-btn ui-btn--primary ui-cta class-select-deploy"
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </button>
-        </div>
-
-        <div className="class-select-details" role="tabpanel" aria-label={selectedDef.name + ' details'}>
-          <div className="class-select-class-head">
-            <span className="class-select-class-emblem" aria-hidden="true">
-              <ClassGlyph classId={selected} size={34} />
-            </span>
-            <div className="class-select-class-copy">
-              <div className="class-select-class-title-row">
-                <h2 className="class-select-class-name">{selectedDef.name}</h2>
-              </div>
-              <p className="class-select-class-blurb">{selectedDef.blurb}</p>
-            </div>
-            {mode === 'live' && (
-              <div className="class-select-status" aria-label="Class status">
-                <span className="class-select-pill">
-                  NOW <strong>{TDM_CLASSES[currentClassId].shortName}</strong>
-                </span>
-                {pendingClassId && pendingClassId !== currentClassId && (
-                  <span className="class-select-pill class-select-pill--next">
-                    NEXT LIFE <strong>{TDM_CLASSES[pendingClassId].shortName}</strong>
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="class-select-loadout">
-            <WeaponDetail weapon={shortGun} label="SHORT GUN" slot={gamepadMode ? 'Y' : '1'} gamepadMode={gamepadMode} />
-            <WeaponDetail weapon={mainGun} label="MAIN GUN" slot={gamepadMode ? 'Y' : '2'} gamepadMode={gamepadMode} />
-          </div>
-
-          <div className="class-select-support">
-            <div className="cs-card cs-throwable">
-              <div className="cs-card-head">
-                <SlotKey slot={gamepadMode ? 'RB' : '3'} gamepadMode={gamepadMode} />
-                <span className="cs-card-label">THROWABLE</span>
-              </div>
-              <div className="cs-card-body">
-                <span className="cs-card-glyph" aria-hidden="true">
-                  <ThrowableIcon throwable={selectedDef.throwableId} size={26} />
-                </span>
-                <div className="cs-card-copy">
-                  <strong className="cs-card-name">
-                    {throwable.name} <span>×{selectedDef.throwableCount}</span>
-                  </strong>
-                  <p className="cs-card-blurb">{throwable.blurb}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className={'cs-card cs-skill cs-skill--' + selectedDef.id}>
-              <div className="cs-card-head">
-                <SlotKey slot={gamepadMode ? 'LB' : '4'} gamepadMode={gamepadMode} />
-                <span className="cs-card-label">CLASS SKILL</span>
-                <span className="cs-skill-cd">{selectedDef.skillCooldown}s COOLDOWN</span>
-              </div>
-              <div className="cs-card-body">
-                <span className="cs-card-glyph" aria-hidden="true">
-                  <SkillIcon skill={selectedDef.skillId} size={26} />
-                </span>
-                <div className="cs-card-copy">
-                  <strong className="cs-card-name">{selectedDef.skillName}</strong>
-                  <p className="cs-card-blurb">{selectedDef.skillBlurb}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <p className="class-select-foot-note" aria-live="polite">
-            {footNote}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
 }

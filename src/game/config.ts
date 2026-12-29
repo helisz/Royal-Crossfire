@@ -178,6 +178,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
 export const DEFAULT_MATCH_CONFIG: MatchConfig = {
   mapId: 'de-castle',
   playerClass: DEFAULT_TDM_CLASS,
+  primaryWeapon: 'smg',
   playerTeam: 'blue',
   blueSize: 5,
   redSize: 5,
@@ -655,6 +656,7 @@ export function sanitizeConfig(input: Partial<MatchConfig> | null | undefined): 
   return {
     mapId,
     playerClass,
+    primaryWeapon: raw.primaryWeapon === 'shotgun' || raw.primaryWeapon === 'smg' || raw.primaryWeapon === 'lmg' || raw.primaryWeapon === 'sniper' ? raw.primaryWeapon : (playerClass === 'support' ? 'lmg' : playerClass === 'recon' ? 'sniper' : 'smg'),
     playerTeam,
     blueSize: clampTeam(raw.blueSize, DEFAULT_MATCH_CONFIG.blueSize),
     redSize: clampTeam(raw.redSize, DEFAULT_MATCH_CONFIG.redSize),

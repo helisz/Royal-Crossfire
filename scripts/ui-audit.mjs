@@ -264,6 +264,12 @@ async function main() {
   await audit('main');
   await clickSel('.ui-play'); await sleep(250); await audit('mode');
   await clickSel('.ui-mode-card--tdm'); await sleep(250); await audit('deploy');
+  for (let i = 1; i <= 4; i++) {
+    await clickSel('.atlas-list button:nth-child(' + i + ')');
+    if (!await evalJs(`document.querySelector('.atlas-list button:nth-child(${i})')?.getAttribute('aria-pressed') === 'true' && !!document.querySelector('.briefing .orders')`))
+      fail('Map switch did not retain the shared layout: ' + i);
+  }
+  await clickSel('.atlas-list button:first-child');
   await clickSel('.rules-toggle');
   if (!await evalJs("!!document.querySelector('.orders-config.expanded .ui-step')")) fail('castle match rules unavailable');
   await clickSel('.rules-toggle');
@@ -284,6 +290,12 @@ async function main() {
     await clickSel(`.armoury-tab:nth-child(${['Assault','Support','Recon'].indexOf(name)+1})`);
     await sleep(120);
     if (!await evalJs(`document.querySelector('.folio h2')?.textContent === '${name}'`)) fail('castle class selection: ' + name);
+  }
+
+  for (let i = 1; i <= 4; i++) {
+    await clickSel('.weapon-choices button:nth-child(' + i + ')');
+    if (!await evalJs(`document.querySelector('.weapon-choices button:nth-child(${i})')?.getAttribute('aria-pressed') === 'true'`))
+      fail('Primary weapon selection failed: ' + i);
   }
 
   // Desktop HUD + pause + results

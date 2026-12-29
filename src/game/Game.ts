@@ -131,6 +131,7 @@ import {
   type TdmClassId,
   type ThrowableId,
   type WeaponId,
+  type PrimaryWeapon,
   type WeaponType,
   type ZombieRunResult,
 } from './types';
@@ -281,6 +282,7 @@ export class Game implements ZombieHost {
   private ownedWeapons: WeaponId[] = [...getClassGuns(DEFAULT_TDM_CLASS)];
   private classId: TdmClassId = DEFAULT_TDM_CLASS;
   private pendingClassId: TdmClassId = DEFAULT_TDM_CLASS;
+  private pendingPrimary: PrimaryWeapon = 'smg';
   private throwableCount = TDM_CLASSES[DEFAULT_TDM_CLASS].throwableCount;
   private skillReadyAt = 0;
   private nextPlayerThrowAt = 0;
@@ -851,7 +853,8 @@ export class Game implements ZombieHost {
     this.viewModel.setTeam(cfg.playerTeam);
     this.classId = cfg.playerClass;
     this.pendingClassId = cfg.playerClass;
-    this.ownedWeapons = getClassGuns(cfg.playerClass);
+    this.pendingPrimary = cfg.primaryWeapon ?? 'smg';
+    this.ownedWeapons = ['pistol', this.pendingPrimary];
     this.clearTdmTransients();
     this.setMap(cfg.mapId);
     this.world.resetPickups();
@@ -962,8 +965,8 @@ export class Game implements ZombieHost {
     this.zombie = null;
     this.zombieResult = null;
     this.viewModel.setTeam('red');
-    this.classId = DEFAULT_TDM_CLASS;
-    this.pendingClassId = DEFAULT_TDM_CLASS;
+    this.classId = cfg.playerClass;
+    this.pendingClassId = cfg.playerClass;
     this.throwableCount = 0;
     this.skillReadyAt = 0;
     this.nextPlayerThrowAt = 0;
@@ -1021,8 +1024,8 @@ export class Game implements ZombieHost {
   }
 
   private resetZombieWeaponState(): void {
-    this.activeWeapon = ZOMBIE_START_WEAPON;
-    this.ownedWeapons = [ZOMBIE_START_WEAPON];
+    this.activeWeapon = this.matchConfig.primaryWeapon ?? 'smg';
+    this.ownedWeapons = ['pistol', this.activeWeapon];
     for (const id of MODEL_WEAPON_ORDER) {
       this.mags[id] = WEAPONS[id].magSize;
       this.reserveAmmo[id] = getZombieReserveAmmo(id);
@@ -1037,12 +1040,12 @@ export class Game implements ZombieHost {
     this.scoped = false;
     this.adsProgress = 0;
     this.wasScoped = false;
-    this.viewModel.setActive(ZOMBIE_START_WEAPON);
-    this.player.weaponId = ZOMBIE_START_WEAPON;
+    this.viewModel.setActive(this.activeWeapon);
+    this.player.weaponId = this.activeWeapon;
   }
 
   private getWeaponOrder(): WeaponId[] {
-    return this.zombie ? this.ownedWeapons : getClassGuns(this.classId);
+    return this.ownedWeapons;
   }
 
   private get activeWeaponType(): WeaponType {
@@ -1978,7 +1981,8 @@ export class Game implements ZombieHost {
 
   /** TDM only: refill guns and class abilities for a new life. Pending class is applied by the caller. */
   private resetWeaponState(): void {
-    const primary = getClassPrimary(this.classId);
+    const primary = this.pendingPrimary;
+    this.ownedWeapons = ['pistol', primary];
     this.activeWeapon = primary;
     this.mags = Object.fromEntries(
       MODEL_WEAPON_ORDER.map((id) => [id, WEAPONS[id].magSize]),
@@ -2771,10 +2775,11 @@ export class Game implements ZombieHost {
   // ---------------------------------------------------------------------------
 
   /** Schedule a class change for the player's next respawn. */
-  public selectClass(id: TdmClassId): void {
+  public selectClass(id: TdmClassId, primary?: PrimaryWeapon): void {
     if (this.zombie) return;
     if (!TDM_CLASSES[id]) return;
     this.pendingClassId = id;
+    if (primary) this.pendingPrimary = primary;
     this.publishNow();
   }
 
@@ -2910,7 +2915,7 @@ export class Game implements ZombieHost {
   private refillSelf(caster: Combatant, classId: TdmClassId): void {
     const classDef = TDM_CLASSES[classId];
     if (caster.isPlayer) {
-      for (const id of getClassGuns(classId)) {
+      for (const id of this.ownedWeapons) {
         this.mags[id] = WEAPONS[id].magSize;
         this.reserveAmmo[id] = reserveAmmoFor(id);
       }

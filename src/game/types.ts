@@ -9,6 +9,7 @@ export type WeaponId =
   | 'sniper'
   | 'shotgun'
   | 'lmg';
+export type PrimaryWeapon = Exclude<WeaponId, 'pistol'>;
 export type TdmClassId = 'assault' | 'support' | 'recon';
 export type ThrowableId = 'grenade' | 'flashbang';
 export type SkillId = 'adrenaline' | 'ammoCache' | 'mark';
@@ -89,6 +90,7 @@ export interface GameSettings {
 export interface MatchConfig {
   mapId: MapId;
   playerClass: TdmClassId;
+  primaryWeapon?: PrimaryWeapon;
   /** TDM: which side the player fights for. Ignored by PvE modes. */
   playerTeam: Team;
   blueSize: number;

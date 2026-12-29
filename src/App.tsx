@@ -17,7 +17,7 @@ import { preloadCastleFpArms } from './game/fpArms';
 import { audioEngine } from './game/audio';
 import { musicEngine } from './game/music';
 import { GameStore } from './game/store';
-import type { AppPreferences, GameSettings, MatchConfig, TdmClassId, WeaponId, ZombieStage } from './game/types';
+import type { AppPreferences, GameSettings, MatchConfig, TdmClassId, PrimaryWeapon, WeaponId, ZombieStage } from './game/types';
 import { autoFireModeForMap, readAutoFireByMode, writeAutoFireByMode } from './game/autoFirePrefs';
 import {
   loadTouchLayout,
@@ -56,8 +56,8 @@ interface WaveCurtainState {
   wave: number;
 }
 type ClassMenuState =
-  | { mode: 'pre'; source: PreClassSource; selected: TdmClassId }
-  | { mode: 'live'; source: 'pause' | 'play'; selected: TdmClassId };
+  | { mode: 'pre'; source: PreClassSource; selected: TdmClassId; primary: PrimaryWeapon }
+  | { mode: 'live'; source: 'pause' | 'play'; selected: TdmClassId; primary: PrimaryWeapon };
 
 function loadPreferences(): AppPreferences {
   try {
@@ -501,19 +501,14 @@ export default function App() {
   const openPreClassMenu = useCallback(
     (source: PreClassSource) => {
       const config = preferences.config;
-      if (!isTdmMap(config.mapId)) return;
-      setClassMenu({ mode: 'pre', source, selected: config.playerClass ?? DEFAULT_TDM_CLASS });
+      setClassMenu({ mode: 'pre', source, selected: config.playerClass ?? DEFAULT_TDM_CLASS, primary: config.primaryWeapon ?? 'smg' });
     },
     [preferences.config],
   );
 
   const handleDeploy = useCallback(() => {
-    if (isTdmMap(preferences.config.mapId)) {
-      openPreClassMenu('deploy');
-      return;
-    }
-    launchMatch(preferences.config, 'new');
-  }, [launchMatch, openPreClassMenu, preferences.config]);
+    openPreClassMenu('deploy');
+  }, [openPreClassMenu]);
 
   const handleResume = useCallback(() => {
     gameRef.current?.requestResume();
@@ -560,6 +555,7 @@ export default function App() {
       mode: 'live',
       source: phase === 'paused' ? 'pause' : 'play',
       selected: pendingClassId ?? currentClassId,
+      primary: preferences.config.primaryWeapon ?? 'smg',
     });
     if (phase === 'playing') {
       gameRef.current?.pause('Choose your next class. It applies on your next respawn.');
@@ -573,7 +569,7 @@ export default function App() {
       }
     }
     return true;
-  }, [classMenu, phase, isZombie, zombieShopOpen, snapshot.countdown, pendingClassId, currentClassId, touchMode]);
+  }, [classMenu, phase, isZombie, zombieShopOpen, snapshot.countdown, pendingClassId, currentClassId, touchMode, preferences.config.primaryWeapon]);
 
   const handleOpenClassFromHud = useCallback(() => {
     openLiveClass();
@@ -587,14 +583,14 @@ export default function App() {
     if (!classMenu) return;
     const selected = classMenu.selected;
     if (classMenu.mode === 'live') {
-      gameRef.current?.selectClass(selected);
-      updateConfig({ ...preferences.config, playerClass: selected });
+      gameRef.current?.selectClass(selected, classMenu.primary);
+      updateConfig({ ...preferences.config, playerClass: selected, primaryWeapon: classMenu.primary });
       setClassMenu(null);
       gameRef.current?.requestResume();
       return;
     }
     const reason = classMenu.source === 'restart' ? 'restart' : classMenu.source === 'again' ? 'again' : 'new';
-    const nextConfig = sanitizeConfig({ ...preferences.config, playerClass: selected });
+    const nextConfig = sanitizeConfig({ ...preferences.config, playerClass: selected, primaryWeapon: classMenu.primary });
     updateConfig(nextConfig);
     launchMatch(nextConfig, reason);
   }, [classMenu, launchMatch, preferences.config, updateConfig]);
@@ -880,6 +876,8 @@ export default function App() {
           currentClassId={currentClassId}
           pendingClassId={pendingClassId !== currentClassId ? pendingClassId : null}
           gamepadMode={gamepadUiActive}
+          primary={classMenu.primary}
+          onPrimarySelect={(primary) => setClassMenu(prev => prev ? { ...prev, primary } : prev)}
           onSelect={handleClassSelect}
           onConfirm={handleClassConfirm}
           onCancel={handleClassCancel}

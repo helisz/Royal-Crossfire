@@ -745,3 +745,41 @@
   background: var(--parchment-shade) !important;
   box-shadow: inset 0 -4px var(--team-red) !important;
 }
+/* One deployment and loadout flow for every arena. */
+.atlas--compact .atlas-caption {
+  background: var(--ink-line);
+  justify-content: center;
+  min-height: 0;
+}
+.atlas--compact .atlas-caption::before {
+  content: 'ROYAL CROSSFIRE  /  ARENA';
+  color: var(--brass-main);
+  letter-spacing: .14em;
+  font: 700 14px var(--font-hud);
+}
+.weapon-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 1vh 0;
+}
+.folio .weapon-choices button {
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  min-width: 0; min-height: 52px; padding: 3px;
+  background: var(--parchment-shade); border: 1px solid var(--brass-dark);
+  color: var(--ink-line); cursor: pointer;
+  font: 700 14px/1 var(--font-hud);
+}
+.folio .weapon-choices button[aria-pressed='true'] {
+  background: var(--ink-line); color: var(--parchment-bg); border-color: var(--ink-line);
+  box-shadow: inset 0 -3px var(--team-red);
+}
+.folio .weapon-choices img { width: 100%; max-width: 92px; height: 27px; object-fit: contain; }
+.folio .weapon-choices button[aria-pressed='true'] img { background: var(--parchment-shade); }
+.folio .weapon-choices button:focus-visible { outline: 3px solid var(--team-blue); outline-offset: -3px; }
+.folio .survival-note { font-size: .8em; }
+@media (max-height: 520px) {
+  .folio .weapon-choices button { min-height: 38px; font-size: 12px; }
+  .folio .weapon-choices img { height: 20px; }
+  .weapon-choices { gap: 3px; }
+}

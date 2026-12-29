@@ -268,3 +268,14 @@ describe('game configuration', () => {
     expect(penetrationDamageMult(3)).toBe(0);
   });
 });
+
+describe('selected primary weapon', () => {
+  it('persists valid choices and migrates class defaults for older saved settings', () => {
+    for (const primaryWeapon of ['shotgun', 'smg', 'lmg', 'sniper'] as const) {
+      expect(sanitizeConfig({ primaryWeapon }).primaryWeapon).toBe(primaryWeapon);
+    }
+    expect(sanitizeConfig({ primaryWeapon: 'pistol' as never, playerClass: 'support' }).primaryWeapon).toBe('lmg');
+    expect(sanitizeConfig({ playerClass: 'recon' }).primaryWeapon).toBe('sniper');
+    expect(sanitizeConfig({ playerClass: 'assault' }).primaryWeapon).toBe('smg');
+  });
+});
