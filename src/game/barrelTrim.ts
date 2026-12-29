@@ -14,7 +14,7 @@ const fittings: Record<WeaponId, [number, number, number]> = {
 
 const collars = new Map<WeaponId, THREE.BufferGeometry>();
 
-/** Turned brass lip, blackened steel groove and a second bevel. One vertex-colour
+/** Octagonal brass lip and a recessed steel band. One vertex-colour
  * mesh per gun, with the same bore position for muzzle FX and tracer origins. */
 export function fitBarrel(id: WeaponId, gun: THREE.Group, front: number) {
   const [y, r, l] = fittings[id];
@@ -23,22 +23,18 @@ export function fitBarrel(id: WeaponId, gun: THREE.Group, front: number) {
     const profile = [
       [0.54, 0.22, 0x281f1b],
       [0.54, -0.09, 0x392823],
-      [0.82, -0.09, 0xe0ad5a],
-      [0.99, 0, 0xffdc8d],
-      [1, 0.13, 0xb67836],
-      [0.94, 0.16, 0x483530],
-      [0.94, 0.28, 0x352e2c],
-      [1, 0.3, 0xecbd6e],
-      [1, 0.41, 0xbd823e],
-      [0.96, 0.44, 0x4d4a48],
-      [0.96, 0.84, 0x686769],
-      [1, 0.87, 0xeac17e],
-      [1, 0.96, 0xc48f4b],
+      [0.96, -0.09, 0xb58a52],
+      [1, 0, 0xc29c69],
+      [1, 0.21, 0x976838],
+      [0.94, 0.24, 0x392f2b],
+      [0.94, 0.34, 0x383330],
+      [1, 0.36, 0x525054],
+      [1, 0.94, 0x666668],
       [0.91, 1, 0x4e3726],
     ];
     geometry = new THREE.LatheGeometry(
       profile.map(([x, z]) => new THREE.Vector2(x * r, z * l)),
-      16,
+      8,
     );
     geometry.rotateX(Math.PI / 2);
     const colors = new Float32Array(geometry.attributes.position.count * 3);

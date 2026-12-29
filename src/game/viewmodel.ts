@@ -4,7 +4,8 @@ import { createMuzzleFlash, type MuzzleFlashInstance } from './muzzleFlash.js';
 import { createFlashbang, createFragGrenade, type ThrowableModel } from './throwableModels.js';
 import type { MapId, ThrowableId, WeaponId, WeaponType } from './types';
 import { buildGunModel, type GunParts } from './weaponModels';
-import { stylizeObject, WEAPON_SUN_UNIFORMS } from './stylized';
+import { finishWeapon } from './weaponFinish';
+import { WEAPON_SUN_UNIFORMS } from './stylized';
 import { addInkOutlines } from './inkOutline';
 import {
   onWeaponGlbModelsReady,
@@ -601,8 +602,7 @@ export class ViewModel {
     const type = weaponTypeOf(id);
     const engraved = this.mapId === 'de-castle';
     const group = buildGunModel(id, { firstPerson: true, castle: engraved });
-    stylizeObject(group, { rim: { color: '#ffe2ba', strength: engraved ? 0.12 : 0.26, key: engraved ? 'engraved' : 'weapon', saturation: engraved ? 1.03 : 1.26, contrast: 1.1, sunlit: true } });
-    addInkOutlines(group, { width: 0.0021, maxWidth: 0.012, color: '#2B241E' });
+    finishWeapon(group, true);
     const cfg = WEAPON_VIEW_CONFIG[id];
     const hipPos = cfg.hip.pos;
     const hipRot = cfg.hip.rot;

@@ -268,7 +268,8 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(stylized).toContain('groundShade');
     expect(vmSun).toContain('updateViewSunLighting');
     expect(vmSun).toContain("'spooky-house': [-18, 26, -20]");
-    expect(vmSun).toContain('sunlit: true');
+    expect(vmSun).toContain('finishWeapon(group, true)');
+    expect(vmSun).not.toContain('sunlit: true');
     // aim-down-sights enemy silhouette highlight removed for all weapons
     const gameSrc = read('src/game/Game.ts');
     expect(gameSrc).not.toContain('updateHoloSightHighlight');

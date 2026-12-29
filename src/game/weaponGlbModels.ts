@@ -102,11 +102,9 @@ function prepareTemplate(weapon: WeaponId, scene: THREE.Group): WeaponGlbTemplat
     for (const raw of mats) {
       const mat = raw as THREE.MeshStandardMaterial;
       if (!mat || !mat.isMeshStandardMaterial) continue;
-      // Baked PBR atlas already contains authored patina / roughness / normal detail.
-      mat.envMapIntensity = 1.0;
-      mat.metalness = Math.min(1.0, mat.metalness ?? 1.0);
-      mat.roughness = Math.min(1.0, Math.max(0.5, mat.roughness ?? 1.0));
-      if (mat.normalMap) mat.normalScale.set(1.0, 1.0);
+      mat.envMapIntensity = 0;
+      mat.metalness = 0;
+      mat.roughness = 1;
       // Weapon GLBs load asynchronously after initial smoothSceneTextures(), so
       // enforce crisp anisotropic filtering directly on every texture slot.
       for (const tex of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap]) {

@@ -15,6 +15,9 @@ export interface InkOutlineOptions {
   /** Maximum view-space extrusion in metres (clamps very distant outlines). */
   maxWidth?: number;
   color?: string;
+  minRadius?: number;
+  /** Parent the hull to a moving rigid part, including its visibility. */
+  followMesh?: boolean;
   skip?: (mesh: THREE.Mesh) => boolean;
   visible?: boolean;
 }
@@ -87,6 +90,7 @@ function makeOutlineMesh(
   source: THREE.Mesh,
   material: THREE.MeshBasicMaterial,
   visible: boolean,
+  followMesh = false,
 ): THREE.Mesh | null {
   const parent = source.parent;
   if (!parent) return null;
@@ -104,13 +108,13 @@ function makeOutlineMesh(
     outline = new THREE.Mesh(source.geometry, material);
     outline.frustumCulled = source.frustumCulled;
   }
-  copyMeshTransform(outline, source);
+  if (!followMesh) copyMeshTransform(outline, source);
   outline.castShadow = false;
   outline.receiveShadow = false;
   outline.userData.isInkOutline = true;
   outline.userData.collisionType = 'VisualOnly';
   outline.visible = visible;
-  parent.add(outline);
+  (followMesh ? source : parent).add(outline);
   return outline;
 }
 
@@ -130,7 +134,7 @@ export function addInkOutlines(root: THREE.Object3D, options: InkOutlineOptions 
   let added = 0;
   for (const mesh of meshes) {
     if (mesh.userData.hasInkOutline) continue;
-    if (!mesh.visible) continue;
+    if (!mesh.visible && !options.followMesh) continue;
     const rawMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
     const mat = rawMat as THREE.Material | undefined;
     if (!mat) continue;
@@ -144,9 +148,9 @@ export function addInkOutlines(root: THREE.Object3D, options: InkOutlineOptions 
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     const bs = geometry.boundingSphere;
     const maxScale = Math.max(Math.abs(mesh.scale.x), Math.abs(mesh.scale.y), Math.abs(mesh.scale.z));
-    if (bs && bs.radius * maxScale < 0.32) continue;
+    if (bs && bs.radius * maxScale < (options.minRadius ?? 0.32)) continue;
     if (options.skip?.(mesh)) continue;
-    if (makeOutlineMesh(mesh, material, visible)) {
+    if (makeOutlineMesh(mesh, material, visible, options.followMesh)) {
       mesh.userData.hasInkOutline = true;
       added++;
     }

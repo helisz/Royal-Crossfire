@@ -7,7 +7,7 @@ import {
   type CapeMotion,
 } from './exigentCharacter';
 import { buildGunModel, type GunParts } from './weaponModels';
-import { stylizeObject } from './stylized';
+import { finishWeapon } from './weaponFinish';
 import { getComicFlashTexture, burstFrames } from './muzzleFlash.js';
 import { addInkOutlines } from './inkOutline';
 import {
@@ -433,10 +433,7 @@ export function createBotRig(
   torso.add(weaponPivot);
 
   const gun = buildGunModel(weaponId, { firstPerson: false, castle });
-  stylizeObject(gun, { rim: { color: '#ffd9a8', strength: 0.2, key: 'botgun', saturation: 1.22, contrast: 1.08 } });
-  if (inkOutlines) {
-    addInkOutlines(gun, { width: 0.0028, maxWidth: 0.12, color: '#2B241E', visible: inkOutlineVisible });
-  }
+  finishWeapon(gun, false, inkOutlines, inkOutlineVisible);
   gun.position.set(...hold.aimPos);
   gun.scale.setScalar(hold.scale);
   weaponPivot.add(gun);
