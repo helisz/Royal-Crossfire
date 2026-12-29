@@ -140,16 +140,21 @@ describe('game configuration', () => {
     expect(s.sfxVolume).toBe(0.9);
     expect(s.uiVolume).toBe(0.8);
     expect(s.ambientVolume).toBe(0.7);
+    expect(s.musicVolume).toBe(0.6);
     expect(s.audioSpatial).toBe('hrtf');
     const audio = sanitizeSettings({
       sfxVolume: 9,
       uiVolume: -2,
       ambientVolume: 0.42,
+      musicVolume: 0.63,
       audioSpatial: 'equalpower',
     });
     expect(audio.sfxVolume).toBe(1);
     expect(audio.uiVolume).toBe(0);
     expect(audio.ambientVolume).toBe(0.4);
+    expect(audio.musicVolume).toBe(0.65);
+    expect(sanitizeSettings({ musicVolume: -1 }).musicVolume).toBe(0);
+    expect(sanitizeSettings({ musicVolume: 2 }).musicVolume).toBe(1);
     expect(audio.audioSpatial).toBe('equalpower');
     expect(sanitizeSettings({ audioSpatial: 'bogus' as never }).audioSpatial).toBe('hrtf');
     expect(s.autoFire).toBe(false);

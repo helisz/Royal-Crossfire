@@ -76,6 +76,7 @@ class MusicEngine {
   private battle: HTMLAudioElement | null = null;
   private unlocked = false;
   private masterVolume = 0.7;
+  private musicVolume = MUSIC_BASE_GAIN;
   private lastScene: MusicSceneState | null = null;
   private lastPlan: MusicPlan | null = null;
   private wantedTrack: MusicTrack | null = null;
@@ -128,12 +129,13 @@ class MusicEngine {
   }
 
   /**
-   * Update the desired music scene from React state + master volume. Keeps the
+   * Update the desired music scene from React state + master & BGM volumes. Keeps the
    * current track position across UI-state updates; only resets intro on main menu
    * re-entry and restarts battle on a new battle.
    */
-  sync(scene: MusicSceneState, masterVolume: number): void {
+  sync(scene: MusicSceneState, masterVolume: number, musicVolume = MUSIC_BASE_GAIN): void {
     this.masterVolume = clamp01(masterVolume);
+    this.musicVolume = clamp01(musicVolume);
     this.ensureAudio();
     const plan = planMusicState(this.lastScene, scene);
     this.lastScene = scene;
@@ -146,8 +148,13 @@ class MusicEngine {
     this.applyVolumes();
   }
 
+  setMusicVolume(musicVolume: number): void {
+    this.musicVolume = clamp01(musicVolume);
+    this.applyVolumes();
+  }
+
   private targetVolume(track: MusicTrack): number {
-    const base = clamp01(this.masterVolume * MUSIC_BASE_GAIN);
+    const base = clamp01(this.masterVolume * this.musicVolume);
     if (track === 'battle' && this.lastPlan?.track === 'battle') {
       return clamp01(base * this.lastPlan.volumeScale);
     }

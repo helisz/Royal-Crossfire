@@ -96,7 +96,6 @@ describe('background music state planner', () => {
       restartBattle: false,
       volumeScale: 0,
     });
-    expect(MUSIC_BASE_GAIN).toBeGreaterThan(0);
-    expect(MUSIC_BASE_GAIN).toBeLessThanOrEqual(1);
+    expect(MUSIC_BASE_GAIN).toBe(0.6);
   });
 });

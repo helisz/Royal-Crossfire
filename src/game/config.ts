@@ -194,6 +194,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   sfxVolume: 0.9,
   uiVolume: 0.8,
   ambientVolume: 0.7,
+  musicVolume: 0.6,
   audioSpatial: 'hrtf',
   gamepadEnabled: false,
   gamepadSensitivity: 1,
@@ -682,6 +683,8 @@ export function sanitizeSettings(input: Partial<GameSettings> | null | undefined
     uiVolume: Math.round(clamp(num(raw.uiVolume, DEFAULT_SETTINGS.uiVolume), 0, 1) * 20) / 20,
     ambientVolume:
       Math.round(clamp(num(raw.ambientVolume, DEFAULT_SETTINGS.ambientVolume), 0, 1) * 20) / 20,
+    musicVolume:
+      Math.round(clamp(num(raw.musicVolume, DEFAULT_SETTINGS.musicVolume), 0, 1) * 20) / 20,
     audioSpatial:
       raw.audioSpatial === 'equalpower' || raw.audioSpatial === 'hrtf'
         ? raw.audioSpatial

@@ -22,7 +22,7 @@ export function AudioSettingsFields({ settings, onChange }: AudioSettingsFieldsP
     SPATIAL_OPTIONS.find((option) => option.id === settings.audioSpatial) ?? SPATIAL_OPTIONS[0];
 
   const volumeRow = (
-    key: 'volume' | 'sfxVolume' | 'uiVolume' | 'ambientVolume',
+    key: 'volume' | 'musicVolume' | 'sfxVolume' | 'uiVolume' | 'ambientVolume',
     label: string,
     idSuffix: string,
   ) => (
@@ -52,6 +52,7 @@ export function AudioSettingsFields({ settings, onChange }: AudioSettingsFieldsP
   return (
     <div className="settings-fields audio-settings">
       {volumeRow('volume', 'Master volume', 'master')}
+      {volumeRow('musicVolume', 'BGM', 'bgm')}
       {volumeRow('sfxVolume', 'Effects', 'sfx')}
       {volumeRow('uiVolume', 'Interface', 'ui')}
       {volumeRow('ambientVolume', 'Ambient', 'ambient')}
@@ -79,8 +80,8 @@ export function AudioSettingsFields({ settings, onChange }: AudioSettingsFieldsP
       <p className="settings-note">{activeSpatial.hint}</p>
       <p className="settings-note">
         All weapon, movement, explosion, zombie and UI sounds are synthesized in the browser and
-        positioned with Three.js AudioListener / PositionalAudio. Background music follows Master
-        volume and drops to half volume in pause/class menus during a match.
+        positioned with Three.js AudioListener / PositionalAudio. BGM scales with Master volume
+        and drops to half volume in pause/class menus during a match.
       </p>
     </div>
   );

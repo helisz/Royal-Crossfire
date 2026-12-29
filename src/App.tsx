@@ -642,8 +642,16 @@ export default function App() {
         temporaryBattleUi,
       },
       preferences.settings.volume,
+      preferences.settings.musicVolume,
     );
-  }, [gameVisible, phase, battleActive, temporaryBattleUi, preferences.settings.volume]);
+  }, [
+    gameVisible,
+    phase,
+    battleActive,
+    temporaryBattleUi,
+    preferences.settings.volume,
+    preferences.settings.musicVolume,
+  ]);
 
   const inCruiseView = snapshot.player.killstreakActive === 'cruise';
   const showTdmTouchLayer =

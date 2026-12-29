@@ -82,6 +82,8 @@ export interface GameSettings {
   uiVolume: number;
   /** Ambient (wind) bus volume (0..1). */
   ambientVolume: number;
+  /** Background music (BGM) volume (0..1, default 0.6). */
+  musicVolume: number;
   /** Web Audio panner algorithm used for positional sounds. */
   audioSpatial: AudioSpatialMode;
   /** Enables browser Gamepad API input and unlocks the Controller options tab. */
