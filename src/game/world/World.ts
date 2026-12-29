@@ -632,11 +632,11 @@ export class World {
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     const cam = sun.shadow.camera;
-    // Playable castle footprint is 50m; keep the shadow frustum tight for crisp texels.
-    cam.left = -27;
-    cam.right = 27;
-    cam.top = 27;
-    cam.bottom = -27;
+    // Playable castle footprint is 65m; keep the shadow frustum tight for crisp texels.
+    cam.left = -43;
+    cam.right = 43;
+    cam.top = 43;
+    cam.bottom = -43;
     cam.near = 1;
     cam.far = 110;
     // Changing OrthographicCamera bounds does not refresh the projection matrix by itself;
@@ -704,13 +704,13 @@ export class World {
       let light: THREE.PointLight | null = null;
       if (!lowDetail || lowLightMask.has(specIndex)) {
         light = new THREE.PointLight(color, intensity, distance, 2);
-        light.position.set(x, y, z);
+        light.position.set(x * 1.3, y, z * 1.3);
         light.castShadow = false;
         this.scene.add(light);
       }
       if (!torchGlowMat) continue;
       const sprite = new THREE.Sprite(torchGlowMat);
-      sprite.position.set(x, y, z);
+      sprite.position.set(x * 1.3, y, z * 1.3);
       sprite.scale.set(haloScale, haloScale, 1);
       sprite.renderOrder = 3;
       sprite.frustumCulled = false;
@@ -754,7 +754,7 @@ export class World {
       const pos = new Float32Array(extraFlames.length * 3);
       const col = new Float32Array(extraFlames.length * 3);
       extraFlames.forEach(([x, y, z, s], i) => {
-        pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+        pos[i * 3] = x * 1.3; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z * 1.3;
         col[i * 3] = s; col[i * 3 + 1] = s; col[i * 3 + 2] = s;
       });
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -807,7 +807,7 @@ export class World {
       let wIdx = 0;
       for (const [x, y, z, scale] of windows) {
         const sprite = new THREE.Sprite(windowMat);
-        sprite.position.set(x, y, z);
+        sprite.position.set(x * 1.3, y, z * 1.3);
         sprite.scale.set(scale, scale, 1);
         sprite.renderOrder = 2;
         sprite.frustumCulled = false;
@@ -896,7 +896,7 @@ export class World {
 
   /** Invisible perimeter backstops outside the playable clamp (debug + bullet ray limit). */
   private buildCastleBoundary(): void {
-    const h = 25;
+    const h = CASTLE_HALF + 0.2;
     const t = 0.6;
     const boxes = [
       makeBox(-h, -h + t, 0, 9, -h, h),
@@ -1955,7 +1955,7 @@ export class World {
     if (this.mapId === 'de-castle') {
       // Look along the spawn terrace toward the team's bridge corridor instead of staring
       // into the nearby shadowed corner tower / enemy-spawn centroid.
-      const target = team === 'blue' ? { x: -22.2, z: -12.8 } : { x: 21.7, z: 2.0 };
+      const target = team === 'blue' ? { x: -28.86, z: -16.64 } : { x: 28.21, z: 2.6 };
       const dx = target.x - spawn.x;
       const dz = target.z - spawn.z;
       if (Math.hypot(dx, dz) > 0.1) return Math.atan2(-dx, -dz);

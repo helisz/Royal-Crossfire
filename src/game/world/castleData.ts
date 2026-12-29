@@ -3,17 +3,17 @@ import type { SpawnDef } from './mapData';
 import { CASTLE_TOWER_CIRCLES } from './castleColliders';
 
 /**
- * DE_CASTLE (Castle Defense) — 50m x 50m asymmetric TDM map.
+ * DE_CASTLE (Castle Defense) — 65m x 65m asymmetric TDM map.
  *
  * Coordinate convention: game x = Blender x (east +), game z = -Blender y
  * (so north = -z, south = +z), y = up. Spawns/bomb sites were converted from
  * blender/de_castle/layout.json with the same mapping.
  */
 
-/** Playable half extent (bounds clamp keeps players inside the 50x50 footprint). */
-export const CASTLE_HALF = 24.8;
+/** Playable half extent (bounds clamp keeps players inside the 65x65 footprint). */
+export const CASTLE_HALF = 32.3;
 /** Navigation grid half extent. */
-export const CASTLE_NAV_HALF = 24.8;
+export const CASTLE_NAV_HALF = 32.3;
 export const CASTLE_NAV_CELL = 0.8;
 
 /** Wall-walk height of the north rampart. */
@@ -25,30 +25,30 @@ export const CASTLE_MOAT_Y = -1.7;
 
 /** Blue = CT (north-west terrace) */
 export const CASTLE_BLUE_SPAWNS: SpawnDef[] = [
-  { x: -22.4, z: -19.2 },
-  { x: -23.2, z: -20.6 },
-  { x: -22.0, z: -21.6 },
-  { x: -23.4, z: -22.8 },
-  { x: -22.6, z: -24.0 },
-  { x: -23.6, z: -19.8 },
-  { x: -24.2, z: -22.0 },
-  { x: -21.9, z: -18.2 },
-  { x: -23.8, z: -23.8 },
-  { x: -24.0, z: -21.0 },
+  { x: -29.12, z: -24.96 },
+  { x: -30.16, z: -26.78 },
+  { x: -28.6, z: -28.08 },
+  { x: -30.42, z: -29.64 },
+  { x: -29.38, z: -31.2 },
+  { x: -30.68, z: -25.74 },
+  { x: -31.46, z: -28.6 },
+  { x: -28.47, z: -23.66 },
+  { x: -30.94, z: -30.94 },
+  { x: -31.2, z: -27.3 },
 ];
 
 /** Red = T (south-east terrace) */
 export const CASTLE_RED_SPAWNS: SpawnDef[] = [
-  { x: 21.6, z: 22.4 },
-  { x: 22.5, z: 21.5 },
-  { x: 23.5, z: 20.8 },
-  { x: 21.2, z: 24.0 },
-  { x: 23.0, z: 23.4 },
-  { x: 24.1, z: 22.2 },
-  { x: 22.0, z: 20.0 },
-  { x: 23.9, z: 23.6 },
-  { x: 21.7, z: 19.3 },
-  { x: 23.8, z: 19.5 },
+  { x: 28.08, z: 29.12 },
+  { x: 29.25, z: 27.95 },
+  { x: 30.55, z: 27.04 },
+  { x: 27.56, z: 31.2 },
+  { x: 29.9, z: 30.42 },
+  { x: 31.33, z: 28.86 },
+  { x: 28.6, z: 26 },
+  { x: 31.07, z: 30.68 },
+  { x: 28.21, z: 25.09 },
+  { x: 30.94, z: 25.35 },
 ];
 
 export const CASTLE_TEAM_SPAWNS: Record<Team, SpawnDef[]> = {
@@ -58,8 +58,8 @@ export const CASTLE_TEAM_SPAWNS: Record<Team, SpawnDef[]> = {
 
 /** Bomb-site landmarks (A = NE courtyard, B = SW vaulted hall) — used as TDM landmarks / minimap labels. */
 export const CASTLE_SITES = {
-  a: { x: 13.4, z: -10.6 },
-  b: { x: -12.9, z: 9.0 },
+  a: { x: 17.42, z: -13.78 },
+  b: { x: -16.77, z: 11.7 },
 } as const;
 
 /** Fallback spawn yaw (facing convention matches the rest of the game: forward = (-sin yaw, -cos yaw)). */
@@ -76,66 +76,66 @@ export function castleSpawnYaw(team: Team): number {
  */
 export function castleGroundHeightAt(x: number, z: number): number {
   // A-site raised platform (Blender x[13.8,17], y[12.8,17] -> game z[-17,-12.8]) and its two south steps.
-  if (x >= 13.8 && x <= 17.0 && z >= -17.0 && z <= -12.8) return CASTLE_A_PLATFORM_Y;
-  if (x >= 14.4 && x <= 16.4) {
-    if (z > -12.8 && z < -12.5) return 0.62;
-    if (z >= -12.5 && z <= -12.2) return 0.3;
+  if (x >= 17.94 && x <= 22.1 && z >= -22.1 && z <= -16.64) return CASTLE_A_PLATFORM_Y;
+  if (x >= 18.72 && x <= 21.32) {
+    if (z > -16.64 && z < -16.25) return 0.62;
+    if (z >= -16.25 && z <= -15.86) return 0.3;
   }
 
-  // Two rampart stairs (Blender y 10.8 -> 17.0 becomes game z -10.8 -> -17.0, 0 -> 4.6m).
-  if (z <= -10.8 && z >= -17.0) {
-    const t = Math.max(0, Math.min(1, (-10.8 - z) / 6.2));
-    if ((x >= -8.0 && x <= -5.6) || (x >= 10.5 && x <= 12.9)) {
-      return CASTLE_RAMPART_Y * t;
+  // Two flights in the well court, well clear of the side doorways.
+  if (z <= -13 && z >= -22.1) {
+    if ((x >= -7.15 && x <= -4.55) || (x >= 5.85 && x <= 8.45)) {
+      return CASTLE_RAMPART_Y * ((-13 - z) / 9.1);
     }
   }
 
   // North wall walkway top.
-  if (x >= -18.5 && x <= 18.5 && z >= -18.5 && z <= -17.0) return CASTLE_RAMPART_Y;
+  if (x >= -24.05 && x <= 24.05 && z >= -24.05 && z <= -22.1) return CASTLE_RAMPART_Y;
 
   // Bridges and stone bridge stub across the dry moat (deck level 0).
-  if (x >= -21.0 && x <= -18.5 && z >= -13.7 && z <= -11.5) return 0; // CT west bridge
-  if (x >= -21.0 && x <= -18.5 && z >= -6.85 && z <= -4.35) return 0; // Open Main Gate bridge
-  if (x >= -21.0 && x <= -18.5 && z >= 7.8 && z <= 10.2) return 0; // B-hall west postern bridge
-  if (x >= 0.4 && x <= 3.6 && z >= 18.5 && z <= 21.0) return 0; // South gatehouse bridge
-  if (x >= 18.5 && x <= 21.0 && z >= -0.3 && z <= 2.3) return 0; // East wooden bridge
-  if (x >= 18.5 && x <= 21.0 && z >= 7.9 && z <= 10.1) return 0; // T-side east postern bridge
+  if (x >= -27.3 && x <= -24.05 && z >= -17.81 && z <= -14.95) return 0; // CT west bridge
+  if (x >= -27.3 && x <= -24.05 && z >= -8.905 && z <= -5.655) return 0; // Open Main Gate bridge
+  if (x >= -27.3 && x <= -24.05 && z >= 10.14 && z <= 13.26) return 0; // B-hall west postern bridge
+  if (x >= 0.52 && x <= 4.68 && z >= 24.05 && z <= 27.3) return 0; // South gatehouse bridge
+  if (x >= 24.05 && x <= 27.3 && z >= -0.39 && z <= 2.99) return 0; // East wooden bridge
+  if (x >= 24.05 && x <= 27.3 && z >= 10.27 && z <= 13.13) return 0; // T-side east postern bridge
+  if (z >= 26.325 && z <= 27.3 && x >= -0.715 && x <= 5.915) return 0; // South bridge shoulders
   // Two former west-moat pockets beside the CT bridge were filled as solid embankment.
-  if (x >= -21.0 && x <= -18.5 && ((z >= -11.5 && z <= -6.85) || (z >= -18.5 && z <= -13.7))) return 0;
+  if (x >= -27.3 && x <= -24.05 && ((z >= -14.95 && z <= -8.905) || (z >= -24.05 && z <= -17.81))) return 0;
 
   // Rubble ramps out of the dry moat.
-  if (x >= -12.8 && x <= -10.8 && z >= 18.5 && z <= 21.0) {
-    return CASTLE_MOAT_Y * ((21.0 - z) / 2.5); // south ramp: 0 at z=21 -> -1.7 at z=18.5
+  if (x >= -16.64 && x <= -14.04 && z >= 24.05 && z <= 27.3) {
+    return CASTLE_MOAT_Y * ((27.3 - z) / 3.25); // south ramp: 0 at z=21 -> -1.7 at z=18.5
   }
-  if (z >= 13.0 && z <= 15.0 && x >= -21.0 && x <= -18.5) {
-    return CASTLE_MOAT_Y * ((x + 21.0) / 2.5); // west ramp: 0 at x=-21 -> -1.7 at x=-18.5
+  if (z >= 16.9 && z <= 19.5 && x >= -27.3 && x <= -24.05) {
+    return CASTLE_MOAT_Y * ((x + 27.3) / 3.25); // west ramp: 0 at x=-21 -> -1.7 at x=-18.5
   }
-  if (z >= -13.0 && z <= -11.0 && x >= 18.5 && x <= 21.0) {
-    return CASTLE_MOAT_Y * ((21.0 - x) / 2.5); // east ramp: 0 at x=21 -> -1.7 at x=18.5
+  if (z >= -16.9 && z <= -14.3 && x >= 24.05 && x <= 27.3) {
+    return CASTLE_MOAT_Y * ((27.3 - x) / 3.25); // east ramp: 0 at x=21 -> -1.7 at x=18.5
   }
-  if (x >= 10.0 && x <= 12.0 && z >= 18.5 && z <= 21.0) {
-    return CASTLE_MOAT_Y * ((21.0 - z) / 2.5); // second south ramp (east of gatehouse)
+  if (x >= 13 && x <= 15.6 && z >= 24.05 && z <= 27.3) {
+    return CASTLE_MOAT_Y * ((27.3 - z) / 3.25); // second south ramp (east of gatehouse)
   }
-  if (z >= 5.5 && z <= 7.5 && x >= 18.5 && x <= 21.0) {
-    return CASTLE_MOAT_Y * ((21.0 - x) / 2.5); // second east ramp (south of east gate)
+  if (z >= 7.15 && z <= 9.75 && x >= 24.05 && x <= 27.3) {
+    return CASTLE_MOAT_Y * ((27.3 - x) / 3.25); // second east ramp (south of east gate)
   }
-  if (z >= 1.5 && z <= 3.5 && x >= -21.0 && x <= -18.5) {
-    return CASTLE_MOAT_Y * ((x + 21.0) / 2.5); // west ramp between Main Gate and west postern
+  if (z >= 1.95 && z <= 4.55 && x >= -27.3 && x <= -24.05) {
+    return CASTLE_MOAT_Y * ((x + 27.3) / 3.25); // west ramp between Main Gate and west postern
   }
-  if (z >= 10.6 && z <= 12.4 && x >= 18.5 && x <= 21.0) {
-    return CASTLE_MOAT_Y * ((21.0 - x) / 2.5); // east ramp south of T postern
+  if (z >= 13.78 && z <= 16.12 && x >= 24.05 && x <= 27.3) {
+    return CASTLE_MOAT_Y * ((27.3 - x) / 3.25); // east ramp south of T postern
   }
-  if (z >= 14.0 && z <= 15.6 && x >= 18.5 && x <= 21.0) {
-    return CASTLE_MOAT_Y * ((21.0 - x) / 2.5); // east-moat pocket ramp by SE corner tower
+  if (z >= 18.2 && z <= 20.28 && x >= 24.05 && x <= 27.3) {
+    return CASTLE_MOAT_Y * ((27.3 - x) / 3.25); // east-moat pocket ramp by SE corner tower
   }
   // Solid embankment fills at the two south moat corners beside the corner towers.
-  if (z >= 15.6 && z <= 21.0 && Math.abs(x) >= 19.0 && Math.abs(x) <= 21.0) return 0;
+  if (z >= 20.28 && z <= 27.3 && Math.abs(x) >= 24.7 && Math.abs(x) <= 27.3) return 0;
 
   // Dry moat trench floor (west / east / south strips).
   if (
-    (x >= -21.0 && x <= -18.5 && z >= -18.5 && z <= 21.0) ||
-    (x >= 18.5 && x <= 21.0 && z >= -18.5 && z <= 21.0) ||
-    (z >= 18.5 && z <= 21.0 && x >= -18.5 && x <= 18.5)
+    (x >= -27.3 && x <= -24.05 && z >= -24.05 && z <= 27.3) ||
+    (x >= 24.05 && x <= 27.3 && z >= -24.05 && z <= 27.3) ||
+    (z >= 24.05 && z <= 27.3 && x >= -24.05 && x <= 24.05)
   ) {
     return CASTLE_MOAT_Y;
   }
@@ -204,11 +204,7 @@ export function castleNavExtraBlocked(x: number, z: number): boolean {
   }
   const h = castleGroundHeightAt(x, z);
   if (h < -0.6 || h > 0.6) return true;
-  if (z >= -18.5 && z <= -10.8) {
-    if (x >= -8.0 && x <= -5.6) return true; // stair 1 (well courtyard)
-    if (x >= 10.5 && x <= 12.9) return true; // stair 2 (A courtyard)
-    if (z <= -17.0 && x >= -18.5 && x <= 18.5) return true; // rampart walkway
-  }
+  if (z >= -22.1 && z <= -13 && ((x >= -7.15 && x <= -4.55) || (x >= 5.85 && x <= 8.45))) return true;
   return false;
 }
 
@@ -223,16 +219,16 @@ export function castleBotGoalRect(
 ): { minX: number; maxX: number; minZ: number; maxZ: number } {
   if (isSniper) {
     return team === 'blue'
-      ? { minX: -7.0, maxX: 8.2, minZ: -15.4, maxZ: -8.8 } // Well Courtyard
-      : { minX: 10.2, maxX: 16.2, minZ: -15.8, maxZ: -4.0 }; // A Courtyard
+      ? { minX: -9.1, maxX: 10.66, minZ: -20.02, maxZ: -11.44 } // Well Courtyard
+      : { minX: 13.26, maxX: 21.06, minZ: -20.54, maxZ: -5.2 }; // A Courtyard
   }
   if (lane === 'west') {
-    return { minX: -16.0, maxX: -9.6, minZ: 1.4, maxZ: 16.2 }; // Bombsite B hall
+    return { minX: -20.8, maxX: -12.48, minZ: 1.82, maxZ: 21.06 }; // Bombsite B hall
   }
   if (lane === 'east') {
-    return { minX: 10.2, maxX: 16.2, minZ: -15.8, maxZ: 12.0 }; // A courtyard + east lane
+    return { minX: 13.26, maxX: 21.06, minZ: -20.54, maxZ: 15.6 }; // A courtyard + east lane
   }
-  return { minX: -7.0, maxX: 8.2, minZ: -15.4, maxZ: 6.2 }; // Middle + Well courtyard
+  return { minX: -9.1, maxX: 10.66, minZ: -20.02, maxZ: 8.06 }; // Middle + Well courtyard
 }
 
 // ---------------------------------------------------------------------------
@@ -252,99 +248,97 @@ export interface CastleMapCircle {
 }
 
 export const CASTLE_MINIMAP = {
-  half: 25,
+  half: 32.5,
   moat: [
-    { x: -19.75, z: 1.25, w: 2.5, d: 39.5 },
-    { x: 19.75, z: 1.25, w: 2.5, d: 39.5 },
-    { x: 0, z: 19.75, w: 37, d: 2.5 },
+    { x: -25.675, z: 1.625, w: 3.25, d: 51.35 },
+    { x: 25.675, z: 1.625, w: 3.25, d: 51.35 },
+    { x: 0, z: 25.675, w: 48.1, d: 3.25 },
   ] as CastleMapRect[],
   bridges: [
-    { x: -19.75, z: -12.6, w: 2.5, d: 2.2 }, // CT west bridge
-    { x: -19.75, z: -5.6, w: 2.5, d: 2.5 }, // Main Gate bridge (open route)
-    { x: -19.75, z: 9.0, w: 2.5, d: 2.4 }, // B-hall west postern bridge
-    { x: 2, z: 19.75, w: 3.2, d: 2.5 }, // South gatehouse
-    { x: 19.75, z: 1.0, w: 2.5, d: 2.6 }, // East wooden bridge
-    { x: 19.75, z: 9.0, w: 2.5, d: 2.2 }, // T-side east postern bridge
+    { x: -25.675, z: -16.38, w: 3.25, d: 2.86 }, // CT west bridge
+    { x: -25.675, z: -7.28, w: 3.25, d: 3.25 }, // Main Gate bridge (open route)
+    { x: -25.675, z: 11.7, w: 3.25, d: 3.12 }, // B-hall west postern bridge
+    { x: 2.6, z: 25.675, w: 4.16, d: 3.25 }, // South gatehouse
+    { x: 25.675, z: 1.3, w: 3.25, d: 3.38 }, // East wooden bridge
+    { x: 25.675, z: 11.7, w: 3.25, d: 2.86 }, // T-side east postern bridge
   ] as CastleMapRect[],
   walls: [
     // north wall
-    { x: 0, z: -17.75, w: 37, d: 1.5 },
+    { x: 0, z: -23.075, w: 48.1, d: 1.95 },
     // west wall (segments around postern / main gate / CT gate)
-    { x: -17.75, z: 14.325, w: 1.5, d: 8.35 },
-    { x: -17.75, z: 1.875, w: 1.5, d: 11.95 },
-    { x: -17.75, z: -9.3, w: 1.5, d: 4.4 },
-    { x: -17.75, z: -16.1, w: 1.5, d: 4.8 },
+    { x: -23.075, z: 18.6225, w: 1.95, d: 10.855 },
+    { x: -23.075, z: 2.4375, w: 1.95, d: 15.535 },
+    { x: -23.075, z: -12.09, w: 1.95, d: 5.72 },
+    { x: -23.075, z: -20.93, w: 1.95, d: 6.24 },
     // east wall (segments around south postern / east gate)
-    { x: 17.75, z: 14.325, w: 1.5, d: 8.35 },
-    { x: 17.75, z: 5.075, w: 1.5, d: 5.55 },
-    { x: 17.75, z: -9.4, w: 1.5, d: 18.2 },
+    { x: 23.075, z: 18.6225, w: 1.95, d: 10.855 },
+    { x: 23.075, z: 6.5975, w: 1.95, d: 7.215 },
+    { x: 23.075, z: -12.22, w: 1.95, d: 23.66 },
     // south wall (two segments around gatehouse)
-    { x: -9.05, z: 17.75, w: 18.9, d: 1.5 },
-    { x: 11.05, z: 17.75, w: 14.9, d: 1.5 },
+    { x: -11.765, z: 23.075, w: 24.57, d: 1.95 },
+    { x: 14.365, z: 23.075, w: 19.37, d: 1.95 },
     // B hall east + north (second east door added)
-    { x: -8.5, z: 1.3, w: 0.8, d: 1.8 },
-    { x: -8.5, z: 6.8, w: 0.8, d: 4.8 },
-    { x: -8.5, z: 14.5, w: 0.8, d: 5.0 },
-    { x: -15.57, z: 0, w: 2.85, d: 0.8 },
-    { x: -9.92, z: 0, w: 2.85, d: 0.8 },
+    { x: -11.05, z: 1.69, w: 1.04, d: 2.34 },
+    { x: -11.05, z: 8.84, w: 1.04, d: 6.24 },
+    { x: -11.05, z: 18.85, w: 1.04, d: 6.5 },
+    { x: -20.241, z: 0, w: 3.705, d: 1.04 },
+    { x: -12.896, z: 0, w: 3.705, d: 1.04 },
     // divider west (NW courtyard <-> middle / well)
-    { x: -8.5, z: -15.7, w: 0.8, d: 2.6 },
-    { x: -8.5, z: -9.0, w: 0.8, d: 5.2 },
-    { x: -8.5, z: -1.8, w: 0.8, d: 3.6 },
+    { x: -11.05, z: -20.41, w: 1.04, d: 3.38 },
+    { x: -11.05, z: -11.7, w: 1.04, d: 6.76 },
+    { x: -11.05, z: -2.34, w: 1.04, d: 4.68 },
     // divider east (A / east lane)
-    { x: 9.5, z: -14.7, w: 0.8, d: 4.6 },
-    { x: 9.5, z: -7.5, w: 0.8, d: 4.2 },
-    { x: 9.5, z: 4.05, w: 0.8, d: 13.3 },
-    { x: 9.5, z: 15.55, w: 0.8, d: 2.9 },
+    { x: 12.35, z: -19.11, w: 1.04, d: 5.98 },
+    { x: 12.35, z: -9.75, w: 1.04, d: 5.46 },
+    { x: 12.35, z: 5.265, w: 1.04, d: 17.29 },
+    { x: 12.35, z: 20.215, w: 1.04, d: 3.77 },
     // A south wall
-    { x: 9.95, z: -3.0, w: 0.9, d: 0.8 },
-    { x: 14.05, z: -3.0, w: 0.9, d: 0.8 },
+    { x: 12.935, z: -3.9, w: 1.17, d: 1.04 },
+    { x: 18.265, z: -3.9, w: 1.17, d: 1.04 },
     // transverse inner gate wall (extra east side arch)
-    { x: -4.15, z: 13.6, w: 8.7, d: 0.9 },
-    { x: 5.225, z: 13.6, w: 2.85, d: 0.9 },
-    { x: 8.975, z: 13.6, w: 1.05, d: 0.9 },
+    { x: -5.395, z: 17.68, w: 11.31, d: 1.17 },
+    { x: 6.7925, z: 17.68, w: 3.705, d: 1.17 },
+    { x: 11.6675, z: 17.68, w: 1.365, d: 1.17 },
     // well/middle arch wall (two side arches added)
-    { x: -7.45, z: -8.2, w: 2.1, d: 0.7 },
-    { x: -3.3, z: -8.2, w: 2.6, d: 0.7 },
-    { x: 4.45, z: -8.2, w: 2.9, d: 0.7 },
-    { x: 8.6, z: -8.2, w: 1.8, d: 0.7 },
+    { x: -9.685, z: -10.66, w: 2.73, d: 0.91 },
+    { x: -4.29, z: -10.66, w: 3.38, d: 0.91 },
+    { x: 5.785, z: -10.66, w: 3.77, d: 0.91 },
+    { x: 11.18, z: -10.66, w: 2.34, d: 0.91 },
     // crypt tunnel west wall
-    { x: 14.25, z: 0, w: 0.5, d: 6.0 },
-    // stair parapets
-    { x: -5.5, z: -13.9, w: 0.26, d: 6.2 },
-    { x: 13.27, z: -13.9, w: 0.26, d: 6.2 },
+    { x: 18.525, z: 0, w: 0.65, d: 7.8 },
+    ...[-5.5,-3.5,4.5,6.5].map(x => ({ x: x * 1.3, z: -17.55, w: 0.234, d: 9.1 })),
   ] as CastleMapRect[],
   towers: [
-    { x: -18.5, z: -18.5, r: 2.55 },
-    { x: 18.5, z: -18.5, r: 2.55 },
-    { x: -18.5, z: 18.5, r: 2.55 },
-    { x: 18.5, z: 18.5, r: 2.55 },
-    { x: -19.2, z: -2.75, r: 1.9 },
-    { x: -19.2, z: -8.45, r: 1.9 },
-    { x: -19.2, z: -10.55, r: 1.32 },
-    { x: -19.2, z: -14.65, r: 1.32 },
-    { x: -1.2, z: 19.2, r: 1.75 },
-    { x: 5.2, z: 19.2, r: 1.75 },
-    { x: 19.2, z: 3.35, r: 1.25 },
-    { x: 19.2, z: -1.35, r: 1.25 },
+    { x: -24.05, z: -24.05, r: 3.315 },
+    { x: 24.05, z: -24.05, r: 3.315 },
+    { x: -24.05, z: 24.05, r: 3.315 },
+    { x: 24.05, z: 24.05, r: 3.315 },
+    { x: -24.96, z: -3.575, r: 2.47 },
+    { x: -24.96, z: -10.985, r: 2.47 },
+    { x: -24.96, z: -13.715, r: 1.716 },
+    { x: -24.96, z: -19.045, r: 1.716 },
+    { x: -1.56, z: 24.96, r: 2.275 },
+    { x: 6.76, z: 24.96, r: 2.275 },
+    { x: 24.96, z: 4.355, r: 1.625 },
+    { x: 24.96, z: -1.755, r: 1.625 },
   ] as CastleMapCircle[],
   zones: [
-    { x: -12.95, z: 8.7, w: 8.1, d: 16.6 }, // B hall
-    { x: 13.45, z: -10.2, w: 7.1, d: 13.6 }, // A courtyard
-    { x: 0.5, z: -12.78, w: 17.2, d: 8.45 }, // Well courtyard
-    { x: 0.5, z: 0.0, w: 17.2, d: 15.8 }, // Middle
-    { x: 13.45, z: 7.0, w: 7.1, d: 20.0 }, // East lane
-    { x: -12.95, z: -8.7, w: 8.1, d: 16.6 }, // NW courtyard
-    { x: 0.5, z: 10.53, w: 17.2, d: 5.25 }, // South approach
-    { x: 0.5, z: 15.53, w: 17.2, d: 2.95 }, // Vestibule
-    { x: 23.55, z: 6.3, w: 2.7, d: 5.0 }, // Blacksmith
+    { x: -16.835, z: 11.31, w: 10.53, d: 21.58 }, // B hall
+    { x: 17.485, z: -13.26, w: 9.23, d: 17.68 }, // A courtyard
+    { x: 0.65, z: -16.614, w: 22.36, d: 10.985 }, // Well courtyard
+    { x: 0.65, z: 0, w: 22.36, d: 20.54 }, // Middle
+    { x: 17.485, z: 9.1, w: 9.23, d: 26 }, // East lane
+    { x: -16.835, z: -11.31, w: 10.53, d: 21.58 }, // NW courtyard
+    { x: 0.65, z: 13.689, w: 22.36, d: 6.825 }, // South approach
+    { x: 0.65, z: 20.189, w: 22.36, d: 3.835 }, // Vestibule
+    { x: 30.615, z: 8.19, w: 3.51, d: 6.5 }, // Blacksmith
   ] as CastleMapRect[],
   platforms: [
-    { x: 15.4, z: -14.9, w: 3.2, d: 4.2 }, // A raised platform
+    { x: 20.02, z: -19.37, w: 4.16, d: 5.46 }, // A raised platform
   ] as CastleMapRect[],
   circles: [
-    { x: 1.2, z: -13.4, r: 0.95 }, // Well
-    { x: 13.2, z: -10.8, r: 0.8 }, // A basin
-    { x: 0.5, z: -0.25, r: 2.88 }, // Central courtyard pool
+    { x: 1.56, z: -17.42, r: 1.235 }, // Well
+    { x: 17.16, z: -14.04, r: 1.04 }, // A basin
+    { x: 0.65, z: -0.325, r: 3.25 }, // Central courtyard pool
   ] as CastleMapCircle[],
 };

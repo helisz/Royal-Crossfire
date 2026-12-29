@@ -6,10 +6,10 @@ import { castleScale } from '../frameLimit';
 
 describe('Castle rendering', () => {
   it('shades the north wall without darkening the centre of the courtyard', () => {
-    const atlas = bakeCastleGround(260);
+    const atlas = bakeCastleGround(340);
     const shade = (x: number, z: number) =>
-      atlas[(Math.floor((z + 26) * 5) * 260 + Math.floor((x + 26) * 5)) * 4];
-    expect(shade(1, -16.9)).toBeLessThan(200);
+      atlas[(Math.floor((z + 34) * 5) * 340 + Math.floor((x + 34) * 5)) * 4];
+    expect(shade(1, -22.0)).toBeLessThan(200);
     expect(shade(1, 0)).toBe(255);
   });
   it('keeps the new skyline in one visual-only mesh', () => {

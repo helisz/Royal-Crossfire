@@ -111,7 +111,7 @@ def make_materials():
             nt.links.new(bsdf.outputs[0], out.inputs[0])
         bsdf.inputs["Roughness"].default_value = spec.get("rough", 0.85)
         bsdf.inputs["Metallic"].default_value = spec.get("metallic", 0.0)
-        if spec.get("tex"):
+        if spec.get("tex") and not os.getenv("DE_GLB_OUT"):
             img = bpy.data.images.load(os.path.join(TEX, spec["tex"] + "_base.png"), check_existing=True)
             img.reload()
             tex = nt.nodes.new("ShaderNodeTexImage")
@@ -124,7 +124,7 @@ def make_materials():
                     bsdf.inputs["Emission Strength"].default_value = spec.get("emission_strength", 2.5)
         else:
             bsdf.inputs["Base Color"].default_value = spec.get("color", (0.5, 0.5, 0.5, 1.0))
-        if spec.get("normal"):
+        if spec.get("normal") and not os.getenv("DE_GLB_OUT"):
             nimg = bpy.data.images.load(os.path.join(TEX, spec["normal"] + "_normal.png"), check_existing=True)
             nimg.reload()
             nimg.colorspace_settings.name = "Non-Color"
@@ -617,6 +617,27 @@ def torch(x, y, z, ox=0.0, oy=0.0, energy=110.0, color=(1.0, 0.5, 0.22)):
     LIGHTS.append({"loc": (hx + ox * 0.16, hy + oy * 0.16, fz + 0.18), "energy": energy, "color": color})
 
 
+PLAN = 1.3
+
+def furniture(build):
+    """Keep portable objects at human scale within the enlarged site plan."""
+    def place(cx, cy, *args, **kwargs):
+        starts = {key: len(a.verts) for key, a in ACCS.items()}
+        nc, nr = len(COLLIDERS), len(CIRCLES)
+        build(cx, cy, *args, **kwargs)
+        for key, a in ACCS.items():
+            for i in range(starts.get(key, 0), len(a.verts)):
+                x, y, z = a.verts[i]
+                a.verts[i] = (cx + (x-cx)/PLAN, cy + (y-cy)/PLAN, z)
+        for c in COLLIDERS[nc:]:
+            for key, center in [('minX',cx),('maxX',cx),('minZ',-cy),('maxZ',-cy)]:
+                c[key] = center + (c[key]-center)/PLAN
+        for c in CIRCLES[nr:]:
+            c["r"] /= PLAN
+    return place
+
+
+@furniture
 def crate(cx, cy, z0=0.0, s=0.95, rotz=0.0):
     c, sn = math.cos(rotz), math.sin(rotz)
 
@@ -661,6 +682,7 @@ def crate(cx, cy, z0=0.0, s=0.95, rotz=0.0):
     col_bl(min(xs), max(xs), min(ys), max(ys), z0, z0 + s, "crate", "solid", "crate")
 
 
+@furniture
 def barrel(cx, cy, z0=0.0, r=0.32, h=0.86):
     cyl(cx, cy, z0, r * 0.86, r, h * 0.5, "wood_crate", segs=16, smooth=True, top=False, bottom=True)
     cyl(cx, cy, z0 + h * 0.5, r, r * 0.86, h * 0.5, "wood_crate", segs=16, smooth=True, top=True)
@@ -1538,7 +1560,7 @@ def setup_world_and_sun(sun_energy=4.3):
 
 def render_setup(samples=32):
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE"
+    scene.render.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version < (5,0,0) else "BLENDER_EEVEE"
     scene.render.resolution_x = 1280
     scene.render.resolution_y = 720
     scene.render.resolution_percentage = 100

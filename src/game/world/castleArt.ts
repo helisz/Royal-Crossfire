@@ -9,11 +9,11 @@ let stoneAtlas: THREE.DataTexture | undefined;
  * Built once from ground-level obstacles, independent of dynamic shadow quality. */
 export function bakeCastleGround(size = 512): Uint8Array {
   const data = new Uint8Array(size * size * 4);
-  const scale = size / 52;
+  const scale = size / 68;
   for (let z = 0; z < size; z++) {
-    const wz = (z + 0.5) / scale - 26;
+    const wz = (z + 0.5) / scale - 34;
     for (let x = 0; x < size; x++) {
-      const wx = (x + 0.5) / scale - 26;
+      const wx = (x + 0.5) / scale - 34;
       const i = (z * size + x) * 4;
       const wash = Math.sin(wx * 1.42 + wz * 0.65) + Math.sin(wz * 2.3 - wx * 0.4);
       data[i] = 255;
@@ -24,14 +24,14 @@ export function bakeCastleGround(size = 512): Uint8Array {
   for (const b of CASTLE_COLLIDERS) {
     if (b.mode !== 'solid' || b.minY > 0.15 || b.maxY < 0.25) continue;
     const radius = b.kind === 'crate' ? 0.48 : 1.05;
-    const start = (v: number) => Math.max(0, Math.floor((v + 26 - radius) * scale));
-    const end = (v: number) => Math.min(size, Math.ceil((v + 26 + radius) * scale));
+    const start = (v: number) => Math.max(0, Math.floor((v + 34 - radius) * scale));
+    const end = (v: number) => Math.min(size, Math.ceil((v + 34 + radius) * scale));
     const right = end(b.maxX),
       bottom = end(b.maxZ);
     for (let z = start(b.minZ); z < bottom; z++) {
-      const wz = (z + 0.5) / scale - 26;
+      const wz = (z + 0.5) / scale - 34;
       for (let x = start(b.minX); x < right; x++) {
-        const wx = (x + 0.5) / scale - 26;
+        const wx = (x + 0.5) / scale - 34;
         const dx = Math.max(b.minX - wx, 0, wx - b.maxX);
         const dz = Math.max(b.minZ - wz, 0, wz - b.maxZ);
         const falloff = Math.max(0, 1 - Math.sqrt(dx * dx + dz * dz) / radius);
@@ -82,6 +82,7 @@ export function paintCastle(mat: THREE.MeshToonMaterial) {
             ? `
         // Only pennants above the towers move. Leave finials, poles and wall crests anchored.
         if (vCastle.y > 8.45) {
+          vCastle.xz /= 1.3;
           bool east = vCastle.x > 18.8 && abs(vCastle.z) < 4.;
           float pole = vCastle.x < -18.8 ? -19.2 : vCastle.x < 0.6 && vCastle.x > -2. ? -1.2 :
             vCastle.x > 4. && vCastle.x < 8. ? 5.2 : sign(vCastle.x) * 18.5;
@@ -95,7 +96,7 @@ export function paintCastle(mat: THREE.MeshToonMaterial) {
       );
     const paint = ground
       ? `
-      vec3 wash = texture2D(uStoneAtlas, vCastle.xz / 52. + .5).rgb;
+      vec3 wash = texture2D(uStoneAtlas, vCastle.xz / 68. + .5).rgb;
       diffuseColor.rgb *= mix(vec3(.89,.91,.99), vec3(1.08,1.05,.95), wash.g);
       diffuseColor.rgb *= mix(vec3(1.), vec3(.53,.83,.46), wash.b) * wash.r;
     `
@@ -108,7 +109,7 @@ export function paintCastle(mat: THREE.MeshToonMaterial) {
     `
         : water
           ? `
-      vec2 p = vCastle.xz - vec2(.5,-.25);
+      vec2 p = vCastle.xz - vec2(.65,-.325);
       float rings = sin(11. * length(p) - uCastleTime * 2.8 + sin(p.x * 7. + uCastleTime));
       float facets = sin(p.y * 23. + sin(p.x * 6.) + uCastleTime);
       diffuseColor.rgb = mix(vec3(.045,.102,.105), vec3(.105,.19,.16), .5 + .32 * rings);
@@ -166,6 +167,7 @@ export function addChapelLight(scene: THREE.Scene, low: boolean) {
   const glassLight = new THREE.Mesh(geo, mat);
   glassLight.userData.collisionType = 'VisualOnly';
   glassLight.name = 'Chapel light';
+  glassLight.scale.set(1.3, 1, 1.3);
   scene.add(glassLight);
   return mat;
 }
@@ -241,6 +243,7 @@ export function addCastleSkyline(scene: THREE.Scene) {
   );
   mesh.name = 'Royal keep';
   mesh.userData.collisionType = 'VisualOnly';
+  mesh.scale.set(1.3, 1, 1.3);
   scene.add(mesh);
   return mesh.material;
 }

@@ -99,6 +99,7 @@ class Masonry {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = name;
     mesh.userData.collisionType = 'VisualOnly';
+    mesh.scale.set(1.3, 1, 1.3);
     scene.add(mesh);
     return mat;
   }

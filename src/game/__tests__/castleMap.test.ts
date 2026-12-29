@@ -30,18 +30,18 @@ function buildCastleNav(): NavGrid {
     blockers,
     groundHeight: castleGroundHeightAt,
     extraBlocked: castleNavExtraBlocked,
-    bounds: { xMin: -24.8, zMin: -24.8, xMax: 24.8, zMax: 24.8, cell: 0.8 },
+    bounds: { xMin: -32.3, zMin: -32.3, xMax: 32.3, zMax: 32.3, cell: 0.8 },
   });
 }
 
 describe('DE Castle map data', () => {
-  it('registers Castle Defense as the first TDM map (50x50m)', () => {
+  it('registers Castle Defense as the first TDM map (65x65m)', () => {
     const tdm = MAPS.filter((m) => m.mode === 'tdm');
     expect(tdm).toHaveLength(4);
     const castle = MAPS.find((m) => m.id === 'de-castle');
     expect(castle).toBeDefined();
     expect(castle?.mode).toBe('tdm');
-    expect(castle?.size).toBe('50×50m');
+    expect(castle?.size).toBe('65×65m');
     expect(tdm[0].id).toBe('de-castle');
   });
 
@@ -76,44 +76,44 @@ describe('DE Castle map data', () => {
 
   it('returns expected walkable heights (moat, bridges, ramps, rampart, stairs, A platform)', () => {
     // Ground & interiors
-    expect(castleGroundHeightAt(-22.4, -19.2)).toBe(0);
-    expect(castleGroundHeightAt(-12.9, 9.0)).toBe(0);
-    expect(castleGroundHeightAt(15.7, 0)).toBe(0);
+    expect(castleGroundHeightAt(-29.12, -24.96)).toBe(0);
+    expect(castleGroundHeightAt(-16.77, 11.7)).toBe(0);
+    expect(castleGroundHeightAt(20.41, 0)).toBe(0);
     // Dry moat floor (remaining open moat sections)
-    expect(castleGroundHeightAt(-19.75, 12)).toBeCloseTo(-1.7, 5);
-    expect(castleGroundHeightAt(19.75, 13)).toBeCloseTo(-1.7, 5);
-    expect(castleGroundHeightAt(0, 19.75)).toBeCloseTo(-1.7, 5);
+    expect(castleGroundHeightAt(-25.675, 15.6)).toBeCloseTo(-1.7, 5);
+    expect(castleGroundHeightAt(25.675, 16.9)).toBeCloseTo(-1.7, 5);
+    expect(castleGroundHeightAt(0, 25.675)).toBeCloseTo(-1.7, 5);
     // Bridges over the moat
-    expect(castleGroundHeightAt(-19.75, -12.6)).toBe(0); // CT bridge
-    expect(castleGroundHeightAt(-19.75, -5.6)).toBe(0); // open main gate
-    expect(castleGroundHeightAt(-19.75, 9.0)).toBe(0); // B-hall west postern bridge
-    expect(castleGroundHeightAt(2, 19.75)).toBe(0); // south gatehouse bridge
-    expect(castleGroundHeightAt(19.75, 1)).toBe(0); // east wooden bridge
-    expect(castleGroundHeightAt(19.75, 9.0)).toBe(0); // T-side east postern bridge
+    expect(castleGroundHeightAt(-25.675, -16.38)).toBe(0); // CT bridge
+    expect(castleGroundHeightAt(-25.675, -7.28)).toBe(0); // open main gate
+    expect(castleGroundHeightAt(-25.675, 11.7)).toBe(0); // B-hall west postern bridge
+    expect(castleGroundHeightAt(2.6, 25.675)).toBe(0); // south gatehouse bridge
+    expect(castleGroundHeightAt(25.675, 1.3)).toBe(0); // east wooden bridge
+    expect(castleGroundHeightAt(25.675, 11.7)).toBe(0); // T-side east postern bridge
     // Filled embankment beside CT gate (formerly trapped moat pockets)
-    expect(castleGroundHeightAt(-19.75, -15.5)).toBe(0);
-    expect(castleGroundHeightAt(-19.75, -9.0)).toBe(0);
+    expect(castleGroundHeightAt(-25.675, -20.15)).toBe(0);
+    expect(castleGroundHeightAt(-25.675, -11.7)).toBe(0);
     // Rubble ramps from 0 (bank) to -1.7 (moat floor)
-    expect(castleGroundHeightAt(-11.8, 21)).toBeCloseTo(0, 5);
-    expect(castleGroundHeightAt(-11.8, 18.5)).toBeCloseTo(-1.7, 5);
-    expect(castleGroundHeightAt(-21, 14)).toBeCloseTo(0, 5);
-    expect(castleGroundHeightAt(-18.5, 14)).toBeCloseTo(-1.7, 5);
-    expect(castleGroundHeightAt(21, -12)).toBeCloseTo(0, 5);
-    expect(castleGroundHeightAt(18.5, -12)).toBeCloseTo(-1.7, 5);
-    expect(castleGroundHeightAt(11, 21)).toBeCloseTo(0, 5);
-    expect(castleGroundHeightAt(11, 18.5)).toBeCloseTo(-1.7, 5);
-    expect(castleGroundHeightAt(21, 6.5)).toBeCloseTo(0, 5);
-    expect(castleGroundHeightAt(18.5, 6.5)).toBeCloseTo(-1.7, 5);
+    expect(castleGroundHeightAt(-15.34, 27.3)).toBeCloseTo(0, 5);
+    expect(castleGroundHeightAt(-15.34, 24.05)).toBeCloseTo(-1.7, 5);
+    expect(castleGroundHeightAt(-27.3, 18.2)).toBeCloseTo(0, 5);
+    expect(castleGroundHeightAt(-24.05, 18.2)).toBeCloseTo(-1.7, 5);
+    expect(castleGroundHeightAt(27.3, -15.6)).toBeCloseTo(0, 5);
+    expect(castleGroundHeightAt(24.05, -15.6)).toBeCloseTo(-1.7, 5);
+    expect(castleGroundHeightAt(14.3, 27.3)).toBeCloseTo(0, 5);
+    expect(castleGroundHeightAt(14.3, 24.05)).toBeCloseTo(-1.7, 5);
+    expect(castleGroundHeightAt(27.3, 8.45)).toBeCloseTo(0, 5);
+    expect(castleGroundHeightAt(24.05, 8.45)).toBeCloseTo(-1.7, 5);
     // North rampart walkway and stairs
-    expect(castleGroundHeightAt(0, -17.75)).toBeCloseTo(4.6, 5);
-    expect(castleGroundHeightAt(-6.8, -10.8)).toBeCloseTo(0, 5);
-    expect(castleGroundHeightAt(-6.8, -17.0)).toBeCloseTo(4.6, 5);
-    expect(castleGroundHeightAt(11.7, -13.9)).toBeCloseTo(2.302, 2);
+    expect(castleGroundHeightAt(0, -23.075)).toBeCloseTo(4.6, 5);
+    expect(castleGroundHeightAt(-5.85, -13)).toBeCloseTo(0, 5);
+    expect(castleGroundHeightAt(-5.85, -22.1)).toBeCloseTo(4.6, 5);
+    expect(castleGroundHeightAt(7.15, -17.55)).toBeCloseTo(2.302, 2);
     // A-site raised platform & two steps
-    expect(castleGroundHeightAt(15.5, -15)).toBeCloseTo(0.95, 5);
-    expect(castleGroundHeightAt(15.5, -12.65)).toBeCloseTo(0.62, 5);
-    expect(castleGroundHeightAt(15.5, -12.35)).toBeCloseTo(0.3, 5);
-    expect(castleGroundHeightAt(15.5, -11.9)).toBe(0);
+    expect(castleGroundHeightAt(20.15, -19.5)).toBeCloseTo(0.95, 5);
+    expect(castleGroundHeightAt(20.15, -16.445)).toBeCloseTo(0.62, 5);
+    expect(castleGroundHeightAt(20.15, -16.055)).toBeCloseTo(0.3, 5);
+    expect(castleGroundHeightAt(20.15, -15.47)).toBe(0);
   });
 
   it('keeps spawns clear of solids for both teams', () => {
@@ -146,18 +146,18 @@ describe('DE Castle map data', () => {
     }
     // Central courtyard pool is part of the circular collision layer and blocks movement/nav.
     expect(CASTLE_TOWER_CIRCLES.some((c) => c.name === 'pool')).toBe(true);
-    expect(castleClearOfTowerCircles(0.5, -0.25, 0.38)).toBe(false);
-    expect(castleClearOfTowerCircles(5.0, -5.0, 0.38)).toBe(true);
+    expect(castleClearOfTowerCircles(0.65, -0.325, 0.38)).toBe(false);
+    expect(castleClearOfTowerCircles(6.5, -6.5, 0.38)).toBe(true);
     const pool = CASTLE_TOWER_CIRCLES.find((c) => c.name === 'pool');
     expect(pool).toBeDefined();
-    // Pool outer diameter 5.76m is ~1/3 of the 17.2m Middle courtyard width.
-    expect((pool?.r ?? 0) * 2).toBeCloseTo(5.88, 2);
+    // Pool outer diameter 6.5m plus a rim clearance in the 22.36m Middle courtyard width.
+    expect((pool?.r ?? 0) * 2).toBeCloseTo(6.656, 2);
     // The old square approximation corner blocked this point (~0.24m from the box corner).
-    expect(castleClearOfTowerCircles(-21.3, -16.52, 0.42)).toBe(true);
+    expect(castleClearOfTowerCircles(-27.69, -21.476, 0.42)).toBe(true);
     // Real tower surface still blocks and pushes the player out.
-    expect(castleClearOfTowerCircles(-20.6, -18.5, 0.38)).toBe(false);
-    const pushed = resolveCastleTowerCircles(-20.6, -18.5, 0.38);
-    expect(Math.hypot(pushed.x + 18.5, pushed.z + 18.5)).toBeGreaterThanOrEqual(2.58 + 0.38 - 1e-6);
+    expect(castleClearOfTowerCircles(-26.78, -24.05, 0.38)).toBe(false);
+    const pushed = resolveCastleTowerCircles(-26.78, -24.05, 0.38);
+    expect(Math.hypot(pushed.x + 24.05, pushed.z + 24.05)).toBeGreaterThanOrEqual(3.354 + 0.38 - 1e-6);
     // Tower colliders are ray-only boxes, so bullets still hit while player XZ collision uses circles.
     const towerBoxes = CASTLE_COLLIDERS.filter((c) => c.name === 'tower');
     expect(towerBoxes.every((c) => c.mode === 'ray')).toBe(true);
@@ -169,11 +169,11 @@ describe('DE Castle map data', () => {
     const ct = CASTLE_BLUE_SPAWNS[0];
     const t = CASTLE_RED_SPAWNS[0];
     const targets: Array<[number, number]> = [
-      [-12.8, 8.5], // B hall
-      [3.0, -11.0], // Well courtyard
-      [13.0, -8.0], // A courtyard
-      [12.0, 8.0], // East lane
-      [5.0, -5.0], // Middle (clear of central pool)
+      [-16.64, 11.05], // B hall
+      [3.9, -14.3], // Well courtyard
+      [16.9, -10.4], // A courtyard
+      [15.6, 10.4], // East lane
+      [6.5, -6.5], // Middle (clear of central pool)
     ];
     for (const [tx, tz] of targets) {
       const fromCt = nav.findPath(ct.x, ct.z, tx, tz, 20000);
@@ -182,9 +182,9 @@ describe('DE Castle map data', () => {
       expect(fromT, `T -> ${tx},${tz}`).not.toBeNull();
     }
     // Moat floor and rampart are excluded from bot nav
-    expect(castleNavExtraBlocked(-19.75, 12)).toBe(true);
-    expect(castleNavExtraBlocked(0, -17.75)).toBe(true);
-    expect(castleNavExtraBlocked(-6.8, -14)).toBe(true);
+    expect(castleNavExtraBlocked(-25.675, 15.6)).toBe(true);
+    expect(castleNavExtraBlocked(0, -23.075)).toBe(true);
+    expect(castleNavExtraBlocked(-5.85, -18.2)).toBe(true);
     // Every bot goal rect has at least one reachable nav point for both teams/lanes
     for (const team of ['blue', 'red'] as const) {
       for (const lane of ['west', 'mid', 'east'] as const) {
@@ -199,7 +199,7 @@ describe('DE Castle map data', () => {
   });
 
   it('exposes a minimap outline covering the moat, walls, towers, bridges and zones', () => {
-    expect(CASTLE_MINIMAP.half).toBe(25);
+    expect(CASTLE_MINIMAP.half).toBe(32.5);
     expect(CASTLE_MINIMAP.moat.length).toBe(3);
     expect(CASTLE_MINIMAP.bridges.length).toBe(6);
     expect(CASTLE_MINIMAP.walls.length).toBeGreaterThan(15);
@@ -208,7 +208,7 @@ describe('DE Castle map data', () => {
     expect(CASTLE_MINIMAP.circles).toHaveLength(3);
   });
 
-  it('spawn facing lanes let a player hold forward ~15m without hitting a wall or falling in the moat', () => {
+  it('spawn facing lanes let a player hold forward ~20m without hitting a wall or falling in the moat', () => {
     const world = new World('de-castle');
     try {
       for (const team of ['blue', 'red'] as const) {
@@ -218,7 +218,7 @@ describe('DE Castle map data', () => {
           const fz = -Math.cos(yaw);
           let x = spawn.x;
           let z = spawn.z;
-          const steps = team === 'blue' ? 150 : 180;
+          const steps = team === 'blue' ? 195 : 234;
           for (let i = 0; i < steps; i++) {
             const next = world.collideMove(x + fx * 0.1, z + fz * 0.1, PLAYER_RADIUS, 0);
             x = next.x;
@@ -226,8 +226,8 @@ describe('DE Castle map data', () => {
             // Never step off into the dry moat during the initial run along the terrace.
             expect(castleGroundHeightAt(x, z)).toBeGreaterThanOrEqual(0);
           }
-          if (team === 'blue') expect(z).toBeGreaterThan(-9.5);
-          else expect(z).toBeLessThan(11.0);
+          if (team === 'blue') expect(z).toBeGreaterThan(-12.35);
+          else expect(z).toBeLessThan(14.3);
         }
       }
     } finally {
@@ -240,28 +240,28 @@ describe('DE Castle map data', () => {
     try {
       expect(world.spawns.blue).toHaveLength(10);
       expect(world.spawns.red).toHaveLength(10);
-      expect(world.groundHeight(0, -17.75)).toBeCloseTo(4.6, 5);
-      expect(world.groundHeight(-19.75, 12)).toBeCloseTo(-1.7, 5);
-      expect(world.groundHeight(-19.75, 9.0)).toBe(0);
-      expect(world.groundHeight(19.75, 9.0)).toBe(0);
-      expect(world.groundHeight(15.5, -15)).toBeCloseTo(0.95, 5);
-      expect(world.isPointClear(-22.4, -19.2, PLAYER_RADIUS + 0.14)).toBe(true);
-      expect(world.isPointClear(-25.4, 0, PLAYER_RADIUS)).toBe(false);
+      expect(world.groundHeight(0, -23.075)).toBeCloseTo(4.6, 5);
+      expect(world.groundHeight(-25.675, 15.6)).toBeCloseTo(-1.7, 5);
+      expect(world.groundHeight(-25.675, 11.7)).toBe(0);
+      expect(world.groundHeight(25.675, 11.7)).toBe(0);
+      expect(world.groundHeight(20.15, -19.5)).toBeCloseTo(0.95, 5);
+      expect(world.isPointClear(-29.12, -24.96, PLAYER_RADIUS + 0.14)).toBe(true);
+      expect(world.isPointClear(-33.02, 0, PLAYER_RADIUS)).toBe(false);
 
       // Ground-level player cannot walk into the north bound wall, but a rampart player can walk its top.
-      const blocked = world.collideMove(-13, -17.25, 0.38, 0);
-      expect(blocked.z).toBeGreaterThan(-16.7);
-      const onRampart = world.collideMove(0, -17.75, 0.38, 4.6);
-      expect(onRampart.z).toBeCloseTo(-17.75, 5);
+      const blocked = world.collideMove(-16.9, -22.425, 0.38, 0);
+      expect(blocked.z).toBeGreaterThan(-21.8);
+      const onRampart = world.collideMove(0, -23.075, 0.38, 4.6);
+      expect(onRampart.z).toBeCloseTo(-23.075, 5);
 
       // Open CT gate lets a shot/body pass; the east divider wall at y=1.5 blocks a shot.
-      const origin = new THREE.Vector3(-15, 1.5, -12.6);
+      const origin = new THREE.Vector3(-19.5, 1.5, -16.38);
       const westHit = world.raycast(origin, new THREE.Vector3(-1, 0, 0), 40);
       expect(westHit).not.toBeNull();
-      expect(westHit!.point.x).toBeLessThan(-24);
+      expect(westHit!.point.x).toBeLessThan(-31);
       const midHit = world.raycast(new THREE.Vector3(0, 1.5, 0), new THREE.Vector3(1, 0, 0), 40);
       expect(midHit).not.toBeNull();
-      expect(midHit!.distance).toBeCloseTo(9.1, 1);
+      expect(midHit!.distance).toBeCloseTo(11.83, 1);
       expect(midHit!.kind).toBe('wall');
 
       // Spawn facing & bot lanes are defined for the new map

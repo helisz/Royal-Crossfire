@@ -35,7 +35,7 @@ export const MAPS: readonly MapMeta[] = [
     name: 'Castle Defense',
     tag: 'Asymmetric · Castle',
     blurb: 'A dry-moated stone castle links a vaulted B hall to a well courtyard and A-site ramparts.',
-    size: '50×50m',
+    size: '65×65m',
     mode: 'tdm',
   },
   {

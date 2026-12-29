@@ -1,4 +1,4 @@
-"""Build the DE_CASTLE 50x50m asymmetric realistic castle map in Blender.
+"""Build the DE_CASTLE 65x65m asymmetric realistic castle map in Blender.
 
 Run inside Blender via MCP:
     python3 blender/de_castle/bl_mcp.py exec blender/de_castle/build_castle.py
@@ -60,6 +60,10 @@ log("materials ready")
 # ---------------------------------------------------------------------------
 # Layout constants
 # ---------------------------------------------------------------------------
+# The architectural plan uses 1.3m units horizontally; elevations remain in metres.
+PLAN = bl_geo.PLAN
+
+
 OUT = 18.5        # curtain wall outer face
 INN = 17.0        # curtain wall inner face
 WMID = 17.75      # curtain wall centreline
@@ -198,6 +202,9 @@ slab([(OUT, -12.4, MOAT_FLOOR), (OUT, -10.6, MOAT_FLOOR), (BANK, -10.6, 0.0), (B
      0.28, "dirt")
 slab([(OUT, -15.6, MOAT_FLOOR), (OUT, -14.0, MOAT_FLOOR), (BANK, -14.0, 0.0), (BANK, -15.6, 0.0)],
      0.28, "dirt")
+# Stone bridge shoulders close the toe traps between gate towers and bank.
+for xa, xb in [(-.55,.4),(3.6,4.55)]:
+    box_b(xa, xb, -BANK, -20.25, MOAT_FLOOR, 0, "stone_trim")
 # Fill the two south moat corner slivers (beside the corner towers) as solid embankment.
 for sx in (-1, 1):
     x0, x1 = sorted((sx * 19.0, sx * 21.0))
@@ -216,7 +223,8 @@ box_b(-OUT + 0.15, OUT - 0.15, INN + 0.02, OUT - 0.04, WALK_Z, WALK_Z + 0.05, "s
 # outer merlons
 merlons_x(-16.0, 16.0, OUT - 0.28, 0.42, WALK_Z, "stone_wall", h=1.1, w=0.88, gap=0.58, damage=0.20, seed=11)
 # inner low parapet with gaps for the two rampart stairs
-for xa, xb in [(-16.4, -8.0), (-5.6, 10.5), (12.9, 16.4)]:
+# Two projecting stair landings leave both east/west arch thresholds clear.
+for xa, xb in [(-16.4, -5.5), (-3.5, 4.5), (6.5, 16.4)]:
     box_b(xa, xb, INN, INN + 0.24, WALK_Z, WALK_Z + 0.55, "stone_wall")
     box_b(xa, xb, INN - 0.02, INN + 0.28, WALK_Z + 0.55, WALK_Z + 0.66, "stone_trim")
     col_bl(xa, xb, INN, INN + 0.28, WALK_Z, WALK_Z + 0.66, "wall", "solid", "rampart_parapet")
@@ -523,19 +531,16 @@ torch(4.6, 7.82, 2.55, ox=0, oy=-1, energy=85)
 # 5. Rampart stairs
 # ---------------------------------------------------------------------------
 log("rampart stairs")
-# Stair 1: Well Courtyard, west side x -8.0..-5.6, y 10.8 -> 17.0
-stairs_y(-8.0, -5.6, 10.8, 17.0, 0.0, WALK_Z, 14, "stone_dark")
-# sloped parapet on the open (east) side
-prism_yz([(10.8, 0.0), (17.0, 0.0), (17.0, WALK_Z + 0.82), (10.8, 0.82)], -5.62, -5.36, "stone_dark")
-col_bl(-5.62, -5.36, 10.8, 17.0, 0.0, WALK_Z + 0.82, "wall", "solid", "stair1_parapet")
-# Stair 2: A courtyard, west side x 10.5..12.9, y 10.8 -> 17.0
-stairs_y(10.5, 12.9, 10.8, 17.0, 0.0, WALK_Z, 14, "stone_dark")
-prism_yz([(10.8, 0.0), (17.0, 0.0), (17.0, WALK_Z + 0.82), (10.8, 0.82)], 13.14, 13.4, "stone_dark")
-col_bl(13.14, 13.4, 10.8, 17.0, 0.0, WALK_Z + 0.82, "wall", "solid", "stair2_parapet")
+# Symmetric approaches flank the well, set back from both side doors.
+for cx in [-4.5, 5.5]:
+    stairs_y(cx-1, cx+1, 10, 17, 0, WALK_Z, 20, "stone_dark")
+    for edge in [cx-1, cx+1]:
+        prism_yz([(10,0), (17,0), (17,WALK_Z+.66), (10,.66)], edge-.09, edge+.09, "stone_trim")
+        for i in range(10):
+            col_bl(edge-.09, edge+.09, 10+i*.7, 10+(i+1)*.7, 0, (i+1)*.46+.66, name="stair_parapet")
+    for i in range(20):
+        col_bl(cx-1, cx+1, 10+i*.35, 10+(i+1)*.35, 0, (i+1)*.23, "wall", "ray", "stair_tread")
 
-# Rampart dressing: crates/barrels and torches on the wall walk
-crate(4.0, 17.72, z0=WALK_Z, s=0.8)
-barrel(-3.4, 17.72, z0=WALK_Z + 0.05)
 torch(-1.15, 17.05, 3.1, ox=0, oy=1, energy=55)
 torch(7.6, 17.05, 3.1, ox=0, oy=1, energy=55)
 heraldic_banner(2.9, INN, 4.42, w=0.95, h=2.2, face="ny", cloth="cloth_blue", emblem="gold", trim="gold", style="cross")
@@ -684,13 +689,10 @@ heraldic_banner(-10.5, -17.0, 5.25, w=1.35, h=2.65, face="py", cloth="cloth_blue
 # B hall props hugged along wall corners/edges (centre cleared; indoor wooden barricade removed)
 crate(-16.1, -16.15, s=1.05)
 crate(-16.1, -16.15, z0=1.05, s=0.68)
-crate(-13.1, -16.2, s=0.9)
 barrel(-15.0, -16.2)
 barrel(-16.2, -14.75)
 crate(-9.85, -16.05, s=0.95)
-crate(-9.85, -16.05, z0=0.95, s=0.62)
 barrel(-9.8, -14.85)
-crate(-16.15, -1.2, s=0.95)
 barrel(-14.85, -1.18)
 crate(-9.85, -1.15, s=0.95)
 
@@ -698,7 +700,6 @@ crate(-9.85, -1.15, s=0.95)
 # 7. Well Courtyard
 # ---------------------------------------------------------------------------
 log("well courtyard")
-# stair 1 occupies x -8.0..-5.6, y 10.8..17.0
 # covered stone well at (1.2, 13.4)
 wx, wy = 1.2, 13.4
 for i in range(14):
@@ -730,13 +731,7 @@ box_b(wx - 1.32, wx + 1.32, wy - 0.05, wy + 0.05, 3.36, 3.48, "wood_planks")
 # props hugged along wall corners/edges (arches, well and stairs kept clear)
 crate(8.35, 9.4, s=0.98)
 crate(8.35, 9.4, z0=0.98, s=0.62)
-crate(8.55, 11.0, s=0.88)
-crate(-7.45, 9.35, s=0.78)
 barrel(-3.25, 9.15)
-barrel(-4.55, 16.55)
-barrel(4.2, 16.55)
-# scaffold along north wall, east side
-scaffold(4.8, 8.4, 15.55, 16.6, 0.0, 3.15, levels=2)
 heraldic_banner(-8.1, 10.4, 4.14, w=0.86, h=2.05, face="px", cloth="cloth_blue", emblem="gold", trim="gold", style="chevron")
 heraldic_banner(-8.1, 15.5, 4.14, w=0.86, h=2.05, face="px", cloth="cloth_blue", emblem="gold", trim="gold", style="tower")
 
@@ -777,11 +772,7 @@ bl_geo.CIRCLES.append({
 
 # props hugged along walls/corners (basin, platform steps and arches kept clear)
 crate(16.3, 4.15, s=0.95)
-crate(16.3, 4.15, z0=0.95, s=0.62)
-crate(16.3, 5.95, s=1.0)
 crate(16.3, 8.2, s=0.86)
-crate(10.45, 9.35, s=0.82)
-crate(14.05, 3.85, s=0.7)
 barrel(16.55, 7.2)
 barrel(16.55, 10.8)
 heraldic_banner(14.9, INN, 4.32, w=0.9, h=2.15, face="ny", cloth="cloth_blue", emblem="gold", trim="gold", style="chevron")
@@ -796,15 +787,15 @@ box_b(-1.2, 1.4, -6.5, -5.92, 0.0, 0.98, "stone_dark")
 box_b(-1.28, 1.48, -6.56, -5.86, 0.98, 1.12, "stone_trim")
 col_bl(-1.28, 1.48, -6.56, -5.86, 0.0, 1.12, "wall", "solid", "mid_barrier")
 
-# Round courtyard pool centred in Middle: outer diameter 5.76m = ~1/3 of the 17.2m courtyard width.
-PCX, PCY, POOL_R = 0.5, 0.25, 2.88
+# Round courtyard pool centred in Middle: 6.5m diameter.
+PCX, PCY, POOL_R = 0.5, 0.25, 2.5
 cyl(PCX, PCY, 0.0, POOL_R, POOL_R, 0.14, "stone_dark", segs=32, top=True)
 for i in range(24):
     a = 2 * math.pi * i / 24
     px = PCX + (POOL_R - 0.23) * math.cos(a)
     py = PCY + (POOL_R - 0.23) * math.sin(a)
-    box((px, py, 0.30), (0.74, 0.46, 0.36), "stone_dark", rotz=a + math.pi * 0.5)
-    box((px, py, 0.50), (0.80, 0.54, 0.06), "stone_trim", rotz=a + math.pi * 0.5)
+    box((px, py, 0.30), (0.63, 0.46, 0.36), "stone_dark", rotz=a + math.pi * 0.5)
+    box((px, py, 0.50), (0.68, 0.54, 0.06), "stone_trim", rotz=a + math.pi * 0.5)
 cyl(PCX, PCY, 0.13, POOL_R - 0.42, POOL_R - 0.42, 0.17, "water_dark", segs=32, top=True)
 # Low pool rim stops bullets; players/bots are kept out by the circular footprint below.
 col_bl(PCX - POOL_R, PCX + POOL_R, PCY - POOL_R, PCY + POOL_R, 0.0, 0.54, "wall", "ray", "courtyard_pool")
@@ -816,11 +807,6 @@ bl_geo.CIRCLES.append({
 # Middle crates/barrels hugged to wall edges/corners around the central pool
 crate(-7.55, 7.0, s=1.0)
 crate(-7.55, 7.0, z0=1.0, s=0.68)
-crate(-7.55, -5.55, s=0.9)
-crate(-7.55, -1.05, s=0.85)
-crate(8.55, 6.9, s=0.95)
-crate(8.55, 5.0, s=0.9)
-crate(8.55, 0.2, s=0.9)
 crate(8.55, -6.9, s=0.85)
 barrel(-7.7, -7.1)
 barrel(8.72, 1.35)
@@ -829,17 +815,13 @@ barrel(4.5, 7.45)
 
 # south approach cover
 crate(-5.5, -10.5, s=0.95)
-crate(6.4, -11.6, s=0.92)
-crate(5.8, -9.0, s=0.8)
 barrel(-1.7, -11.8)
 barrel(-6.9, -8.7)
-crate(6.9, -8.6, s=0.72)
 heraldic_banner(-4.3, -13.15, 4.94, w=0.98, h=2.3, face="py", cloth="cloth_red", emblem="gold", trim="gold", style="tower")
 heraldic_banner(7.5, -13.15, 4.94, w=0.98, h=2.3, face="py", cloth="cloth_red", emblem="gold", trim="gold", style="chevron")
 
 # vestibule (south of transverse wall)
 crate(-6.3, -15.6, s=0.9)
-crate(7.3, -15.4, s=0.85)
 barrel(6.6, -16.2)
 barrel(-7.2, -14.7)
 
@@ -848,16 +830,11 @@ barrel(-7.2, -14.7)
 # ---------------------------------------------------------------------------
 log("east lane")
 crate(12.8, -6.4, s=0.95)
-crate(15.8, -6.2, s=1.0)
-crate(15.8, -6.2, z0=1.0, s=0.65)
-crate(14.8, -10.2, s=0.9)
 crate(11.2, -14.8, s=0.95)
 barrel(10.5, -7.9)
 barrel(16.0, -15.7)
-crate(12.2, 1.5, s=0.85)
 barrel(16.2, -0.4)  # near east gate, off-centre
 # tunnel props
-crate(16.45, 2.15, s=0.7)
 barrel(16.55, -0.9, r=0.27, h=0.74)
 
 # ---------------------------------------------------------------------------
@@ -1017,7 +994,6 @@ ivy_tower(19.2, 1.35, 1.25, math.radians(-30), math.radians(60), -1.5, 2.2, seed
 # ---- ladders & rampart fence (all ground-level railings/chevaux removed) ----
 fence_row(15.6, 18.0, 16.4, 18.0, z0=WALK_Z, h=0.85, seed=4)
 
-ladder((8.75, 15.25, 0.0), (8.42, 15.72, 3.08), width=0.5, rungs=9)
 ladder((-12.8, 16.15, 0.0), (-12.8, 16.97, 4.15), width=0.52, rungs=12)
 
 # ---- braziers with warm light ----
@@ -1090,6 +1066,20 @@ for (hx, hy, rx, ry, rz) in [(-48, 44, 20, 16, 7.0), (6, 64, 26, 18, 8.0), (52, 
 # ---------------------------------------------------------------------------
 # 13. Build objects, lights, world, save
 # ---------------------------------------------------------------------------
+# Convert the plan once, before AO and export. Furniture keeps its authored
+# dimensions (see bl_geo). Rendering, projectile boxes and circles share metres.
+def metres(v):
+    return round(v * PLAN, 5)
+
+for acc in ACCS.values():
+    acc.verts = [(x * PLAN, y * PLAN, z) for x, y, z in acc.verts]
+for item in bl_geo.COLLIDERS + bl_geo.CIRCLES:
+    for key in ("minX", "maxX", "minZ", "maxZ", "x", "z", "r"):
+        if key in item:
+            item[key] = metres(item[key])
+for spec in LIGHTS:
+    x, y, z = spec["loc"]
+    spec["loc"] = (x * PLAN, y * PLAN, z)
 log("building mesh objects")
 coll, objs, tris = bl_geo.build_objects(mats)
 if os.environ.get("DE_CASTLE_AO", "1") != "0":
@@ -1125,6 +1115,16 @@ layout = {
                 "eastPostern": {"x": [18.5, 21], "y": [-10.1, -7.9]}},
     "rampart": {"z": WALK_Z, "y": [17.0, 18.5]},
 }
+layout["size"] = metres(MAP*2)
+layout["spawns"] = {k: [list(map(metres, p)) for p in points] for k, points in layout["spawns"].items()}
+layout["bombsites"] = {k: list(map(metres, v)) for k, v in layout["bombsites"].items()}
+layout["moat"].update(outerEdge=metres(BANK), wallOuter=metres(OUT))
+for bridge in layout["bridges"].values():
+    for key in ("x", "y"):
+        bridge[key] = list(map(metres, bridge[key]))
+layout["rampart"]["y"] = list(map(metres, layout["rampart"]["y"]))
+if os.getenv("DE_GLB_OUT") and bl_geo.MOBILE_GEO:
+    ROOT = os.path.dirname(os.environ["DE_GLB_OUT"])
 with open(os.path.join(ROOT, "layout.json"), "w") as f:
     json.dump(layout, f, indent=2)
 # Overhead/header boxes only block bullets (never player XZ collision or clear-point checks).

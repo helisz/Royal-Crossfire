@@ -98,29 +98,29 @@ describe('de-castle floor audit (no sealed pits / unreachable walkable areas)', 
     for (const b of CASTLE_MINIMAP.bridges) {
       expect(isMain(b.x, b.z), `bridge ${b.x},${b.z}`).toBe(true);
     }
-    expect(isMain(15.5, -15)).toBe(true);
+    expect(isMain(20.15, -19.5)).toBe(true);
     const rampartReachable = [...main].some((i) => Math.abs((grid.get(i) ?? 0) - 4.6) < 0.02);
     expect(rampartReachable, 'north rampart must be reachable from the stairs').toBe(true);
   });
 
   it('opens all new routes with clear walkable thresholds', () => {
     const routePoints: Array<[string, number, number]> = [
-      ['CT bridge', -19.75, -12.6],
-      ['Main Gate outside', -22.4, -5.6],
-      ['Main Gate bridge', -19.75, -5.6],
-      ['Main Gate inside', -16.2, -5.6],
-      ['B-hall west postern outside', -22.4, 9.0],
-      ['B-hall west postern bridge', -19.75, 9.0],
-      ['B-hall west postern inside', -16.2, 9.0],
-      ['T east postern outside', 21.6, 9.0],
-      ['T east postern bridge', 19.75, 9.0],
-      ['T east postern inside', 16.2, 9.0],
-      ['Well left side arch', -5.5, -8.2],
-      ['Well right side arch', 6.8, -8.2],
-      ['B-hall second east door', -8.5, 3.3],
-      ['Inner gate east side arch', 7.55, 13.6],
-      ['East gate', 19.75, 1.0],
-      ['South gate bridge', 2.0, 19.75],
+      ['CT bridge', -25.675, -16.38],
+      ['Main Gate outside', -29.12, -7.28],
+      ['Main Gate bridge', -25.675, -7.28],
+      ['Main Gate inside', -21.06, -7.28],
+      ['B-hall west postern outside', -29.12, 11.7],
+      ['B-hall west postern bridge', -25.675, 11.7],
+      ['B-hall west postern inside', -21.06, 11.7],
+      ['T east postern outside', 28.08, 11.7],
+      ['T east postern bridge', 25.675, 11.7],
+      ['T east postern inside', 21.06, 11.7],
+      ['Well left side arch', -7.15, -10.66],
+      ['Well right side arch', 8.84, -10.66],
+      ['B-hall second east door', -11.05, 4.29],
+      ['Inner gate east side arch', 9.815, 17.68],
+      ['East gate', 25.675, 1.3],
+      ['South gate bridge', 2.6, 25.675],
     ];
     for (const [name, x, z] of routePoints) {
       expect(castleGroundHeightAt(x, z), `${name} height`).toBe(0);
