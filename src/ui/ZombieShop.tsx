@@ -54,7 +54,7 @@ export function ZombieShop({ snapshot, onBuyWeapon, onBuyAmmo, onStartNextWave }
                 return (
                   <article key={id} className={'ui-weapon-row' + (owned ? ' is-owned' : '')}>
                     <div className="ui-weapon-icon">
-                      <WeaponIcon weapon={id} size={78} />
+                      <WeaponIcon weapon={id} size={78} variant={owned ? 'art' : 'silhouette'} />
                     </div>
                     <strong>{def.shortName}</strong>
                     <button

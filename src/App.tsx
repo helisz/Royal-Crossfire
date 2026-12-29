@@ -40,6 +40,7 @@ import { WaveTransition } from './ui/WaveTransition';
 import { useFullscreen } from './ui/fullscreen';
 import { CrownIcon } from './ui/icons';
 import { LOGO_MARK_URL } from './ui/brand';
+import { computeResponsiveUiScale } from './ui/uiScale';
 
 const STORAGE_KEY = 'royal-crossfire:prefs:v1';
 
@@ -144,10 +145,19 @@ export default function App() {
 
   const [preferences, setPreferences] = useState<AppPreferences>(() => loadPreferences());
   const [iosViewportComp, setIosViewportComp] = useState(() => readIosViewportCompensation());
+  const [viewport, setViewport] = useState(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? window.innerHeight : 720,
+  }));
   const touchLayout = useMemo<TouchLayoutState>(() => defaultTouchLayout(), []);
   useEffect(() => {
     const update = () => {
       setIosViewportComp(readIosViewportCompensation());
+      setViewport((prev) =>
+        prev.width === window.innerWidth && prev.height === window.innerHeight
+          ? prev
+          : { width: window.innerWidth, height: window.innerHeight },
+      );
     };
     window.addEventListener('resize', update);
     window.addEventListener('orientationchange', update);
@@ -667,9 +677,16 @@ export default function App() {
     !classMenu &&
     !zombieShopOpen &&
     !waveCurtain;
+  const responsiveUiScale = computeResponsiveUiScale(viewport.width, viewport.height, isTouchUi);
   const effectiveUiScale = Math.min(
     4,
-    Math.max(0.4, preferences.settings.uiScale * iosViewportComp * (touchBattleUiActive ? 0.8 : 1)),
+    Math.max(
+      0.4,
+      preferences.settings.uiScale *
+        responsiveUiScale *
+        iosViewportComp *
+        (touchBattleUiActive ? 0.8 : 1),
+    ),
   );
 
   return (

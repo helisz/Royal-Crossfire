@@ -303,17 +303,18 @@ async function main() {
     if (!await evalJs(`document.querySelector('.folio h2')?.textContent === '${name}'`)) fail('castle class selection: ' + name);
   }
 
-  // The back control and class selector remain separate at desktop and phone sizes.
+  // The back control, class selector, hero artwork and sidearm strip remain cleanly laid out across desktop and phone sizes.
   for (const [w, h] of [[1280, 720], [844, 390], [667, 375]]) {
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 1000 });
     await sleep(150);
     const ok = await evalJs(`(() => {
       const back = document.querySelector('.armoury-back')?.getBoundingClientRect();
       const nav = document.querySelector('.armoury-class-nav')?.getBoundingClientRect();
-      const sidearm = document.querySelector('.sidearm-choices button[aria-pressed="true"]')?.getBoundingClientRect();
-      if (!back || !nav || !sidearm) return false;
+      const sidearm = document.querySelector('.loadout-sidearm .sidearm-strip')?.getBoundingClientRect();
+      const heroArt = document.querySelector('.loadout-hero .loadout-weapon-art')?.getBoundingClientRect();
+      if (!back || !nav || !sidearm || !heroArt) return false;
       const separate = back.bottom <= nav.top || back.top >= nav.bottom || back.right <= nav.left || back.left >= nav.right;
-      return separate && nav.width > 0 && sidearm.width > 0 &&
+      return separate && nav.width > 0 && sidearm.width > 0 && heroArt.width > 0 && heroArt.height > 0 &&
         nav.left >= 0 && nav.right <= innerWidth && nav.bottom <= innerHeight &&
         sidearm.left >= 0 && sidearm.right <= innerWidth && sidearm.bottom <= innerHeight;
     })()`);
@@ -380,7 +381,11 @@ async function main() {
   // Touch HUD layout across landscape phone sizes
   await send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 438, deviceScaleFactor: 1, mobile: true });
   await send('Page.navigate', { url: URL_BASE.replace('debug=1', 'debug=1&touch=1') + '&t=' + Date.now() });
-  await sleep(4300);
+  for (let i = 0; i < 60; i++) {
+    if (await evalJs('Boolean(window.__royalCrossfire)')) break;
+    await sleep(250);
+  }
+  await sleep(600);
   await evalJs(`(async () => { const g = window.__royalCrossfire; const cfg = { ...g.matchConfig, mapId: 'de-castle', playerClass: 'assault', playerTeam: 'blue' }; await g.prepareMap('de-castle'); g.startMatch(cfg, 'new'); })()`);
   await sleep(1400);
   for (const [w, h] of [[1024, 438], [667, 375], [844, 390]]) {

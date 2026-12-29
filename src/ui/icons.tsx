@@ -1,8 +1,10 @@
 import type { CSSProperties, SVGProps } from 'react';
-import type { KillCause, SkillId, TdmClassId, ThrowableId } from '../game/types';
+import type { KillCause, KillstreakId, SkillId, TdmClassId, ThrowableId } from '../game/types';
 import { MODEL_WEAPON_ORDER } from '../game/config';
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
+
+export type WeaponIconVariant = 'silhouette' | 'art';
 
 function base(size: number | undefined, viewBox: string, props: SVGProps<SVGSVGElement>) {
   return {
@@ -93,19 +95,31 @@ export function DropIcon({ size, ...props }: IconProps) {
   );
 }
 
-export function WeaponIcon({ weapon, size, ...props }: IconProps & { weapon: KillCause }) {
+export function WeaponIcon({
+  weapon,
+  size,
+  variant = 'silhouette',
+  ...props
+}: IconProps & { weapon: KillCause; variant?: WeaponIconVariant }) {
   const view = '0 0 96 32';
   if ((MODEL_WEAPON_ORDER as readonly string[]).includes(weapon)) {
     const { className, style } = props as { className?: string; style?: CSSProperties };
     const width = size ?? 64;
-    const asset = width <= 48 ? `small/${weapon}.png` : `${weapon}.png`;
+    const ext = variant === 'art' ? 'png' : 'svg';
+    const asset = width <= 48 ? `small/${weapon}.${ext}` : `${weapon}.${ext}`;
+    const cls = ['weapon-icon', `weapon-icon--${variant}`, className].filter(Boolean).join(' ');
     return (
       <img
-        className={className}
+        className={cls}
         src={`${import.meta.env.BASE_URL}guns/${asset}`}
         alt=""
         draggable={false}
-        style={{ width, height: Math.round(width * 0.5), objectFit: 'contain', ...style }}
+        style={
+          {
+            '--weapon-icon-w': `${width}px`,
+            ...style,
+          } as CSSProperties
+        }
       />
     );
   }
@@ -245,4 +259,33 @@ export function ClassGlyph({ classId, ...props }: IconProps & { classId: TdmClas
   if (classId === 'assault') return <FlameIcon {...props} />;
   if (classId === 'support') return <AmmoIcon {...props} />;
   return <TargetIcon {...props} />;
+}
+
+/** Compact vector icon for the three TDM killstreaks. */
+export function KillstreakIcon({ killstreak, size, ...props }: IconProps & { killstreak: KillstreakId }) {
+  if (killstreak === 'clusterStrike') {
+    return (
+      <svg {...base(size, '0 0 24 24', props)} stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" strokeLinejoin="miter">
+        <path d="M5 4l3 7M12 3l1 9M19 5l-2 7" />
+        <path d="M3 18h18M6 15l6 4 6-4" />
+        <circle cx="8" cy="13" r="1.4" fill="currentColor" stroke="none" />
+        <circle cx="13" cy="14" r="1.4" fill="currentColor" stroke="none" />
+        <circle cx="17" cy="13" r="1.4" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (killstreak === 'cruiseMissile') {
+    return (
+      <svg {...base(size, '0 0 24 24', props)} stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" strokeLinejoin="miter">
+        <path d="M19 5l-9 9-4 1 1-4 9-9 3 3z" />
+        <path d="M14 4h6v6M4 17l3 3M9 15l3 3" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...base(size, '0 0 24 24', props)} stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" strokeLinejoin="miter">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M3 3l5 5M21 3l-5 5M3 21l5-5M21 21l-5-5M12 2v4M12 18v4M2 12h4M18 12h4" />
+    </svg>
+  );
 }

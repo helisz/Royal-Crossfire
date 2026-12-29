@@ -4570,3 +4570,55 @@
   font-size: clamp(0.5625rem, 1.15vw, 0.6875rem) !important;
   letter-spacing: 0.04em !important;
 }
+
+/* --- Unified zoom-safe weapon silhouette & artwork scaling --------------- */
+.ui-layer .weapon-icon {
+  display: block;
+  width: var(--weapon-icon-w, 64px);
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: contain;
+  flex: none;
+  filter: none !important;
+}
+
+.ui-layer .hud-root .weapon-slot .slot-weapon-icon {
+  width: 82% !important;
+  height: auto !important;
+  max-width: 82% !important;
+  max-height: 62% !important;
+  aspect-ratio: 2 / 1;
+  object-fit: contain;
+}
+
+.ui-layer .kill-feed .feed-weapon .weapon-icon {
+  width: 2.15rem !important;
+  height: auto !important;
+  max-height: 1.1rem !important;
+}
+
+.ui-layer .scoreboard-weapon .weapon-icon {
+  width: 2.35rem !important;
+  height: auto !important;
+  max-height: 1.2rem !important;
+}
+
+.ui-layer .touch-btn--swap .weapon-icon {
+  width: 78% !important;
+  height: auto !important;
+  max-width: 78% !important;
+  max-height: 52% !important;
+  aspect-ratio: 2 / 1;
+  object-fit: contain;
+}
+
+.ui-layer .ui-weapon-icon .weapon-icon {
+  width: 100% !important;
+  max-width: 5.5rem !important;
+  height: auto !important;
+}
+
+.ui-layer .ui-ammo-name .weapon-icon {
+  width: 3rem !important;
+  height: auto !important;
+}

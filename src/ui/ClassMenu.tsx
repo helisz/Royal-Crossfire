@@ -2,12 +2,42 @@ import { useEffect, useRef } from 'react';
 import { TDM_CLASSES, TDM_CLASS_ORDER, TDM_PRIMARY_WEAPONS, THROWABLES } from '../game/classes';
 import { WEAPONS } from '../game/config';
 import { KILLSTREAK_ORDER, KILLSTREAKS } from '../game/killStreak';
-import type { KillstreakId, MatchConfig, TdmClassId, PrimaryWeapon } from '../game/types';
+import type { KillstreakId, MatchConfig, PrimaryWeapon, SkillId, TdmClassId, WeaponId } from '../game/types';
 import { CLASS_BACKGROUNDS } from './classBackgrounds';
-import { ClassGlyph, SkillIcon, ThrowableIcon } from './icons';
+import { ClassGlyph, KillstreakIcon, SkillIcon, ThrowableIcon } from './icons';
 import { BackIcon } from './uiIcons';
 
 export type ClassMenuMode = 'pre' | 'live';
+
+const WEAPON_TYPE_LABEL: Record<WeaponId, string> = {
+  pistol: 'PISTOL',
+  smg: 'SMG',
+  shotgun: 'SHOTGUN',
+  rifle: 'RIFLE',
+  sniper: 'SNIPER',
+  lmg: 'HMG',
+};
+
+const WEAPON_CHOICE_NAME: Record<WeaponId, string> = {
+  pistol: 'P-9 Sidearm',
+  smg: 'Rattler',
+  shotgun: 'Rustbore 12',
+  rifle: 'M1 Regent',
+  sniper: 'Longshot 90',
+  lmg: 'M250 Butcher',
+};
+
+const SKILL_SUMMARY: Record<SkillId, string> = {
+  adrenaline: '+75 HP & full shield (+50 HP to nearby allies)',
+  ammoCache: 'Refill ammo & grenades (nearby allies +1 mag)',
+  mark: 'Reveal all enemies through walls for 5s',
+};
+
+const KILLSTREAK_SUMMARY: Record<KillstreakId, string> = {
+  clusterStrike: 'Designate a zone for 3 lethal airstrike waves',
+  cruiseMissile: '5s overhead view with steerable missile strike',
+  attacker: 'Fire 8 converging rockets from screen edges',
+};
 
 interface ClassMenuProps {
   match: MatchConfig;
@@ -29,9 +59,9 @@ interface ClassMenuProps {
  * TDM class picker. Used before the countdown (mode="pre") and in-game (mode="live",
  * opened from the touch class button, the B hotkey or the pause menu).
  *
- * Layout: full-bleed background art for the selected class, BACK top-left, and a
- * right-side 3/5 panel with class tabs + DEPLOY on the first row and the selected
- * class's loadout and skill details below.
+ * Layout: full-bleed background art for the selected class, BACK top-left, class tabs
+ * bottom-left, and a streamlined right-side angled folio displaying real artwork for
+ * equipped weapons, text-only [TYPE] + name primary buttons, and compact ability cards.
  */
 export function ClassMenu({
   match,
@@ -51,7 +81,7 @@ export function ClassMenu({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const selectedDef = TDM_CLASSES[selected];
   const throwable = THROWABLES[selectedDef.throwableId];
-  const shortGun = 'pistol';
+  const shortGun: WeaponId = 'pistol';
   const zombie = match.mapId === 'spooky-house';
 
   // Keep latest callbacks for the global key/gamepad handlers without resubscribing.
@@ -141,7 +171,7 @@ export function ClassMenu({
       }
       if (a && !prev.a) {
         const active = document.activeElement;
-        if (active instanceof HTMLButtonElement && active.closest('.weapon-choices')) active.click();
+        if (active instanceof HTMLButtonElement && active.closest('.weapon-choices, .killstreak-choices')) active.click();
         else handlersRef.current.onConfirm();
       }
       if (b && !prev.b) handlersRef.current.onCancel();
@@ -170,120 +200,192 @@ export function ClassMenu({
       : selected === currentClassId
         ? 'CONFIRM'
         : 'APPLY ON RESPAWN';
-  {
-    const primary = WEAPONS[mainGun];
-    const secondary = WEAPONS[shortGun];
-    return (
-      <div className="armoury" ref={panelRef} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="armoury-art" aria-hidden="true">
-          {TDM_CLASS_ORDER.map(id => (
-            <img key={id} src={CLASS_BACKGROUNDS[id]} alt="" draggable={false}
-              className={'class-select-bg-img' + (id === selected ? ' is-active' : '')} />
-          ))}
-        </div>
-        <button
-          type="button"
-          className="ui-icon-btn ui-back armoury-back"
-          aria-label={mode === 'pre' ? 'Back' : 'Cancel'}
-          title={mode === 'pre' ? 'Back' : 'Cancel'}
-          onClick={onCancel}
-        >
-          <BackIcon size={20} />
-        </button>
-          <nav className="armoury-class-nav" role="group" aria-label="Class">
-          <span className="class-nav-label">CHOOSE CLASS</span>
-            {TDM_CLASS_ORDER.map(id => (
-              <button type="button" key={id} aria-pressed={selected === id}
-                className="armoury-tab"
-                onClick={() => onSelect(id)}>
-                <ClassGlyph classId={id} size={18} /> {TDM_CLASSES[id].name}
-              </button>
-            ))}
-        </nav>
-        <div className="folio">
-          <header><span>{match.playerTeam} team　 /　 {title}</span>
-            <span>{match.mapId === 'spooky-house' ? 'Zombie survival' : 'Team deathmatch'}</span>
-          </header>
-          <article key={selected} aria-live="polite">
-            <h2>{selectedDef.name}</h2>
-            <p>{selectedDef.tagline}</p>
-            <section className="loadout-section" aria-label="Sidearm">
-              <div className="armoury-primary loadout-heading">
-                <div><small>01　 /　 SIDEARM · {secondary.mode}</small>
-                  <strong>{secondary.name}</strong>
-                  <span>{secondary.damage} DMG　{secondary.magSize} MAG　{secondary.range}m</span></div>
-                <img src={import.meta.env.BASE_URL + 'guns/pistol.png'} alt="" />
-              </div>
-              <div className="weapon-choices sidearm-choices" role="group" aria-label="Sidearm">
-                <button type="button" aria-pressed="true" aria-label={'Sidearm: ' + secondary.name + ', selected'}>
-                  <img src={import.meta.env.BASE_URL + 'guns/small/pistol.png'} alt="" /><span>PISTOL</span>
-                </button>
-              </div>
-            </section>
-            <section className="loadout-section" aria-label="Primary weapon">
-              <div className="armoury-primary loadout-heading">
-                <div><small>02　 /　 PRIMARY · {primary.mode}{gamepadMode ? '　 /　 Y TO CHANGE' : ''}</small>
-                  <strong>{primary.name}</strong>
-                  <span>{primary.damage} DMG　{primary.magSize} MAG　{primary.range}m</span>
-                </div>
-                <img src={import.meta.env.BASE_URL + 'guns/' + mainGun + '.png'} alt="" />
-              </div>
-              <div className="weapon-choices primary-choices" role="group" aria-label="Primary weapon">
-                {TDM_PRIMARY_WEAPONS.map(id => <button key={id} type="button"
-                  aria-pressed={mainGun === id} onClick={() => onPrimarySelect(id)}>
-                  <img src={import.meta.env.BASE_URL + 'guns/small/' + id + '.png'} alt="" />
-                  <span>{id === 'lmg' ? 'HMG' : id === 'rifle' ? 'RIFLE' : id.toUpperCase()}</span>
-                </button>)}
-              </div>
-            </section>
-            {zombie ? <p className="survival-note">Survival uses its own rules. Class skills and throwables are unavailable.</p> :
-              <>
-                <section className="loadout-section class-ability" aria-label="Class skill">
-                  <div className="armoury-primary loadout-heading">
-                    <div><small>03　 /　 CLASS SKILL · {gamepadMode ? 'LB' : 'KEY 3'}</small>
-                      <strong>{selectedDef.skillName}</strong>
-                      <span>{selectedDef.skillCooldown}s COOLDOWN</span></div>
-                    <span className="ability-icon"><SkillIcon skill={selectedDef.skillId} size={34} /></span>
-                  </div>
-                  <p>{selectedDef.skillBlurb}</p>
-                </section>
-                <section className="loadout-section killstreak-section" aria-label="Killstreak reward">
-                  <div className="armoury-primary loadout-heading">
-                    <div><small>04　 /　 KILLSTREAK · {gamepadMode ? 'D-PAD UP' : 'KEY 4'}</small>
-                      <strong>{KILLSTREAKS[killstreak].name}</strong>
-                      <span>2+ STREAK TO CHARGE · FULL AT 5</span></div>
-                  </div>
-                  <div className="killstreak-choices" role="group" aria-label="Killstreak">
-                    {KILLSTREAK_ORDER.map(id => (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={killstreak === id}
-                        onClick={() => onKillstreakSelect(id)}
-                      >
-                        <span>{KILLSTREAKS[id].shortName}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="killstreak-blurb">{KILLSTREAKS[killstreak].blurb}</p>
-                </section>
-              </>}
-            <details>
-              <summary>Equipment details</summary>
-              <p>{primary.name} · {primary.mode} · {primary.damage} DMG · {primary.magSize} MAG</p>
-              <p>{secondary.name} · {secondary.mode} · {secondary.damage} DMG · {secondary.magSize} MAG · {secondary.range}m</p>
-              {!zombie && <p>{gamepadMode ? 'RB' : 'G'} · {throwable.name}　{throwable.blurb}</p>}
-            </details>
-          </article>
-          <footer>
-            <div>
-              {mode === 'live' && <small>Now · {currentClassId} {pendingClassId && ' / Next · ' + pendingClassId}</small>}
-              {!zombie && <b><ThrowableIcon throwable={selectedDef.throwableId} size={16} />{throwable.name} ×{selectedDef.throwableCount}</b>}
-            </div>
-            <button type="button" className="ui-cta" onClick={onConfirm}>{confirmLabel}　→</button>
-          </footer>
-        </div>
+  const primary = WEAPONS[mainGun];
+  const secondary = WEAPONS[shortGun];
+
+  return (
+    <div className="armoury" ref={panelRef} role="dialog" aria-modal="true" aria-label={title}>
+      <div className="armoury-art" aria-hidden="true">
+        {TDM_CLASS_ORDER.map((id) => (
+          <img
+            key={id}
+            src={CLASS_BACKGROUNDS[id]}
+            alt=""
+            draggable={false}
+            className={'class-select-bg-img' + (id === selected ? ' is-active' : '')}
+          />
+        ))}
       </div>
-    );
-  }
+      <button
+        type="button"
+        className="ui-icon-btn ui-back armoury-back"
+        aria-label={mode === 'pre' ? 'Back' : 'Cancel'}
+        title={mode === 'pre' ? 'Back' : 'Cancel'}
+        onClick={onCancel}
+      >
+        <BackIcon size={20} />
+      </button>
+      <nav className="armoury-class-nav" role="group" aria-label="Class">
+        <span className="class-nav-label">CHOOSE CLASS</span>
+        {TDM_CLASS_ORDER.map((id) => (
+          <button
+            type="button"
+            key={id}
+            aria-pressed={selected === id}
+            className="armoury-tab"
+            onClick={() => onSelect(id)}
+          >
+            <ClassGlyph classId={id} size={18} /> {TDM_CLASSES[id].name}
+          </button>
+        ))}
+      </nav>
+      <div className="folio">
+        <header className="folio-head">
+          <div className="folio-title-row">
+            <h2>{selectedDef.name}</h2>
+            <span className={`folio-team-pill folio-team-pill--${match.playerTeam}`}>
+              {match.playerTeam}
+            </span>
+          </div>
+          <span className="folio-mode-tag">{zombie ? 'ZOMBIE' : 'TDM'}</span>
+        </header>
+
+        <article key={selected} aria-live="polite">
+          {/* Primary weapon: full-color real artwork showcase + [TYPE] Weapon Name text picker */}
+          <section className="loadout-section loadout-primary" aria-label="Primary weapon">
+            <div className="loadout-section-bar">
+              <small>
+                01 / PRIMARY{gamepadMode ? ' · Y TO CYCLE' : ''}
+              </small>
+              <span className="loadout-stats-line">
+                {primary.damage} DMG · {primary.magSize} MAG · {primary.range}m · {primary.mode.toUpperCase()}
+              </span>
+            </div>
+
+            <div className="loadout-hero">
+              <div className="loadout-hero-title">
+                <span className="weapon-type-chip">{WEAPON_TYPE_LABEL[mainGun]}</span>
+                <strong>{WEAPON_CHOICE_NAME[mainGun]}</strong>
+              </div>
+              <div className="loadout-hero-art">
+                <img
+                  className="loadout-weapon-art"
+                  src={`${import.meta.env.BASE_URL}guns/${mainGun}.png`}
+                  alt={primary.name}
+                  draggable={false}
+                />
+              </div>
+            </div>
+
+            <div className="weapon-choices primary-choices" role="group" aria-label="Primary weapon">
+              {TDM_PRIMARY_WEAPONS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={mainGun === id}
+                  onClick={() => onPrimarySelect(id)}
+                >
+                  <em className="weapon-choice-type">[{WEAPON_TYPE_LABEL[id]}]</em>
+                  <span className="weapon-choice-name">{WEAPON_CHOICE_NAME[id]}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Sidearm: compact single-row display with real artwork (no duplicate button) */}
+          <section className="loadout-section loadout-sidearm" aria-label="Sidearm">
+            <div className="sidearm-strip">
+              <div className="sidearm-info">
+                <small>02 / SIDEARM</small>
+                <div className="sidearm-title">
+                  <span className="weapon-type-chip">{WEAPON_TYPE_LABEL[shortGun]}</span>
+                  <strong>{WEAPON_CHOICE_NAME[shortGun]}</strong>
+                </div>
+                <span className="loadout-stats-line">
+                  {secondary.damage} DMG · {secondary.magSize} MAG · {secondary.range}m
+                </span>
+              </div>
+              <div className="sidearm-art">
+                <img
+                  className="loadout-weapon-art"
+                  src={`${import.meta.env.BASE_URL}guns/pistol.png`}
+                  alt={secondary.name}
+                  draggable={false}
+                />
+              </div>
+            </div>
+          </section>
+
+          {zombie ? (
+            <p className="survival-note">
+              Survival uses its own shop rules. Class skills and killstreaks are disabled.
+            </p>
+          ) : (
+            <div className="loadout-abilities">
+              <section className="loadout-section class-ability" aria-label="Class skill">
+                <div className="loadout-section-bar">
+                  <small>03 / SKILL · {gamepadMode ? 'LB' : 'KEY 3'}</small>
+                  <span className="loadout-meta-pill">{selectedDef.skillCooldown}s CD</span>
+                </div>
+                <div className="ability-compact">
+                  <span className="ability-badge" aria-hidden="true">
+                    <SkillIcon skill={selectedDef.skillId} size={20} />
+                  </span>
+                  <div className="ability-copy">
+                    <strong>{selectedDef.skillName}</strong>
+                    <p>{SKILL_SUMMARY[selectedDef.skillId]}</p>
+                  </div>
+                </div>
+              </section>
+
+              <section className="loadout-section killstreak-section" aria-label="Killstreak reward">
+                <div className="loadout-section-bar">
+                  <small>04 / KILLSTREAK · {gamepadMode ? 'D-PAD UP' : 'KEY 4'}</small>
+                  <span className="loadout-meta-pill">2–5 STREAK</span>
+                </div>
+                <div className="killstreak-choices" role="group" aria-label="Killstreak">
+                  {KILLSTREAK_ORDER.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={killstreak === id}
+                      onClick={() => onKillstreakSelect(id)}
+                    >
+                      <KillstreakIcon killstreak={id} size={16} />
+                      <span>{KILLSTREAKS[id].shortName}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="killstreak-blurb">
+                  <strong>{KILLSTREAKS[killstreak].name}:</strong> {KILLSTREAK_SUMMARY[killstreak]}
+                </p>
+              </section>
+            </div>
+          )}
+        </article>
+
+        <footer>
+          <div className="folio-footer-meta">
+            {mode === 'live' && (
+              <small>
+                Now · {currentClassId}
+                {pendingClassId ? ` / Next · ${pendingClassId}` : ''}
+              </small>
+            )}
+            {!zombie && (
+              <b>
+                <ThrowableIcon throwable={selectedDef.throwableId} size={16} />
+                {throwable.name} ×{selectedDef.throwableCount}
+                <span className="folio-key-hint">[{gamepadMode ? 'RB' : 'G'}]</span>
+              </b>
+            )}
+          </div>
+          <button type="button" className="ui-cta" onClick={onConfirm}>
+            {confirmLabel} →
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
 }
+

@@ -214,16 +214,17 @@
 }
 .armoury .armoury-back {
   position: absolute;
-  top: calc(var(--safe-top) + 2vh);
-  left: calc(var(--safe-left) + 2vw);
+  top: calc(var(--safe-top) + 14px);
+  left: calc(var(--safe-left) + 18px);
 }
 .folio {
   position: relative;
   width: 58%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  padding: calc(5vh + var(--safe-top)) calc(4vw + var(--safe-right)) calc(4vh + var(--safe-bottom)) 8%;
-  clip-path: polygon(9% 0, 100% 0, 100% 100%, 0 100%);
+  padding: calc(22px + var(--safe-top)) calc(28px + var(--safe-right)) calc(18px + var(--safe-bottom)) 7.5%;
+  clip-path: polygon(8% 0, 100% 0, 100% 100%, 0 100%);
   background: linear-gradient(
     113deg,
     var(--parchment-shade),
@@ -236,9 +237,10 @@
   content: '';
   position: absolute;
   inset: 0 auto 0 1%;
-  width: 10%;
+  width: 9%;
   background: var(--brass-dark);
-  clip-path: polygon(90% 0, 92% 0, 2% 100%, 0 100%);
+  clip-path: polygon(88% 0, 90% 0, 2% 100%, 0 100%);
+  pointer-events: none;
 }
 .folio header,
 .folio footer,
@@ -248,19 +250,20 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.4em;
+  gap: 0.45em;
 }
 .folio header {
-  border-bottom: 1px solid var(--brass-dark);
-  padding-bottom: 1.5vh;
+  border-bottom: 1.5px solid var(--brass-dark);
+  padding-bottom: 10px;
   letter-spacing: 0.08em;
+  flex: none;
 }
 .folio header span:last-child,
 .folio small {
   color: var(--brass-dark);
 }
 .folio nav {
-  margin: 2.6vh 0;
+  margin: 14px 0;
 }
 .folio nav button {
   flex: 1;
@@ -276,50 +279,34 @@
   color: var(--parchment-bg);
 }
 .folio article {
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   flex: 1;
-  padding-right: 0.4em;
+  min-height: 0;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .folio h2 {
-  font-size: min(6vw, 10vh);
-  margin: 0.06em 0;
-}
-.folio h2 + p {
-  font-size: 1.32em;
-  font-style: italic;
-}
-.armoury-primary {
-  border-block: 1px solid var(--brass-main);
-  margin: 2.5vh 0;
-  padding: 1.5vh 0;
-}
-.armoury-primary strong {
-  display: block;
-  font: 900 1.32em var(--font-display);
-  margin: 0.23em 0;
-}
-.armoury-primary img {
-  width: 44%;
-  max-height: 13vh;
-  object-fit: contain;
+  font-size: 28px;
+  line-height: 1.05;
+  margin: 0;
 }
 .folio b {
   justify-content: flex-start;
 }
-.folio summary {
-  cursor: pointer;
-  padding: 0.65em 0;
-  color: var(--team-red);
-}
 .folio footer {
-  border-top: 1px solid var(--brass-dark);
-  padding-top: 2vh;
+  border-top: 1.5px solid var(--brass-dark);
+  padding-top: 12px;
+  margin-top: 8px;
+  flex: none;
 }
 .folio footer small {
   display: block;
 }
 .folio footer button {
-  width: 45%;
+  width: 44%;
 }
 @media (max-height: 550px), (max-width: 900px) {
   .briefing {
@@ -354,30 +341,21 @@
     font: 700 14px var(--font-hud) !important;
   }
   .folio {
-    width: 61%;
-    padding: calc(2vh + var(--safe-top)) calc(2vw + var(--safe-right)) calc(2vh + var(--safe-bottom)) 7%;
-  }
-  .folio nav,
-  .armoury-primary {
-    margin: 1.4vh 0;
+    width: 62%;
+    padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) 7%;
   }
   .folio h2 {
-    font-size: 8.5vh;
-  }
-  .folio h2 + p {
-    font-size: 1.1em;
-  }
-  .folio footer,
-  .armoury-primary {
-    padding-block: 1vh;
-  }
-  .folio footer div {
-    font-size: 12px;
-  }
-  .armoury-primary strong {
-    font-size: 1.1em;
+    font-size: 20px;
   }
   .folio header {
+    padding-bottom: 6px;
+    font-size: 12px;
+  }
+  .folio footer {
+    padding-top: 8px;
+    margin-top: 4px;
+  }
+  .folio footer div {
     font-size: 12px;
   }
   .folio nav button {
@@ -398,7 +376,8 @@
   }
   .folio {
     width: 100%;
-    margin-top: 25vh;
+    height: auto;
+    margin-top: calc(var(--ui-vh, 100dvh) * 0.28);
     clip-path: none;
   }
   .armoury-art {
@@ -795,231 +774,430 @@
   letter-spacing: .14em;
   font: 700 14px var(--font-hud);
 }
-.weapon-choices {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin: 1vh 0;
-}
-.folio .primary-choices {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-.folio .weapon-choices button {
-  display: flex; align-items: center; justify-content: center; flex-direction: column;
-  min-width: 0; min-height: 52px; padding: 3px;
-  background: var(--parchment-shade); border: 1px solid var(--brass-dark);
-  color: var(--ink-line); cursor: pointer;
-  font: 700 14px/1 var(--font-hud);
-}
-.folio .weapon-choices button[aria-pressed='true'] {
-  background: var(--ink-line); color: var(--parchment-bg); border-color: var(--ink-line);
-  box-shadow: inset 0 -3px var(--team-red);
-}
-.folio .weapon-choices img { width: 100%; max-width: 92px; height: 27px; object-fit: contain; }
-.folio .weapon-choices button[aria-pressed='true'] img { background: var(--parchment-shade); }
-.folio .weapon-choices button:focus-visible { outline: 3px solid var(--team-blue); outline-offset: -3px; }
-.folio .survival-note { font-size: .8em; }
-@media (max-height: 520px) {
-  .folio .weapon-choices button { min-height: 38px; font-size: 12px; }
-  .folio .weapon-choices img { height: 20px; }
-  .weapon-choices { gap: 3px; }
-}
-/* The left class selector remains separate from the back control. */
+/* --- Armoury left class nav & streamlined folio loadout ------------------ */
 .armoury .armoury-back { z-index: 5; }
 .armoury .armoury-class-nav {
   position: absolute;
   z-index: 3;
-  left: calc(var(--safe-left) + 2vw);
-  bottom: calc(var(--safe-bottom) + 3vh);
-  width: min(36vw, 460px);
+  left: calc(var(--safe-left) + 18px);
+  bottom: calc(var(--safe-bottom) + 22px);
+  width: max-content;
+  max-width: calc(var(--ui-vw, 100vw) - 24px);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: max-content;
+  gap: 5px;
 }
 .armoury .class-nav-label {
-  grid-column: 1 / -1;
+  grid-column: 1;
+  white-space: nowrap;
   color: var(--parchment-bg);
   background: var(--ink-line);
   border-left: 3px solid var(--brass-main);
-  padding: 6px 10px;
-  font: 700 clamp(12px, 1.2vw, 16px)/1 var(--font-hud);
-  letter-spacing: .1em;
-}
-.armoury .armoury-class-nav .armoury-tab {
-  display: flex; align-items: center; justify-content: center; gap: 5px;
-  min-width: 0; min-height: 44px; padding: 4px;
-  background: var(--parchment-bg); color: var(--ink-line);
-  border: 1px solid var(--brass-dark); border-bottom: 3px solid var(--brass-main);
-  font: 700 clamp(12px, 1.15vw, 16px)/1 var(--font-hud);
-  text-transform: uppercase;
-}
-.armoury .armoury-class-nav .armoury-tab[aria-pressed='true'] {
-  background: var(--ink-line); color: var(--parchment-bg); border-bottom-color: var(--team-red);
-}
-.armoury .armoury-class-nav .armoury-tab:focus-visible,
-.folio .sidearm-slot button:focus-visible { outline: 3px solid var(--team-blue); outline-offset: -3px; }
-.folio .sidearm-slot {
-  display: flex; align-items: center; gap: 10px;
-  border-block: 1px solid var(--brass-main);
-  margin: .8vh 0; padding: .7vh 0;
-}
-.folio .slot-number {
-  font: 900 clamp(19px, 2vw, 30px)/1 var(--font-display);
-  color: var(--brass-dark);
-}
-.folio .sidearm-copy { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.folio .sidearm-copy strong { font: 900 clamp(15px, 1.3vw, 21px)/1.1 var(--font-display); }
-.folio .sidearm-copy span { font-size: .8em; }
-.folio .sidearm-slot button {
-  width: min(28%, 150px); min-height: 48px;
-  display: flex; align-items: center; justify-content: center; flex-direction: column;
-  color: var(--ink-line); background: var(--parchment-shade);
-  border: 1px solid var(--ink-line); border-bottom: 3px solid var(--team-red);
+  padding: 6px 12px;
   font: 700 13px/1 var(--font-hud);
+  letter-spacing: 0.1em;
 }
-.folio .sidearm-slot img { width: 100%; height: 36px; object-fit: contain; }
-@media (max-height: 550px) {
-  .armoury .armoury-class-nav { bottom: calc(var(--safe-bottom) + 8px); }
-  .armoury .armoury-class-nav .armoury-tab { min-height: 38px; }
-  .armoury .class-nav-label { padding: 4px 8px; }
-  .folio .sidearm-slot { padding: 3px 0; }
-  .folio .sidearm-slot button { min-height: 40px; }
-  .folio .sidearm-slot img { height: 24px; }
-}
-@media (max-aspect-ratio: 6/5) {
-  .armoury .armoury-class-nav {
-    top: calc(var(--safe-top) + 12vh);
-    bottom: auto;
-    width: min(52vw, 330px);
-  }
-  .folio { margin-top: 28vh; }
-}
-
-/* Loadout rows share the same hierarchy and align with the angled panel. */
-.armoury .armoury-class-nav {
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  grid-template-columns: max-content;
-  gap: 4px;
-}
-.armoury .class-nav-label { grid-column: 1; white-space: nowrap; }
 .armoury .armoury-class-nav .armoury-tab {
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
+  gap: 6px;
   white-space: nowrap;
-  min-height: 48px;
-  padding-inline: 16px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 16px;
+  background: var(--parchment-bg);
+  color: var(--ink-line);
+  border: 1px solid var(--brass-dark);
+  border-bottom: 3px solid var(--brass-main);
+  font: 700 14px/1 var(--font-hud);
+  text-transform: uppercase;
   clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
 }
 .armoury .armoury-class-nav .armoury-tab:nth-of-type(1) { margin-left: 10px; margin-right: 0; }
 .armoury .armoury-class-nav .armoury-tab:nth-of-type(2) { margin-left: 5px; margin-right: 5px; }
 .armoury .armoury-class-nav .armoury-tab:nth-of-type(3) { margin-left: 0; margin-right: 10px; }
-.folio .loadout-section {
-  border-top: 1px solid var(--brass-main);
-  padding: 1vh 0;
+.armoury .armoury-class-nav .armoury-tab[aria-pressed='true'] {
+  background: var(--ink-line);
+  color: var(--parchment-bg);
+  border-bottom-color: var(--team-red);
 }
-.folio .loadout-section .loadout-heading {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-height: clamp(44px, 8vh, 74px);
+.armoury .armoury-class-nav .armoury-tab:focus-visible,
+.folio .weapon-choices button:focus-visible,
+.folio .killstreak-choices button:focus-visible {
+  outline: 2px solid var(--team-blue);
+  outline-offset: -2px;
 }
-.folio .loadout-heading strong {
-  font-size: clamp(16px, 1.55vw, 24px);
-  margin: .12em 0;
+
+.folio .folio-head {
+  gap: 10px;
 }
-.folio .loadout-heading img { max-height: 8vh; }
-.folio .weapon-choices { margin: .6vh 0 0; }
-.folio .sidearm-choices button { grid-column: 1; }
-.folio .class-ability .ability-icon {
-  width: 44%; max-height: 8vh;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--team-red);
+.folio .folio-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
-.folio .class-ability p {
-  margin: .35em 0 0;
-  font: 600 clamp(14px, 1.15vw, 18px)/1.25 var(--font-body);
-  text-transform: none;
-}
-.ui-layer .briefing .ui-team-btn.is-active .ui-team-flag {
+.folio .folio-team-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 3px;
+  font: 800 11px/1 var(--font-hud);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--parchment-bg) !important;
-  stroke: var(--parchment-bg) !important;
 }
-@media (max-height: 550px) {
-  .armoury .armoury-class-nav { width: max-content; }
-  .armoury .armoury-class-nav .armoury-tab { min-height: 38px; padding-inline: 12px; }
-  .folio .loadout-section { padding: 5px 0; }
-  .folio .loadout-section .loadout-heading { min-height: 39px; }
-  .folio .loadout-heading strong { font-size: 16px; }
-  .folio .loadout-heading img { max-height: 38px; }
-  .folio .class-ability .ability-icon { max-height: 38px; }
+.folio .folio-team-pill--blue { background: var(--team-blue); }
+.folio .folio-team-pill--red { background: var(--team-red); }
+.folio .folio-mode-tag {
+  font: 800 12px/1 var(--font-hud);
+  letter-spacing: 0.12em;
+  color: var(--brass-dark);
 }
-@media (max-aspect-ratio: 6/5) {
-  .armoury .armoury-class-nav { top: calc(var(--safe-top) + 10vh); width: max-content; }
-  .armoury .armoury-class-nav .armoury-tab { min-height: 34px; }
-  .folio { margin-top: 31vh; }
-}
+
 .folio article {
   scrollbar-width: thin;
   scrollbar-color: var(--brass-main) transparent;
 }
 .folio article::-webkit-scrollbar { width: 5px; }
 .folio article::-webkit-scrollbar-thumb { background: var(--brass-main); }
-@media (max-height: 550px) and (min-aspect-ratio: 6/5) {
-  .folio .loadout-section { padding: 3px 0; }
-  .folio .sidearm-choices { position: absolute; right: 0; top: 3px; width: 27%; margin: 0; }
-  .folio .loadout-section[aria-label='Sidearm'] { position: relative; }
-  .folio .loadout-section[aria-label='Sidearm'] .loadout-heading img { visibility: hidden; }
-  .folio .sidearm-choices button { width: 100%; min-height: 36px; }
-  .folio .sidearm-choices img { height: 20px; }
-  .folio .loadout-section .loadout-heading { min-height: 35px; }
-  .folio .primary-choices button { min-height: 33px; }
-  .folio .primary-choices img { height: 17px; }
-  .folio .class-ability p { margin: 1px 0 0; font-size: 13px; line-height: 1.1; }
+
+.folio .loadout-section {
+  border-top: 1px solid var(--brass-main);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
-.folio .sidearm-choices { grid-template-columns: minmax(0, 1fr); }
-@media (max-height: 550px) and (min-aspect-ratio: 6/5) {
-  .folio h2 { font-size: min(7vh, 6vw); }
-  .folio .loadout-heading :is(small, span) { font-size: 12px; }
-  .folio .loadout-heading strong { margin: 0; }
-  .folio .primary-choices button { min-height: 30px; }
+.folio .loadout-primary {
+  border-top: 0;
+  padding-top: 4px;
 }
-.folio .sidearm-choices button { width: calc((100% - 18px) / 4); }
-@media (max-height: 550px) and (min-aspect-ratio: 6/5) {
-  .folio header { padding-bottom: 3px; }
-  .folio h2 { font-size: min(6vh, 6vw); }
-  .folio .loadout-section { padding: 2px 0; }
-  .folio .sidearm-choices button { width: 100%; }
+.folio .loadout-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.folio .loadout-section-bar small {
+  font: 800 11px/1 var(--font-hud);
+  letter-spacing: 0.1em;
+  color: var(--brass-dark);
+  text-transform: uppercase;
+}
+.folio .loadout-stats-line {
+  font: 700 12px/1.1 var(--font-hud);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--ink-line);
+}
+.folio .loadout-meta-pill {
+  padding: 2px 6px;
+  background: var(--parchment-shade);
+  border: 1px solid var(--brass-dark);
+  border-radius: 2px;
+  font: 800 11px/1 var(--font-hud);
+  letter-spacing: 0.06em;
+  color: var(--ink-line);
 }
 
-/* --- Killstreak (Slot 4) ------------------------------------------------ */
+/* Real colored artwork showcase for selected primary weapon */
+.folio .loadout-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px 8px;
+  background: var(--parchment-shade);
+  border: 1.5px solid var(--ink-line);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--brass-main);
+  overflow: hidden;
+}
+.folio .loadout-hero-title {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  position: relative;
+  z-index: 2;
+}
+.folio .weapon-type-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  background: var(--ink-line);
+  color: var(--parchment-bg);
+  border-radius: 2px;
+  font: 800 11px/1 var(--font-hud);
+  letter-spacing: 0.08em;
+}
+.folio .loadout-hero-title strong {
+  font: 900 19px/1.1 var(--font-display);
+  color: var(--ink-line);
+}
+.folio .loadout-hero-art {
+  width: 100%;
+  height: 118px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.folio .loadout-weapon-art {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.folio .loadout-hero-art .loadout-weapon-art {
+  width: min(440px, 92%);
+  height: 176px;
+  max-height: none;
+}
 
+/* Text-only [TYPE] + Weapon Name selector buttons */
+.weapon-choices {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+.folio .weapon-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 5px 4px;
+  background: var(--parchment-shade);
+  border: 1.5px solid var(--brass-dark);
+  border-bottom: 3px solid var(--brass-main);
+  border-radius: 3px;
+  color: var(--ink-line);
+  cursor: pointer;
+  text-align: center;
+}
+.folio .weapon-choices button:hover {
+  border-color: var(--ink-line);
+}
+.folio .weapon-choices button[aria-pressed='true'] {
+  background: var(--ink-line);
+  color: var(--parchment-bg);
+  border-color: var(--ink-line);
+  border-bottom-color: var(--team-red);
+}
+.folio .weapon-choice-type {
+  font-style: normal;
+  font: 800 10px/1 var(--font-hud);
+  letter-spacing: 0.06em;
+  color: var(--brass-dark);
+}
+.folio .weapon-choices button[aria-pressed='true'] .weapon-choice-type {
+  color: var(--brass-main);
+}
+.folio .weapon-choice-name {
+  font: 800 12px/1.1 var(--font-hud);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Compact single-row sidearm strip with real artwork */
+.folio .sidearm-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  background: var(--parchment-shade);
+  border: 1px solid var(--brass-dark);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.folio .sidearm-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.folio .sidearm-info small {
+  font: 800 10px/1 var(--font-hud);
+  letter-spacing: 0.1em;
+  color: var(--brass-dark);
+}
+.folio .sidearm-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.folio .sidearm-title strong {
+  font: 900 15px/1.1 var(--font-display);
+  color: var(--ink-line);
+}
+.folio .sidearm-art {
+  flex: none;
+  width: 156px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.folio .sidearm-art .loadout-weapon-art {
+  width: 210px;
+  height: 105px;
+  max-width: none;
+  max-height: none;
+}
+
+/* Compact skill + killstreak stack */
+.folio .loadout-abilities {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.folio .ability-compact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--parchment-shade);
+  border: 1px solid var(--brass-dark);
+  border-radius: 3px;
+}
+.folio .ability-badge {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: var(--ink-line);
+  color: var(--parchment-bg);
+  border: 1.5px solid var(--brass-main);
+  border-radius: 3px;
+}
+.folio .ability-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.folio .ability-copy strong {
+  font: 900 14px/1.1 var(--font-display);
+  color: var(--ink-line);
+}
+.folio .ability-copy p,
+.folio .killstreak-blurb {
+  margin: 0;
+  font: 600 13px/1.25 var(--font-body);
+  color: var(--ink-line);
+  text-transform: none;
+}
+.folio .killstreak-blurb strong {
+  font-family: var(--font-hud);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
 .folio .killstreak-choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
-  margin-top: 6px;
 }
 .folio .killstreak-choices button {
-  min-height: 36px;
-  padding: 4px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 8px;
   background: var(--parchment-shade);
   color: var(--ink-line);
-  border: 1px solid var(--brass-dark);
+  border: 1.5px solid var(--brass-dark);
   border-bottom: 3px solid var(--brass-main);
-  font: 700 clamp(10px, 1vw, 13px)/1.1 var(--font-hud);
-  letter-spacing: .04em;
+  border-radius: 3px;
+  font: 800 12px/1 var(--font-hud);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   cursor: pointer;
 }
 .folio .killstreak-choices button[aria-pressed='true'] {
   background: var(--ink-line);
   color: var(--parchment-bg);
+  border-color: var(--ink-line);
   border-bottom-color: var(--team-red);
 }
-.folio .killstreak-blurb {
-  margin: .35em 0 0;
-  font: 600 clamp(12px, 1.05vw, 15px)/1.25 var(--font-body);
-  text-transform: none;
+.folio .folio-footer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.folio .folio-key-hint {
+  margin-left: 4px;
+  font: 800 11px/1 var(--font-hud);
+  color: var(--brass-dark);
+}
+.folio .survival-note {
+  font: 600 13px/1.3 var(--font-body);
+  color: var(--ink-line);
+}
+
+.ui-layer .briefing .ui-team-btn.is-active .ui-team-flag {
+  color: var(--parchment-bg) !important;
+  stroke: var(--parchment-bg) !important;
+}
+
+@media (max-height: 550px) {
+  .armoury .armoury-class-nav {
+    bottom: calc(var(--safe-bottom) + 10px);
+    gap: 3px;
+  }
+  .armoury .armoury-class-nav .armoury-tab {
+    min-height: 36px;
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+  .armoury .class-nav-label {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .folio article { gap: 6px; }
+  .folio .loadout-section { padding-top: 5px; gap: 4px; }
+  .folio .loadout-hero { padding: 4px 8px; }
+  .folio .loadout-hero-title strong { font-size: 15px; }
+  .folio .loadout-hero-art { height: 68px; }
+  .folio .loadout-hero-art .loadout-weapon-art { width: min(290px, 90%); height: 112px; }
+  .folio .weapon-choices { gap: 4px; }
+  .folio .weapon-choices button { min-height: 36px; padding: 3px 2px; }
+  .folio .weapon-choice-type { font-size: 9px; }
+  .folio .weapon-choice-name { font-size: 11px; }
+  .folio .sidearm-strip { padding: 4px 8px; }
+  .folio .sidearm-art { width: 108px; height: 38px; }
+  .folio .sidearm-art .loadout-weapon-art { width: 148px; height: 74px; }
+  .folio .ability-compact { padding: 4px 8px; gap: 8px; }
+  .folio .ability-badge { width: 28px; height: 28px; }
+  .folio .ability-copy p,
+  .folio .killstreak-blurb { font-size: 11.5px; line-height: 1.15; }
+  .folio .killstreak-choices button { min-height: 32px; font-size: 11px; }
+}
+@media (max-aspect-ratio: 6/5) {
+  .armoury .armoury-class-nav {
+    top: calc(var(--safe-top) + 64px);
+    bottom: auto;
+  }
+  .armoury .armoury-class-nav .armoury-tab { min-height: 34px; }
 }
 
 .ui-layer .weapon-slot--killstreak {

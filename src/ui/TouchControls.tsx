@@ -297,7 +297,7 @@ export function TouchControls({
         style={customStyle('swap')}
         onPointerDown={tap(() => onVirtualKey(`Digit${weaponOrder.indexOf(nextWeapon) + 1}`))}
       >
-        <WeaponIcon weapon={player.weaponId} size={44} />
+        <WeaponIcon weapon={player.weaponId} size={64} variant="art" />
         <span className="touch-btn-label">SWAP</span>
       </button>
 

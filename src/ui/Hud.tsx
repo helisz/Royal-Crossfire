@@ -927,6 +927,7 @@ export function Hud({
                   <WeaponIcon
                     weapon={w.id}
                     size={60}
+                    variant={w.active ? 'art' : 'silhouette'}
                     className="slot-icon slot-weapon-icon"
                   />
                 </div>
