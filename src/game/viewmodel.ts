@@ -737,6 +737,7 @@ export class ViewModel {
       shipment: [26, 24, 28],
       'italian-town': [32, 26, 22],
       'de-castle': [-13, 22, 20],
+      'de-dust2': [28, 34, 18],
       'spooky-house': [-18, 26, -20],
     };
     const sd = sunDirs[mapId] ?? sunDirs['ice-arena'];
@@ -768,7 +769,7 @@ export class ViewModel {
       this.rimLight.intensity = 0.72;
       this.sunPower = 1.18;
       this.envPower = 1.25;
-    } else if (mapId === 'de-castle') {
+    } else if (mapId === 'de-castle' || mapId === 'de-dust2') {
       this.hemiLight.color.set('#d6e4f0');
       this.hemiLight.groundColor.set('#5a5346');
       this.keyLight.color.set('#ffe9c8');

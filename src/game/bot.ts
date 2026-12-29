@@ -1,4 +1,5 @@
 import { castlePath } from './world/castleData';
+import { dust2Path } from './world/dust2Data';
 import * as THREE from 'three';
 import type { Game } from './Game';
 import {
@@ -627,7 +628,9 @@ export class Bot implements Combatant {
     const world = this.game.world;
     this.path = world.mapId === 'de-castle'
       ? castlePath(world.nav, this, { x, z, y })
-      : world.nav.findPath(this.x, this.z, x, z);
+      : world.mapId === 'de-dust2'
+        ? dust2Path(world.nav, this, { x, z, y })
+        : world.nav.findPath(this.x, this.z, x, z);
     this.pathIndex = 0;
     this.nextPathRefreshAt = now + 0.65;
     return !!this.path && this.path.length > 0;

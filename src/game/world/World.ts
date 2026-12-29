@@ -67,6 +67,23 @@ import {
   italianSpawnYaw,
 } from './italianTownData';
 import { buildItalianTown, type CollisionLayer, type HealthPadVisual } from './buildItalianTown';
+import { addDust2Visuals, getDust2Collider } from './buildDust2';
+import type { Dust2MeshCollider } from './dust2Collider';
+import {
+  DUST2_HALF_X,
+  DUST2_NAV_CELL,
+  DUST2_NAV_MAX_X,
+  DUST2_NAV_MAX_Z,
+  DUST2_NAV_MIN_X,
+  DUST2_NAV_MIN_Z,
+  DUST2_OVERPASS,
+  DUST2_TEAM_SPAWNS,
+  dust2BotGoalRect,
+  dust2GroundHeightAt,
+  dust2NavExtraBlocked,
+  dust2SpawnYaw,
+  onDust2Catwalk,
+} from './dust2Data';
 import { buildSpookyHouse } from './buildSpookyHouse';
 import { SPOOKY_STAIR, spookyGroundHeightAt } from './spookyHouseData';
 import { buildShipment } from './buildShipment';
@@ -397,6 +414,7 @@ export class World {
   readonly boundaryBoxes: THREE.Box3[] = [];
   readonly nav: NavGrid;
   private monument: ReturnType<typeof monumentIndex> = null;
+  private dust2Collider: Dust2MeshCollider | null = null;
   readonly raySolids: RaySolid[] = [];
   readonly materials: THREE.Material[] = [];
   private readonly surfaceBoxes: Array<{ box: THREE.Box3; surface: SoundSurface }> = [];
@@ -430,7 +448,7 @@ export class World {
     this.mapId = mapId;
     this.isPlaceholder = placeholder;
     this.lowSky = lowSky;
-    this.jumpableCover = mapId !== 'italian-town' && mapId !== 'shipment';
+    this.jumpableCover = mapId !== 'italian-town' && mapId !== 'shipment' && mapId !== 'de-dust2';
     if (placeholder) {
       this.spawns = { blue: [], red: [] };
       this.nav = new NavGrid({ blockers: [] });
@@ -507,6 +525,45 @@ export class World {
           cell: CASTLE_NAV_CELL,
         },
       });
+    } else if (mapId === 'de-dust2') {
+      this.spawns = DUST2_TEAM_SPAWNS;
+      this.scene.background = new THREE.Color('#e8d5b2');
+      this.scene.fog = new THREE.Fog(0xe8d5b2, 52, 185);
+      // Golden desert afternoon daylight aligned with baked lightmap (+28, +34, +18).
+      this.scene.add(new THREE.AmbientLight('#d4d2c8', 0.36));
+      this.scene.add(new THREE.HemisphereLight('#d4e8f8', '#8a6c4c', 0.94));
+      const dSun = new THREE.DirectionalLight('#ffebd0', 2.25);
+      dSun.position.set(28, 34, 18);
+      dSun.target.position.set(0, 2, 0);
+      dSun.castShadow = true;
+      dSun.shadow.mapSize.set(2048, 2048);
+      dSun.shadow.camera.left = -52;
+      dSun.shadow.camera.right = 52;
+      dSun.shadow.camera.top = 56;
+      dSun.shadow.camera.bottom = -56;
+      dSun.shadow.camera.near = 1;
+      dSun.shadow.camera.far = 165;
+      dSun.shadow.bias = -0.0006;
+      dSun.shadow.normalBias = 0.025;
+      this.scene.add(dSun, dSun.target);
+      const dFill = new THREE.DirectionalLight('#7ea4c8', 0.28);
+      dFill.position.set(-34, 22, -28);
+      this.scene.add(dFill);
+      this.buildSky();
+      addDust2Visuals(this.scene, (mat) => this.track(mat));
+      this.dust2Collider = getDust2Collider();
+      this.nav = new NavGrid({
+        blockers: [],
+        groundHeight: dust2GroundHeightAt,
+        extraBlocked: dust2NavExtraBlocked,
+        bounds: {
+          xMin: DUST2_NAV_MIN_X,
+          zMin: DUST2_NAV_MIN_Z,
+          xMax: DUST2_NAV_MAX_X,
+          zMax: DUST2_NAV_MAX_Z,
+          cell: DUST2_NAV_CELL,
+        },
+      });
     } else if (mapId === 'shipment') {
       this.spawns = SHIPMENT_SPAWNS;
       this.setupLights();
@@ -553,7 +610,7 @@ export class World {
       this.nav = new NavGrid({ blockers });
     }
     applyRealisticWorldMaterials(this.scene, this.mapId);
-    if (!this.isPlaceholder && this.mapId !== 'de-castle') {
+    if (!this.isPlaceholder && this.mapId !== 'de-castle' && this.mapId !== 'de-dust2') {
       // Convert the remaining procedural maps to the same illustrated toon pipeline and
       // add sepia ink outlines to architecture, props and cover.
       stylizeObject(this.scene);
@@ -1971,6 +2028,7 @@ export class World {
     if (this.mapId === 'shipment') return shipmentSpawnYaw(team);
     if (this.mapId === 'italian-town') return italianSpawnYaw(team);
     if (this.mapId === 'de-castle') return castleSpawnYaw(team);
+    if (this.mapId === 'de-dust2') return dust2SpawnYaw(team);
     if (this.mapId === 'spooky-house') return 0;
     return iceSpawnYaw(team);
   }
@@ -2028,6 +2086,9 @@ export class World {
     if (this.mapId === 'de-castle') {
       return castleBotGoalRect(team, lane, isSniper);
     }
+    if (this.mapId === 'de-dust2') {
+      return dust2BotGoalRect(team, lane, isSniper);
+    }
     const teamSign = team === 'blue' ? 1 : -1;
     const [minX, maxX] = BOT_LANE_X[lane];
     let z1: number;
@@ -2048,6 +2109,14 @@ export class World {
    * low obstacle tops within vaulting reach are also valid surfaces.
    */
   groundHeight(x: number, z: number, feetY?: number): number {
+    if (this.mapId === 'de-dust2') {
+      const fallback = onDust2Catwalk(x, z, feetY ?? 0)
+        ? DUST2_OVERPASS.upperY
+        : dust2GroundHeightAt(x, z);
+      return this.dust2Collider
+        ? this.dust2Collider.groundHeight(x, z, feetY, fallback)
+        : fallback;
+    }
     let best =
       this.mapId === 'shipment'
         ? 0
@@ -2083,6 +2152,15 @@ export class World {
     radius: number,
     feetY?: number,
   ): { x: number; z: number; moved: boolean } {
+    if (this.mapId === 'de-dust2') {
+      const meshRes = this.dust2Collider
+        ? this.dust2Collider.resolveCircle(x, z, radius, feetY ?? dust2GroundHeightAt(x, z))
+        : { x, z, collided: false };
+      const clampedX = Math.max(-DUST2_HALF_X + radius, Math.min(DUST2_HALF_X - radius, meshRes.x));
+      const clampedZ = Math.max(-43.6 + radius, Math.min(43.6 - radius, meshRes.z));
+      const moved = Math.hypot(clampedX - x, clampedZ - z) > 1e-5;
+      return { x: clampedX, z: clampedZ, moved: moved || meshRes.collided };
+    }
     const collisionY =
       this.jumpableCover && feetY !== undefined
         ? feetY + JUMPABLE_COVER_STEP_TOLERANCE + 0.001
@@ -2138,7 +2216,8 @@ export class World {
         ? 'wood'
         : this.mapId === 'italian-town' ||
             this.mapId === 'shipment' ||
-            this.mapId === 'de-castle'
+            this.mapId === 'de-castle' ||
+            this.mapId === 'de-dust2'
           ? 'stone'
           : 'ice';
     if (feetY === undefined || this.surfaceBoxes.length === 0) return surface;
@@ -2156,6 +2235,10 @@ export class World {
   }
 
   isPointClear(x: number, z: number, clearance = 0.46): boolean {
+    if (this.mapId === 'de-dust2') {
+      if (Math.abs(x) > DUST2_HALF_X - clearance || Math.abs(z) > 43.6 - clearance) return false;
+      return !dust2NavExtraBlocked(x, z);
+    }
     const limX =
       this.mapId === 'shipment'
         ? SHIPMENT_HALF_X - clearance
@@ -2179,6 +2262,13 @@ export class World {
   }
 
   raycast(origin: THREE.Vector3, direction: THREE.Vector3, maxDistance = 220): WorldRayHit | null {
+    if (this.mapId === 'de-dust2') {
+      if (this.dust2Collider) {
+        return this.dust2Collider.raycast(origin, direction, maxDistance);
+      }
+      const fallbackFloor = rayPlaneY(origin, direction, 0, maxDistance);
+      return fallbackFloor ? { ...fallbackFloor, kind: 'floor' } : null;
+    }
     let best: WorldRayHit | null = null;
 
     const consider = (hit: { distance: number; point: THREE.Vector3; normal: THREE.Vector3 } | null, kind: SurfaceKind) => {

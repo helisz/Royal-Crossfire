@@ -27,6 +27,7 @@ export interface MapMeta {
   blurb: string;
   size: string;
   mode: 'tdm' | 'zombie';
+  classic?: boolean;
 }
 
 export const MAPS: readonly MapMeta[] = [
@@ -61,6 +62,15 @@ export const MAPS: readonly MapMeta[] = [
     blurb: 'A sunlit Florentine piazza and arched loggia terrace link the Arno quay to the bell-tower courtyard.',
     size: '72×48m',
     mode: 'tdm',
+  },
+  {
+    id: 'de-dust2',
+    name: 'Dust II',
+    tag: 'Classic · 3 lanes',
+    blurb: 'Classic desert citadel: clash across A Long, Mid Doors, A-Short Catwalk, and B Tunnels.',
+    size: '87×103m',
+    mode: 'tdm',
+    classic: true,
   },
   {
     id: 'spooky-house',
@@ -675,6 +685,7 @@ export function sanitizeConfig(input: Partial<MatchConfig> | null | undefined): 
     raw.mapId === 'shipment' ||
     raw.mapId === 'italian-town' ||
     raw.mapId === 'de-castle' ||
+    raw.mapId === 'de-dust2' ||
     raw.mapId === 'spooky-house'
       ? raw.mapId
       : 'ice-arena';

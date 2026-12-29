@@ -282,17 +282,55 @@ export function MainMenu({
         </div>
 
         <div className="briefing">
-          <section className={'atlas' + (castle || activeMap.id === 'shipment' || activeMap.id === 'italian-town' ? '' : ' atlas--compact')}>
+          <section className={'atlas' + (castle || activeMap.id === 'shipment' || activeMap.id === 'italian-town' || activeMap.id === 'de-dust2' ? '' : ' atlas--compact')}>
             {castle && <img src={import.meta.env.BASE_URL + 'arenas/de-castle.webp'} alt="" />}
             {activeMap.id === 'shipment' && <img src={import.meta.env.BASE_URL + 'arenas/shipment.webp'} alt="" />}
             {activeMap.id === 'italian-town' && <img src={import.meta.env.BASE_URL + 'arenas/italian-town.webp'} alt="" />}
+            {activeMap.id === 'de-dust2' && <img src={import.meta.env.BASE_URL + 'arenas/de-dust2.webp'} alt="" />}
             <div className="atlas-caption">
-              <small>{activeMap.size}　 /　 {activeMap.tag}</small>
+              <small>
+                {activeMap.size}　 /　 {activeMap.tag}
+                {activeMap.classic && (
+                  <span
+                    style={{
+                      marginLeft: 8,
+                      padding: '1px 6px',
+                      background: '#a8332c',
+                      color: '#f8efe0',
+                      borderRadius: 3,
+                      fontWeight: 800,
+                      letterSpacing: '0.08em',
+                      fontSize: '0.78em',
+                    }}
+                  >
+                    CLASSIC
+                  </span>
+                )}
+              </small>
               <h2>{activeMap.name}</h2><p>{activeMap.blurb}</p>
             </div>
             <div className="atlas-list" role="group" aria-label="Map">
               {visibleMaps.map((map, index) => <button key={map.id} type="button" aria-pressed={map.id === activeMap.id}
-                onClick={() => setConfig({ mapId: map.id })}><span>0{index + 1}</span>{map.name}</button>)}
+                onClick={() => setConfig({ mapId: map.id })}>
+                <span>0{index + 1}</span>{map.name}
+                {map.classic && (
+                  <em
+                    style={{
+                      marginLeft: 6,
+                      padding: '1px 5px',
+                      background: '#a8332c',
+                      color: '#f8efe0',
+                      borderRadius: 2,
+                      fontStyle: 'normal',
+                      fontSize: '0.68em',
+                      fontWeight: 800,
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    CLASSIC
+                  </em>
+                )}
+              </button>)}
             </div>
           </section>
           <div className="orders">

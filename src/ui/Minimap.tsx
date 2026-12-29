@@ -27,6 +27,13 @@ import {
   SHIPMENT_NE_ANNEX,
 } from '../game/world/shipmentData';
 import { CASTLE_MINIMAP, CASTLE_SITES } from '../game/world/castleData';
+import {
+  DUST2_HALF_X,
+  DUST2_HALF_Z,
+  DUST2_MINIMAP_RECTS,
+  DUST2_OVERPASS,
+  DUST2_SITES,
+} from '../game/world/dust2Data';
 import type { MapId, RadarBlip } from '../game/types';
 
 interface MinimapProps {
@@ -49,7 +56,9 @@ export function Minimap({ mapId, blips }: MinimapProps) {
         ? ITALIAN_HALF_X
         : mapId === 'de-castle'
           ? CASTLE_MINIMAP.half
-          : ARENA_HALF_X;
+          : mapId === 'de-dust2'
+            ? DUST2_HALF_X
+            : ARENA_HALF_X;
   const halfZ =
     mapId === 'shipment'
       ? SHIPMENT_HALF_Z
@@ -57,7 +66,9 @@ export function Minimap({ mapId, blips }: MinimapProps) {
         ? ITALIAN_HALF_Z
         : mapId === 'de-castle'
           ? CASTLE_MINIMAP.half
-          : ARENA_HALF_Z;
+          : mapId === 'de-dust2'
+            ? DUST2_HALF_Z
+            : ARENA_HALF_Z;
 
   return (
     <div className="hud-minimap" aria-label="Radar minimap">
@@ -198,6 +209,54 @@ export function Minimap({ mapId, blips }: MinimapProps) {
                       textAnchor="middle"
                       fontSize={2.6}
                       fontWeight={700}
+                      fill="var(--ink-line)"
+                    >
+                      {label}
+                    </text>
+                  );
+                })}
+              </>
+            ) : mapId === 'de-dust2' ? (
+              <>
+                {/* Dark masonry outer backdrop + crisp walkable Dust II radar silhouette */}
+                <rect
+                  x={-halfX}
+                  y={-halfZ}
+                  width={halfX * 2}
+                  height={halfZ * 2}
+                  className="minimap-building"
+                />
+                {DUST2_MINIMAP_RECTS.map(([rx, rz, rw, rd], idx) => (
+                  <rect
+                    key={`d2-${idx}`}
+                    x={rx}
+                    y={rz}
+                    width={rw}
+                    height={rd}
+                    className="minimap-zone"
+                  />
+                ))}
+                {/* A-Short Catwalk overpass outline */}
+                <rect
+                  x={DUST2_OVERPASS.minX}
+                  y={DUST2_OVERPASS.minZ}
+                  width={DUST2_OVERPASS.maxX - DUST2_OVERPASS.minX}
+                  height={DUST2_OVERPASS.maxZ - DUST2_OVERPASS.minZ}
+                  fill="none"
+                  stroke="var(--ink-line)"
+                  strokeWidth={0.32}
+                  strokeDasharray="0.9 0.45"
+                />
+                {(['A', 'B'] as const).map((label) => {
+                  const site = DUST2_SITES[label];
+                  return (
+                    <text
+                      key={`d2-site-${label}`}
+                      x={site.x}
+                      y={site.z + 1.0}
+                      textAnchor="middle"
+                      fontSize={3.2}
+                      fontWeight={800}
                       fill="var(--ink-line)"
                     >
                       {label}

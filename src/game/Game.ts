@@ -110,6 +110,8 @@ import { setInkOutlinesVisible } from './inkOutline';
 import { PostFX } from './postfx';
 import { smoothSceneTextures } from './artKit';
 import { castleVariantFor, preloadCastleGltf, type CastleVariant } from './world/buildDeCastle';
+import { preloadDust2Gltf } from './world/buildDust2';
+import { DUST2_HALF_X, DUST2_OVERPASS, onDust2Catwalk } from './world/dust2Data';
 import { createFlashbang, createFragGrenade, type ThrowableModel } from './throwableModels.js';
 import { buildWeaponSlots, GameStore } from './store';
 import {
@@ -835,6 +837,7 @@ export class Game implements ZombieHost {
     setCastleHighRes(highResArmor);
     await Promise.all([
       mapId === 'de-castle' ? preloadCastleGltf(variant) : Promise.resolve(),
+      mapId === 'de-dust2' ? preloadDust2Gltf() : Promise.resolve(),
       preloadCastleWeaponModels(),
       preloadCastleCharacter(highResArmor),
       preloadCastleFpArms(),
@@ -3259,12 +3262,15 @@ export class Game implements ZombieHost {
   }
 
   private strikeFloor(x: number, z: number): number {
-    return this.world.mapId === 'de-castle' && onCastleGallery(x, z, Infinity)
-      ? 4.6 : this.world.groundHeight(x, z);
+    if (this.world.mapId === 'de-castle' && onCastleGallery(x, z, Infinity)) return 4.6;
+    if (this.world.mapId === 'de-dust2' && onDust2Catwalk(x, z, Infinity)) return DUST2_OVERPASS.upperY;
+    return this.world.groundHeight(x, z);
   }
 
   private strikeCoordinate(value: number): number {
-    return this.world.mapId === 'de-castle' ? clamp(value, -CASTLE_HALF, CASTLE_HALF) : value;
+    if (this.world.mapId === 'de-castle') return clamp(value, -CASTLE_HALF, CASTLE_HALF);
+    if (this.world.mapId === 'de-dust2') return clamp(value, -DUST2_HALF_X, DUST2_HALF_X);
+    return value;
   }
 
   private launchCruiseMissile(): void {

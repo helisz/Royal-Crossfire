@@ -7,6 +7,7 @@ const ENVIRONMENT_FILES: Record<MapId, string> = {
   'shipment': 'hdri/snowy_park_01_1k.hdr',
   'italian-town': 'hdri/qwantani_afternoon_puresky_1k.hdr',
   'de-castle': 'hdri/qwantani_afternoon_puresky_1k.hdr',
+  'de-dust2': 'hdri/qwantani_afternoon_puresky_1k.hdr',
   'spooky-house': 'hdri/snowy_park_01_1k.hdr',
 };
 
@@ -15,6 +16,7 @@ export const ENVIRONMENT_INTENSITY: Record<MapId, number> = {
   'shipment': 0.95,
   'italian-town': 0.95,
   'de-castle': 0.92,
+  'de-dust2': 0.96,
   'spooky-house': 0.55,
 };
 
