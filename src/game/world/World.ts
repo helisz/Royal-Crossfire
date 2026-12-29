@@ -81,7 +81,8 @@ import {
   resolveCastleTowerCircles,
 } from './castleData';
 import { CASTLE_COLLIDERS } from './castleColliders';
-import { addCastleVisuals, type CastleVariant } from './buildDeCastle';
+import { hitMonument, monumentIndex } from './monumentRays';
+import { addCastleVisuals, getLoadedCastleGltf, type CastleVariant } from './buildDeCastle';
 import {
   createShipmentDeckTextures,
   createShipmentPanelTextures,
@@ -390,6 +391,7 @@ export class World {
   readonly interiorBoxes: THREE.Box3[] = [];
   readonly boundaryBoxes: THREE.Box3[] = [];
   readonly nav: NavGrid;
+  private monument: ReturnType<typeof monumentIndex> = null;
   readonly raySolids: RaySolid[] = [];
   readonly materials: THREE.Material[] = [];
   private readonly surfaceBoxes: Array<{ box: THREE.Box3; surface: SoundSurface }> = [];
@@ -474,6 +476,8 @@ export class World {
       this.scene.fog = new THREE.Fog(0xdadfdc, 25, 138);
       this.setupCastleLights();
       this.buildSky();
+      const loaded = getLoadedCastleGltf(castleVariant);
+      if (loaded) this.monument = monumentIndex(loaded.scene);
       const castleNavBoxes = this.buildCastleColliders();
       this.buildCastleBoundary();
       if (addCastleVisuals(this.scene, castleVariant)) {
@@ -886,6 +890,7 @@ export class World {
   /** Build interior/ray colliders from the generated Blender collision layer. */
   /** Visibility test for sun/glare: solid castle colliders only, skipping invisible perimeter backstops. */
   isSunBlocked(origin: THREE.Vector3, direction: THREE.Vector3, maxDistance = 90): boolean {
+    if (this.monument && hitMonument(this.monument, origin, direction, maxDistance)) return true;
     for (const solid of this.raySolids) {
       if (this.boundaryBoxes.includes(solid.box)) continue;
       const hit = rayBox(origin, direction, solid.box, maxDistance);
@@ -897,6 +902,8 @@ export class World {
   private buildCastleColliders(): THREE.Box3[] {
     const blockers: THREE.Box3[] = [];
     for (const c of CASTLE_COLLIDERS) {
+      // Retain approximate ray boxes only for a headless world with no GLB.
+      if (this.monument && /^(courtyard_pool|plinth|hoof|equestrian)$/.test(c.name)) continue;
       const box = makeBox(c.minX, c.maxX, c.minY, c.maxY, c.minZ, c.maxZ);
       if (c.mode === 'solid') {
         this.interiorBoxes.push(box);
@@ -2177,6 +2184,8 @@ export class World {
     for (const solid of this.raySolids) {
       consider(rayBox(origin, direction, solid.box, maxDistance), solid.kind);
     }
+
+    if (this.monument) consider(hitMonument(this.monument, origin, direction, maxDistance), 'wall');
 
     // Floor.
     const floorHit = rayPlaneY(origin, direction, 0, maxDistance);
