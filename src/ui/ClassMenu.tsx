@@ -153,7 +153,7 @@ export function ClassMenu({
 
   // Start keyboard focus on the selected tab so Enter/Tab work without a mouse.
   useEffect(() => {
-    const target = panelRef.current?.querySelector<HTMLElement>('.class-select-tab.is-active, .folio [aria-pressed=true]');
+    const target = panelRef.current?.querySelector<HTMLElement>('.armoury-tab[aria-pressed=true]');
     target?.focus({ preventScroll: true });
   }, []);
 
@@ -168,7 +168,7 @@ export function ClassMenu({
     const primary = WEAPONS[mainGun];
     const secondary = WEAPONS[shortGun];
     return (
-      <div className="armoury" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="armoury" ref={panelRef} role="dialog" aria-modal="true" aria-label={title}>
         <div className="armoury-art" aria-hidden="true">
           {TDM_CLASS_ORDER.map(id => (
             <img key={id} src={CLASS_BACKGROUNDS[id]} alt="" draggable={false}
@@ -178,11 +178,8 @@ export function ClassMenu({
         <button type="button" className="armoury-back" onClick={onCancel}>
           ←　{mode === 'pre' ? 'Back' : 'Cancel'}
         </button>
-        <div className="folio" ref={panelRef}>
-          <header><span>{match.playerTeam} team　 /　 {title}</span>
-            <span>{match.mapId === 'spooky-house' ? 'Zombie survival' : 'Team deathmatch'}</span>
-          </header>
-          <nav role="group" aria-label="Class">
+          <nav className="armoury-class-nav" role="group" aria-label="Class">
+          <span className="class-nav-label">CHOOSE CLASS</span>
             {TDM_CLASS_ORDER.map(id => (
               <button type="button" key={id} aria-pressed={selected === id}
                 className="armoury-tab"
@@ -190,12 +187,24 @@ export function ClassMenu({
                 <ClassGlyph classId={id} size={18} /> {TDM_CLASSES[id].name}
               </button>
             ))}
-          </nav>
+        </nav>
+        <div className="folio">
+          <header><span>{match.playerTeam} team　 /　 {title}</span>
+            <span>{match.mapId === 'spooky-house' ? 'Zombie survival' : 'Team deathmatch'}</span>
+          </header>
           <article key={selected} aria-live="polite">
             <h2>{selectedDef.name}</h2>
             <p>{selectedDef.tagline}</p>
+            <div className="sidearm-slot" role="group" aria-label="Sidearm">
+              <span className="slot-number">01</span>
+              <div className="sidearm-copy"><small>SIDEARM</small><strong>{secondary.name}</strong>
+                <span>{secondary.damage} DMG　{secondary.magSize} MAG</span></div>
+              <button type="button" aria-pressed="true" aria-label={'Sidearm: ' + secondary.name + ', selected'}>
+                <img src={import.meta.env.BASE_URL + 'guns/small/pistol.png'} alt="" /><span>PISTOL</span>
+              </button>
+            </div>
             <div className="armoury-primary">
-              <div><small>{gamepadMode ? 'Y' : '2'}　 /　 Primary · {primary.mode}{gamepadMode ? '　 /　 Y to change' : ''}</small>
+              <div><small>02　 /　 Primary · {primary.mode}{gamepadMode ? '　 /　 Y to change' : ''}</small>
                 <strong>{primary.name}</strong>
                 <span>{primary.damage} DMG　{primary.magSize} MAG　{primary.range}m</span>
               </div>
@@ -222,7 +231,6 @@ export function ClassMenu({
           <footer>
             <div>
               {mode === 'live' && <small>Now · {currentClassId} {pendingClassId && ' / Next · ' + pendingClassId}</small>}
-              <span>{gamepadMode ? 'Y' : '1'}　{secondary.name}</span>
               {!zombie && <b><ThrowableIcon throwable={selectedDef.throwableId} size={16} />{throwable.name} ×{selectedDef.throwableCount}</b>}
             </div>
             <button type="button" className="ui-cta" onClick={onConfirm}>{confirmLabel}　→</button>

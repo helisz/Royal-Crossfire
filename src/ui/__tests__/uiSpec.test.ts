@@ -98,7 +98,7 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(read('src/styles/ink-ui.css')).not.toContain('brightness(0.32)');
   });
 
-  it('ships hand-drawn SVG + rendered PNG weapon icons for all 5 guns', () => {
+  it('ships model-based silhouette SVG + rendered PNG weapon icons for all 5 guns', () => {
     for (const weapon of ['pistol', 'smg', 'sniper', 'shotgun', 'lmg']) {
       const svgPath = `public/guns/${weapon}.svg`;
       const pngPath = `public/guns/${weapon}.png`;
@@ -106,7 +106,7 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
       expect(existsSync(resolve(ROOT, pngPath)), `${pngPath} exists`).toBe(true);
       const svg = read(svgPath);
       expect(svg).toContain('#2B241E');
-      expect(svg).toContain('#B89455');
+      expect(svg).toContain('<path');
       expect(svg).toMatch(/viewBox="[^"]+"/);
       expect(readPngSize(pngPath)).toEqual([1024, 512]);
       expect(readFileSync(resolve(ROOT, pngPath)).length).toBeGreaterThan(8000);

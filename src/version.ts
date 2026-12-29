@@ -1,2 +1,3 @@
-/** Build/push version, format: YYYY.MM.DD.HHmm in UTC+8 (updated on every push). */
-export const APP_VERSION = '2026.12.28.0819';
+/** Version of the commit used for this build, timestamped in UTC+8. */
+declare const __BUILD_VERSION__: string;
+export const APP_VERSION = __BUILD_VERSION__;
