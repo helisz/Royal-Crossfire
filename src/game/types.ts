@@ -374,6 +374,10 @@ export interface GameSnapshot {
   fps: number;
   /** Projected red target boxes for live enemies during the cruise missile overhead view. */
   cruiseTargets?: CruiseTargetBox[];
+  /** Cruise missile altitude above ground (meters). */
+  cruiseAlt?: number;
+  /** Cruise missile instantaneous speed (m/s). */
+  cruiseSpeed?: number;
   /** Progress (0..1) of the 8-launcher Attacker salvo overlay when active. */
   attackerFx?: number | null;
   /** Present only while a Zombie Survival run is active. */

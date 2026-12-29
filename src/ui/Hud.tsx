@@ -492,9 +492,35 @@ export function Hud({
   const crosshairStyle = { '--gap': `${player.spreadPx}px` } as CSSProperties;
 
   if (player.killstreakActive === 'cruise') {
+    const alt = Math.max(0, snapshot.cruiseAlt ?? 0);
+    const spd = Math.max(0, snapshot.cruiseSpeed ?? 0);
+    const altPct = Math.min(100, (alt / 60) * 100);
+    const spdPct = Math.min(100, (spd / 70) * 100);
     return (
       <div className="hud-root">
-        <div className="ks-cruise-overlay" role="status" aria-label="Cruise missile overhead view">
+        <div
+          className="ks-cruise-overlay"
+          role="status"
+          aria-label="Cruise missile overhead view"
+        >
+          <div className="ks-cruise-gauge ks-cruise-gauge--alt" aria-label={`Altitude ${alt} meters`}>
+            <span className="ks-cruise-gauge-label">ALT</span>
+            <div className="ks-cruise-gauge-track">
+              <div className="ks-cruise-gauge-ticks" aria-hidden="true" />
+              <div className="ks-cruise-gauge-fill" style={{ height: `${altPct}%` }} />
+            </div>
+            <strong className="ks-cruise-gauge-val">{alt}m</strong>
+          </div>
+
+          <div className="ks-cruise-gauge ks-cruise-gauge--spd" aria-label={`Speed ${spd} meters per second`}>
+            <span className="ks-cruise-gauge-label">SPD</span>
+            <div className="ks-cruise-gauge-track">
+              <div className="ks-cruise-gauge-ticks" aria-hidden="true" />
+              <div className="ks-cruise-gauge-fill" style={{ height: `${spdPct}%` }} />
+            </div>
+            <strong className="ks-cruise-gauge-val">{spd}m/s</strong>
+          </div>
+
           {(snapshot.cruiseTargets ?? []).map((t) => (
             <div
               key={t.id}
