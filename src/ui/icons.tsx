@@ -230,7 +230,7 @@ export function ClassIcon({ size, ...props }: IconProps) {
   );
 }
 
-/** Skill glyph used by the class cards, HUD slot 4 and the mobile skill button. */
+/** Skill glyph used by the class cards, HUD slot 3 and the mobile skill button. */
 export function SkillIcon({ skill, ...props }: IconProps & { skill: SkillId }) {
   if (skill === 'adrenaline') return <HeartIcon {...props} />;
   if (skill === 'ammoCache') return <AmmoIcon {...props} />;

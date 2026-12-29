@@ -859,6 +859,16 @@ export function Hud({
           {!zombieRun && (
             <>
               <div
+                className={`weapon-slot weapon-slot--skill slot-card${skillCooling ? ' is-cooling' : ' is-ready'}`}
+                title={`${tdmClass.skillName} skill`}
+              >
+                <span className={'slot-key' + (gamepadMode ? ' slot-key--pad' : '')}>
+                  {gamepadMode ? 'LB' : '3'}
+                </span>
+                {player.skillId && <SkillIcon skill={player.skillId} size={14} className="slot-icon" />}
+                <span className="slot-name">{tdmClass.skillName}</span>
+              </div>
+              <div
                 className={`weapon-slot weapon-slot--throwable slot-card${player.throwableCount <= 0 ? ' is-empty' : ''}`}
                 title={throwableDef ? `${throwableDef.name}, ${player.throwableCount} remaining` : 'No throwable'}
               >
@@ -868,16 +878,6 @@ export function Hud({
                 {player.throwableId && (
                   <ThrowableIcon throwable={player.throwableId} size={14} className="slot-icon" />
                 )}
-              </div>
-              <div
-                className={`weapon-slot weapon-slot--skill slot-card${skillCooling ? ' is-cooling' : ' is-ready'}`}
-                title={`${tdmClass.skillName} skill`}
-              >
-                <span className={'slot-key' + (gamepadMode ? ' slot-key--pad' : '')}>
-                  {gamepadMode ? 'LB' : '4'}
-                </span>
-                {player.skillId && <SkillIcon skill={player.skillId} size={14} className="slot-icon" />}
-                <span className="slot-name">{tdmClass.skillName}</span>
               </div>
             </>
           )}

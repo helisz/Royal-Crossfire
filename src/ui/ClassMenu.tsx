@@ -61,7 +61,7 @@ export function ClassMenu({
         handlersRef.current.onCancel();
         return;
       }
-      if ((event.code === 'ArrowLeft' || event.code === 'ArrowRight') && !(event.target as HTMLElement | null)?.closest('.weapon-choices')) {
+      if ((event.code === 'ArrowLeft' || event.code === 'ArrowRight') && !(event.target as HTMLElement | null)?.closest('.primary-choices')) {
         event.preventDefault();
         event.stopPropagation();
         const idx = Math.max(0, TDM_CLASS_ORDER.indexOf(handlersRef.current.selected));
@@ -119,7 +119,7 @@ export function ClassMenu({
         handlersRef.current.onSelect(next);
       };
       const cycleWeapon = (step: number) => {
-        const buttons = [...(panelRef.current?.querySelectorAll<HTMLButtonElement>('.weapon-choices button') ?? [])];
+        const buttons = [...(panelRef.current?.querySelectorAll<HTMLButtonElement>('.primary-choices button') ?? [])];
         const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
         if (index < 0) return false;
         buttons[(index + step + buttons.length) % buttons.length].focus();
@@ -195,37 +195,50 @@ export function ClassMenu({
           <article key={selected} aria-live="polite">
             <h2>{selectedDef.name}</h2>
             <p>{selectedDef.tagline}</p>
-            <div className="sidearm-slot" role="group" aria-label="Sidearm">
-              <span className="slot-number">01</span>
-              <div className="sidearm-copy"><small>SIDEARM</small><strong>{secondary.name}</strong>
-                <span>{secondary.damage} DMG　{secondary.magSize} MAG</span></div>
-              <button type="button" aria-pressed="true" aria-label={'Sidearm: ' + secondary.name + ', selected'}>
-                <img src={import.meta.env.BASE_URL + 'guns/small/pistol.png'} alt="" /><span>PISTOL</span>
-              </button>
-            </div>
-            <div className="armoury-primary">
-              <div><small>02　 /　 Primary · {primary.mode}{gamepadMode ? '　 /　 Y to change' : ''}</small>
-                <strong>{primary.name}</strong>
-                <span>{primary.damage} DMG　{primary.magSize} MAG　{primary.range}m</span>
+            <section className="loadout-section" aria-label="Sidearm">
+              <div className="armoury-primary loadout-heading">
+                <div><small>01　 /　 SIDEARM · {secondary.mode}</small>
+                  <strong>{secondary.name}</strong>
+                  <span>{secondary.damage} DMG　{secondary.magSize} MAG　{secondary.range}m</span></div>
+                <img src={import.meta.env.BASE_URL + 'guns/pistol.png'} alt="" />
               </div>
-              <img src={import.meta.env.BASE_URL + 'guns/' + mainGun + '.png'} alt="" />
-            </div>
-            <div className="weapon-choices" role="group" aria-label="Primary weapon">
-              {(['shotgun', 'smg', 'lmg', 'sniper'] as const).map(id => <button key={id} type="button"
-                aria-pressed={mainGun === id} onClick={() => onPrimarySelect(id)}>
-                <img src={import.meta.env.BASE_URL + 'guns/small/' + id + '.png'} alt="" />
-                <span>{id === 'lmg' ? 'HMG' : id.toUpperCase()}</span>
-              </button>)}
-            </div>
-            {zombie ? <p className="survival-note">Survival uses its own rules. Class skills and throwables are unavailable.</p> : <><b><SkillIcon skill={selectedDef.skillId} size={21} />
-              {gamepadMode ? 'LB' : '4'}　{selectedDef.skillName}　 /　{selectedDef.skillCooldown}s</b>
-            <p>{selectedDef.skillBlurb}</p>
-            </>}
+              <div className="weapon-choices sidearm-choices" role="group" aria-label="Sidearm">
+                <button type="button" aria-pressed="true" aria-label={'Sidearm: ' + secondary.name + ', selected'}>
+                  <img src={import.meta.env.BASE_URL + 'guns/small/pistol.png'} alt="" /><span>PISTOL</span>
+                </button>
+              </div>
+            </section>
+            <section className="loadout-section" aria-label="Primary weapon">
+              <div className="armoury-primary loadout-heading">
+                <div><small>02　 /　 PRIMARY · {primary.mode}{gamepadMode ? '　 /　 Y TO CHANGE' : ''}</small>
+                  <strong>{primary.name}</strong>
+                  <span>{primary.damage} DMG　{primary.magSize} MAG　{primary.range}m</span>
+                </div>
+                <img src={import.meta.env.BASE_URL + 'guns/' + mainGun + '.png'} alt="" />
+              </div>
+              <div className="weapon-choices primary-choices" role="group" aria-label="Primary weapon">
+                {(['shotgun', 'smg', 'lmg', 'sniper'] as const).map(id => <button key={id} type="button"
+                  aria-pressed={mainGun === id} onClick={() => onPrimarySelect(id)}>
+                  <img src={import.meta.env.BASE_URL + 'guns/small/' + id + '.png'} alt="" />
+                  <span>{id === 'lmg' ? 'HMG' : id.toUpperCase()}</span>
+                </button>)}
+              </div>
+            </section>
+            {zombie ? <p className="survival-note">Survival uses its own rules. Class skills and throwables are unavailable.</p> :
+              <section className="loadout-section class-ability" aria-label="Class skill">
+                <div className="armoury-primary loadout-heading">
+                  <div><small>03　 /　 CLASS SKILL · {gamepadMode ? 'LB' : 'KEY 3'}</small>
+                    <strong>{selectedDef.skillName}</strong>
+                    <span>{selectedDef.skillCooldown}s COOLDOWN</span></div>
+                  <span className="ability-icon"><SkillIcon skill={selectedDef.skillId} size={34} /></span>
+                </div>
+                <p>{selectedDef.skillBlurb}</p>
+              </section>}
             <details>
               <summary>Equipment details</summary>
               <p>{primary.name} · {primary.mode} · {primary.damage} DMG · {primary.magSize} MAG</p>
               <p>{secondary.name} · {secondary.mode} · {secondary.damage} DMG · {secondary.magSize} MAG · {secondary.range}m</p>
-              {!zombie && <p>{gamepadMode ? 'RB' : '3'} · {throwable.name}　{throwable.blurb}</p>}
+              {!zombie && <p>{gamepadMode ? 'RB' : 'G'} · {throwable.name}　{throwable.blurb}</p>}
             </details>
           </article>
           <footer>

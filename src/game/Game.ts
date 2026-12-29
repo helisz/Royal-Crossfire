@@ -2857,7 +2857,7 @@ export class Game implements ZombieHost {
     return true;
   }
 
-  /** Called by Bot when its random class action is skill 4. */
+  /** Called by Bot when its random class action is a skill. */
   public botUseSkill(bot: Bot): boolean {
     if (this.zombie || this.phase !== 'playing' || !bot.alive) return false;
     this.applyClassSkill(bot, bot.classId);
@@ -3360,7 +3360,7 @@ export class Game implements ZombieHost {
         else if (inp.wasPressed('Digit5')) requested = order[4] ?? null;
       } else {
         if (inp.wasPressed('KeyG') || inp.wasGamepadPressed('throwable')) this.throwThrowable();
-        if (inp.wasPressed('Digit4') || inp.wasGamepadPressed('skill')) this.useSkill();
+        if (inp.wasPressed('Digit3') || inp.wasGamepadPressed('skill')) this.useSkill();
       }
       if (!requested && wheel !== 0 && order.length > 0) {
         const idx = Math.max(0, order.indexOf(this.activeWeapon));

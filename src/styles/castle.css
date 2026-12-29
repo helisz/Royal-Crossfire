@@ -853,3 +853,97 @@
   }
   .folio { margin-top: 28vh; }
 }
+
+/* Loadout rows share the same hierarchy and align with the angled panel. */
+.armoury .armoury-class-nav {
+  width: min(27vw, 340px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.armoury .class-nav-label { grid-column: 1; }
+.armoury .armoury-class-nav .armoury-tab {
+  justify-content: flex-start;
+  min-height: 48px;
+  padding-inline: 18px;
+  clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+}
+.armoury .armoury-class-nav .armoury-tab:nth-of-type(1) { margin-left: 16px; margin-right: 0; }
+.armoury .armoury-class-nav .armoury-tab:nth-of-type(2) { margin-left: 8px; margin-right: 8px; }
+.armoury .armoury-class-nav .armoury-tab:nth-of-type(3) { margin-left: 0; margin-right: 16px; }
+.folio .loadout-section {
+  border-top: 1px solid var(--brass-main);
+  padding: 1vh 0;
+}
+.folio .loadout-section .loadout-heading {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-height: clamp(44px, 8vh, 74px);
+}
+.folio .loadout-heading strong {
+  font-size: clamp(16px, 1.55vw, 24px);
+  margin: .12em 0;
+}
+.folio .loadout-heading img { max-height: 8vh; }
+.folio .weapon-choices { margin: .6vh 0 0; }
+.folio .sidearm-choices button { grid-column: 1; }
+.folio .class-ability .ability-icon {
+  width: 44%; max-height: 8vh;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--team-red);
+}
+.folio .class-ability p {
+  margin: .35em 0 0;
+  font: 600 clamp(14px, 1.15vw, 18px)/1.25 var(--font-body);
+  text-transform: none;
+}
+.ui-layer .briefing .ui-team-btn.is-active .ui-team-flag {
+  color: var(--parchment-bg) !important;
+  stroke: var(--parchment-bg) !important;
+}
+@media (max-height: 550px) {
+  .armoury .armoury-class-nav { width: min(30vw, 260px); }
+  .armoury .armoury-class-nav .armoury-tab { min-height: 38px; padding-inline: 12px; }
+  .folio .loadout-section { padding: 5px 0; }
+  .folio .loadout-section .loadout-heading { min-height: 39px; }
+  .folio .loadout-heading strong { font-size: 16px; }
+  .folio .loadout-heading img { max-height: 38px; }
+  .folio .class-ability .ability-icon { max-height: 38px; }
+}
+@media (max-aspect-ratio: 6/5) {
+  .armoury .armoury-class-nav { top: calc(var(--safe-top) + 10vh); width: min(45vw, 245px); }
+  .armoury .armoury-class-nav .armoury-tab { min-height: 34px; }
+  .folio { margin-top: 31vh; }
+}
+.folio article {
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-main) transparent;
+}
+.folio article::-webkit-scrollbar { width: 5px; }
+.folio article::-webkit-scrollbar-thumb { background: var(--brass-main); }
+@media (max-height: 550px) and (min-aspect-ratio: 6/5) {
+  .folio .loadout-section { padding: 3px 0; }
+  .folio .sidearm-choices { position: absolute; right: 0; top: 3px; width: 27%; margin: 0; }
+  .folio .loadout-section[aria-label='Sidearm'] { position: relative; }
+  .folio .loadout-section[aria-label='Sidearm'] .loadout-heading img { visibility: hidden; }
+  .folio .sidearm-choices button { width: 100%; min-height: 36px; }
+  .folio .sidearm-choices img { height: 20px; }
+  .folio .loadout-section .loadout-heading { min-height: 35px; }
+  .folio .primary-choices button { min-height: 33px; }
+  .folio .primary-choices img { height: 17px; }
+  .folio .class-ability p { margin: 1px 0 0; font-size: 13px; line-height: 1.1; }
+}
+.folio .sidearm-choices { grid-template-columns: minmax(0, 1fr); }
+@media (max-height: 550px) and (min-aspect-ratio: 6/5) {
+  .folio h2 { font-size: min(7vh, 6vw); }
+  .folio .loadout-heading :is(small, span) { font-size: 12px; }
+  .folio .loadout-heading strong { margin: 0; }
+  .folio .primary-choices button { min-height: 30px; }
+}
+.folio .sidearm-choices button { width: calc((100% - 18px) / 4); }
+@media (max-height: 550px) and (min-aspect-ratio: 6/5) {
+  .folio header { padding-bottom: 3px; }
+  .folio h2 { font-size: min(6vh, 6vw); }
+  .folio .loadout-section { padding: 2px 0; }
+  .folio .sidearm-choices button { width: 100%; }
+}

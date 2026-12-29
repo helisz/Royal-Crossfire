@@ -8,7 +8,7 @@ const CONTROLS: Array<[string, string]> = [
   ['R', 'Reload'],
   ['1 / 2', 'Sidearm / Primary'],
   ['G', 'Throwable'],
-  ['4', 'Class skill'],
+  ['3', 'Class skill'],
   ['B', 'Change class'],
   ['Shift', 'Sprint'],
   ['Space', 'Jump'],

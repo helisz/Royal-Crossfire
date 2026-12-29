@@ -177,12 +177,12 @@ export function TouchLayoutEditor({ layout, viewport, onSave, onCancel }: TouchL
           <span className="touch-btn-label">SWAP</span>
         </EditorButton>
         <EditorButton {...common('throw')} className="tdm-dock-btn tdm-dock-btn--throw" label="Grenade">
-          <span className="tdm-dock-key" aria-hidden="true">3</span>
+          <span className="tdm-dock-key" aria-hidden="true">G</span>
           <GrenadeIcon size={18} />
           <span className="tdm-dock-label">THROW</span>
         </EditorButton>
         <EditorButton {...common('skill')} className="tdm-dock-btn tdm-dock-btn--skill" label="Class skill">
-          <span className="tdm-dock-key" aria-hidden="true">4</span>
+          <span className="tdm-dock-key" aria-hidden="true">3</span>
           <SkillIcon skill="adrenaline" size={18} />
           <span className="tdm-dock-label">SKILL</span>
         </EditorButton>

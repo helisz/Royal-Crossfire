@@ -95,7 +95,7 @@ export function TdmTouchLayer({
         if (!throwDisabled) onThrow();
       })}
     >
-      <span className="tdm-dock-key" aria-hidden="true">3</span>
+      <span className="tdm-dock-key" aria-hidden="true">G</span>
       {player.throwableId === 'flashbang' ? <FlashbangIcon size={18} /> : <GrenadeIcon size={18} />}
       <span className="tdm-dock-label">
         <span className="tdm-dock-name">{throwable?.shortName ?? 'THROW'}</span>
@@ -124,7 +124,7 @@ export function TdmTouchLayer({
             strokeWidth="2" strokeDasharray="1" strokeDashoffset={player.skillCooldown / classDef.skillCooldown} />
         </svg>
       )}
-      <span className="tdm-dock-key" aria-hidden="true">4</span>
+      <span className="tdm-dock-key" aria-hidden="true">3</span>
       {player.skillId ? <SkillIcon skill={player.skillId} size={18} /> : <ClassIcon size={18} />}
       <span className="tdm-dock-label">{cooling ? cooldownSeconds + 's' : 'READY'}</span>
     </button>
@@ -154,13 +154,13 @@ export function TdmTouchLayer({
       {player.alive && (
         customLayout ? (
           <>
-            {throwButton}
             {skillButton}
+            {throwButton}
           </>
         ) : (
           <div className="tdm-dock" aria-label="Class actions">
-            {throwButton}
             {skillButton}
+            {throwButton}
           </div>
         )
       )}

@@ -264,6 +264,17 @@ async function main() {
   await audit('main');
   await clickSel('.ui-play'); await sleep(250); await audit('mode');
   await clickSel('.ui-mode-card--tdm'); await sleep(250); await audit('deploy');
+  for (const team of ['blue', 'red']) {
+    await clickSel('.ui-team-btn--' + team);
+    const contrast = await evalJs(`(() => {
+      const flag = document.querySelector('.ui-team-btn--${team} .ui-team-flag');
+      const style = getComputedStyle(flag);
+      return style.color === 'rgb(239, 229, 206)' && style.stroke === 'rgb(239, 229, 206)';
+    })()`);
+    if (!contrast) fail('Selected ' + team + ' flag is not light enough');
+    else pass('Selected ' + team + ' flag uses parchment');
+  }
+  await clickSel('.ui-team-btn--blue');
   for (let i = 1; i <= 4; i++) {
     await clickSel('.atlas-list button:nth-child(' + i + ')');
     if (!await evalJs(`document.querySelector('.atlas-list button:nth-child(${i})')?.getAttribute('aria-pressed') === 'true' && !!document.querySelector('.briefing .orders')`))
@@ -299,7 +310,7 @@ async function main() {
     const ok = await evalJs(`(() => {
       const back = document.querySelector('.armoury-back')?.getBoundingClientRect();
       const nav = document.querySelector('.armoury-class-nav')?.getBoundingClientRect();
-      const sidearm = document.querySelector('.sidearm-slot button[aria-pressed="true"]')?.getBoundingClientRect();
+      const sidearm = document.querySelector('.sidearm-choices button[aria-pressed="true"]')?.getBoundingClientRect();
       if (!back || !nav || !sidearm) return false;
       const separate = back.bottom <= nav.top || back.top >= nav.bottom || back.right <= nav.left || back.left >= nav.right;
       return separate && nav.width > 0 && sidearm.width > 0 &&
@@ -312,8 +323,8 @@ async function main() {
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   await sleep(150);
   for (let i = 1; i <= 4; i++) {
-    await clickSel('.weapon-choices button:nth-child(' + i + ')');
-    if (!await evalJs(`document.querySelector('.weapon-choices button:nth-child(${i})')?.getAttribute('aria-pressed') === 'true'`))
+    await clickSel('.primary-choices button:nth-child(' + i + ')');
+    if (!await evalJs(`document.querySelector('.primary-choices button:nth-child(${i})')?.getAttribute('aria-pressed') === 'true'`))
       fail('Primary weapon selection failed: ' + i);
   }
 
@@ -328,6 +339,27 @@ async function main() {
     await evalJs(force);
     await sleep(120);
   }
+  const bindings = await evalJs(`(() => {
+    const g = window.__royalCrossfire, inp = g.input;
+    const old = [inp.wasPressed, inp.wasGamepadPressed, inp.consumeWheel, g.useSkill, g.throwThrowable, g.startWeaponSwitch];
+    const originalZombie = g.zombie, originalWeapons = g.ownedWeapons, originalActive = g.activeWeapon, originalSwitch = g.weaponSwitch;
+    const calls = []; let key = '', pad = '';
+    try {
+      inp.wasPressed = k => key === k; inp.wasGamepadPressed = k => pad === k; inp.consumeWheel = () => 0;
+      g.useSkill = () => calls.push('skill'); g.throwThrowable = () => calls.push('throw');
+      g.startWeaponSwitch = id => calls.push(id);
+      const run = (k, p) => { key = k; pad = p; calls.length = 0; g.weaponSwitch = null; g.updateWeaponState(.016); return calls.join(','); };
+      const result = [run('Digit3', ''), run('Digit4', ''), run('KeyG', ''), run('', 'skill'), run('', 'throwable')];
+      g.zombie = {}; g.ownedWeapons = ['pistol', 'smg', 'shotgun', 'sniper']; g.activeWeapon = 'smg';
+      result.push(run('Digit3', ''), run('Digit4', ''));
+      return result.join('|');
+    } finally {
+      [inp.wasPressed, inp.wasGamepadPressed, inp.consumeWheel, g.useSkill, g.throwThrowable, g.startWeaponSwitch] = old;
+      g.zombie = originalZombie; g.ownedWeapons = originalWeapons; g.activeWeapon = originalActive; g.weaponSwitch = originalSwitch;
+    }
+  })()`);
+  if (bindings !== 'skill||throw|skill|throw|shotgun|sniper') fail('Incorrect skill, throwable or zombie weapon bindings: ' + bindings);
+  else pass('TDM skill 3, throwable G and gamepad bindings; zombie slots preserved');
   await audit('hud');
   await evalJs(`(() => { window.__royalCrossfire.pause('Paused.'); })()`); await sleep(300); await audit('pause');
   await evalJs(`(() => { const g = window.__royalCrossfire; g.phase = 'playing'; g.pauseReason = ''; g.endMatch('time'); })()`); await sleep(420); await audit('results');

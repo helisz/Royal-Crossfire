@@ -74,13 +74,13 @@ The production site is deployed by `.github/workflows/deploy.yml` on pushes to `
 
 Blue (you plus friendly bots) fights red bots. The default is 5v5; team sizes range from 1v1 to 10v10 with presets for 1v1, 3v3, 5v5, and 10v10. The match ends at the kill limit or when the timer expires, and the higher score at the end of the timer wins.
 
-Each TDM life uses one class. Slots 1 and 2 are the class's actual guns, slot 2 is the spawn weapon, the class throwable sits on `G` (slot 3 in the loadout row), and slot 4 is the class skill:
+Each TDM life uses one class. Slot 1 is the pistol, slot 2 is a player-selected primary, the class throwable uses `G`, and slot 3 is the class skill. Bots retain their class's default primary:
 
 | Class | Slot 1 | Slot 2 (spawn) | Throwable | Skill (cooldown) |
 |---|---|---|---|---|
-| Assault | Rustbore 12 | Rattler SMG | Frag Grenade ×1 | Adrenaline (15s) |
-| Support | P-9 Sidearm | M250 Butcher | Frag Grenade ×2 | Ammo Cache (15s) |
-| Recon | P-9 Sidearm | Longshot 90 | Flashbang ×1 | Mark (20s) |
+| Assault | P-9 Sidearm | Player choice | Frag Grenade ×1 | Adrenaline (15s) |
+| Support | P-9 Sidearm | Player choice | Frag Grenade ×2 | Ammo Cache (15s) |
+| Recon | P-9 Sidearm | Player choice | Flashbang ×1 | Mark (20s) |
 
 Difficulty changes bot behaviour, not player health or damage. Bots are assigned a random class at spawn and again on respawn; a bot fields its class's slot-2 gun and uses that class's throwable and skill. Bots and the player use the castle knight models (blue/red) on every map; all five guns use the steampunk castle models.
 
@@ -272,8 +272,8 @@ Pistol, shotgun and HMG aim down iron sights and pull the gun in toward the body
 | `C` | Cycle stance: stand → crouch → prone |
 | `1` / `2` | Class guns: slot 1 short gun / slot 2 main gun |
 | `G` | TDM: throw the class throwable; Zombie: unbound |
-| `4` | TDM: use the class skill; Zombie: switch to slot 4 |
-| `3` | Zombie: switch to slot 3 |
+| `4` | Zombie: switch to slot 4 |
+| `3` | TDM: use the class skill; Zombie: switch to slot 3 |
 | `5` | Zombie: switch to slot 5 |
 | Wheel | Cycle the current guns |
 | `R` | Reload |
