@@ -2501,6 +2501,7 @@ export class Game implements ZombieHost {
     state.reloading = this.reloading;
     state.reloadProgress = reloadProgress;
     state.reloadShells = this.reloadShells;
+    state.rifleEmpty = this.activeWeapon === 'rifle' && this.mags.rifle === 0;
     state.switchLower = Math.max(this.switchLower, dropRaiseLower);
     state.bobPhase = this.bobPhase;
     state.lookDeltaX = this.lookDeltaX;

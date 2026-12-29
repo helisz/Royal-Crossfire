@@ -7,6 +7,7 @@ import {
   type CapeMotion,
 } from './exigentCharacter';
 import { buildGunModel, type GunParts } from './weaponModels';
+import { animateRifle, riflePose } from './rifleReload';
 import { finishWeapon } from './weaponFinish';
 import { getComicFlashTexture, burstFrames } from './muzzleFlash.js';
 import { addInkOutlines } from './inkOutline';
@@ -623,6 +624,12 @@ export function createBotRig(
         handLTarget.set(-0.3 + 0.2 * arc, 0.36 - 0.24 * arc, -0.02 - 0.24 * arc);
       }
       solveTwoBoneArm(armLeft, shoulderL, handLTarget, poleThrowL, tmpVec, tmpDir, tmpBend, tmpElbow);
+    } else if (reloading && weaponId === 'rifle') {
+      const pose = riflePose(reloadProgress);
+      tmpGunPos.set(pose.handX,pose.handY,pose.handZ);
+      handLTarget.set(...hold.leftGripLocal).lerp(tmpGunPos,pose.reach)
+        .applyMatrix4(gun.matrix).applyMatrix4(weaponPivot.matrix);
+      solveTwoBoneArm(armLeft, shoulderL, handLTarget, poleL, tmpVec, tmpDir, tmpBend, tmpElbow);
     } else if (reloading) {
       // Left hand drops to hip/belt pouch, grabs fresh mag, slaps into receiver
       const rp = Math.max(0, Math.min(1, reloadProgress));
@@ -937,7 +944,7 @@ export function createBotRig(
         if (!reloadOutSent && rpEvent >= 0.16) {
           reloadOutSent = true;
           rig.onEvent?.('reloadOut');
-          if (weaponId !== 'shotgun') {
+          if (weaponId !== 'shotgun' && weaponId !== 'rifle') {
             droppedMag.visible = true;
             droppedMagLife = 0.8;
             droppedMag.position.set(0.17, 1.05, -0.32);
@@ -1338,7 +1345,7 @@ export function createBotRig(
           flinchRoll * 0.25 +
           shieldShockSide * 0.12 * shieldShock,
         rz +
-          reloadCant * -0.58 +
+          (weaponId === 'rifle' && reloading ? riflePose(reloadProgress).roll * .61 : reloadCant * -.58) +
           strafeRoll * 0.35 -
           flinchRoll * 0.45 +
           blindSway * 0.1 -
@@ -1377,9 +1384,13 @@ export function createBotRig(
       const rp = Math.max(0, Math.min(1, reloadProgress));
       handMag.visible =
         reloading &&
-        weaponId !== 'shotgun' &&
+        weaponId !== 'shotgun' && weaponId !== 'rifle' &&
         ((rp >= 0.14 && rp < 0.44) || (rp >= 0.6 && rp < 0.88));
-      const reloadRack = reloading
+      if (gunParts.rifleAction && gunParts.bolt) {
+        if (reloading) animateRifle(gunParts.rifleAction, gunParts.bolt, rp, true);
+        else gunParts.rifleAction.fresh.visible = gunParts.rifleAction.empty.visible = false;
+      }
+      const reloadRack = reloading && weaponId !== 'rifle'
         ? Math.sin(Math.max(0, Math.min(1, (rp - 0.78) / 0.2)) * Math.PI) * 0.055
         : 0;
       const pumpPhase = pumpT > 0 ? 1 - pumpT / 0.5 : -1;

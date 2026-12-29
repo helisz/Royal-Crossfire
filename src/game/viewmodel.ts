@@ -4,6 +4,7 @@ import { createMuzzleFlash, type MuzzleFlashInstance } from './muzzleFlash.js';
 import { createFlashbang, createFragGrenade, type ThrowableModel } from './throwableModels.js';
 import type { MapId, ThrowableId, WeaponId, WeaponType } from './types';
 import { buildGunModel, type GunParts } from './weaponModels';
+import { animateRifle, riflePose } from './rifleReload';
 import { finishWeapon } from './weaponFinish';
 import { WEAPON_SUN_UNIFORMS } from './stylized';
 import { addInkOutlines } from './inkOutline';
@@ -37,6 +38,7 @@ export interface ViewState {
   reloadProgress: number;
   /** Number of individual shells being loaded (used by shotgun shell-by-shell reload). */
   reloadShells?: number;
+  rifleEmpty?: boolean;
   switchLower: number;
   bobPhase: number;
   lookDeltaX: number;
@@ -210,7 +212,7 @@ const RELOAD_MOTION: Record<WeaponType, ReloadMotion> = {
   rifle: {
     // M1 en-bloc clip: empty clip pops up out of the receiver, fresh clip drops in from above,
     // then the op-rod/bolt is pushed home.
-    pose: { x: -0.02, y: 0.12, z: 0.06, rx: 0.18, ry: -0.14, rz: -0.28 },
+    pose: { x: -.044, y: .024, z: .072, rx: -.24, ry: .204, rz: .58 },
     tossOffset: [0, 0.22, 0.02],
     tossSpin: [0, 0, 0],
     swingStart: [0, 0.18, 0.02],
@@ -318,14 +320,7 @@ const WEAPON_VIEW_CONFIG: Record<WeaponId, CastleWeaponConfig> = {
     hip: { pos: [0.18, -0.16, -0.68], rot: [0.02, 0.194, 0.03], scale: 0.98 },
     ads: { pos: [0.0, -0.110, -0.6], rot: [0.006, 0.0, 0.0] },
     adsScale: 1.12,
-    motion: {
-      ...RELOAD_MOTION.rifle,
-      pose: { x: -0.02, y: 0.12, z: 0.06, rx: 0.18, ry: -0.14, rz: -0.28 },
-      tossOffset: [0, 0.22, 0.02],
-      swingStart: [0, 0.18, 0.02],
-      reachOffset: [-0.02, -0.06, 0.08],
-      handOnMag: [0.0, -0.018, 0.0],
-    },
+    motion: RELOAD_MOTION.rifle,
   },
   lmg: {
     hip: { pos: [0.176, -0.2, -0.72], rot: [0.02, 0.177, 0.03], scale: 1.0 },
@@ -1020,6 +1015,7 @@ export class ViewModel {
       w.parts.magazineSpare.position.copy(w.rest.magazineSpare.position);
       w.parts.magazineSpare.rotation.copy(w.rest.magazineSpare.rotation);
     }
+    if (w.parts.rifleAction) w.parts.rifleAction.fresh.visible = w.parts.rifleAction.empty.visible = false;
     if (w.parts.loadingShell) {
       w.parts.loadingShell.visible = false;
     }
@@ -1047,10 +1043,17 @@ export class ViewModel {
     w: WeaponView,
     progress: number,
     reloadShells = 1,
+    rifleEmpty = false,
   ): { slap: number; rack: number } {
     const type = weaponTypeOf(id);
     const motion = this.reloadMotionFor(w, type);
     const p = clamp01(progress);
+    if (type === 'rifle') {
+      const { bolt, rifleAction } = w.parts;
+      if (!bolt || !rifleAction) return { slap: 0, rack: 0 };
+      const pose = animateRifle(rifleAction, bolt, p, rifleEmpty);
+      return { slap: pose.impulse, rack: 0 };
+    }
 
     if (type === 'shotgun') {
       const shellsStart = 0.14;
@@ -1132,16 +1135,10 @@ export class ViewModel {
     if (w.parts.magazine && w.rest.magazine && w.parts.magazineSpare && w.rest.magazineSpare) {
       const loaded = w.parts.magazine;
       const spare = w.parts.magazineSpare;
-      const straightPull =
-        type === 'lmg' || type === 'pistol' || type === 'smg' || type === 'sniper' || type === 'rifle';
       if (p < motion.drop[1] - 0.001) {
         loaded.visible = true;
         spare.visible = false;
         loaded.position.copy(w.rest.magazine.position).addScaledVector(toss, dropT);
-        // Legacy auto-rifle gets a playful upward toss pop; straight-pull mags slide cleanly down.
-        if (!straightPull) {
-          loaded.position.y += Math.sin(dropRaw * Math.PI) * 0.085;
-        }
         loaded.rotation.set(
           w.rest.magazine.rotation.x + motion.tossSpin[0] * dropRaw,
           w.rest.magazine.rotation.y + motion.tossSpin[1] * dropRaw,
@@ -1155,9 +1152,7 @@ export class ViewModel {
         spare.visible = true;
         const remain = 1 - insertT;
         // Straight-pull magazines slide cleanly up into the well without clipping sideways.
-        const arcOut = straightPull ? 0 : Math.sin(insertT * Math.PI) * 0.14;
         spare.position.copy(w.rest.magazineSpare.position).addScaledVector(swing, remain);
-        spare.position.x -= arcOut;
         spare.rotation.set(
           w.rest.magazineSpare.rotation.x + motion.swingSpin[0] * remain,
           w.rest.magazineSpare.rotation.y + motion.swingSpin[1] * remain,
@@ -1249,6 +1244,23 @@ export class ViewModel {
     const choice = this.fpGripChoice;
     choice.grip = spec.left.grip;
     choice.useMix = false;
+
+    if (rs.kind === 'enBloc') {
+      const pose = riflePose(p);
+      const target = this.fpTmpA.set(pose.handX, pose.handY, pose.handZ).applyMatrix4(w.group.matrixWorld);
+      outContact.lerpVectors(primaryContact, target, pose.reach);
+      outQuat.copy(primaryQuat).slerp(magQuat, pose.reach);
+      choice.useMix = true;
+      choice.mixFrom = spec.left.grip;
+      choice.mixTo = 'pinch';
+      choice.mixT = pose.reach;
+      if (p >= .52 && p < .76) {
+        choice.mixFrom = 'pinch';
+        choice.mixTo = 'pressClip';
+        choice.mixT = pose.press * (1 - pose.clear);
+      }
+      return;
+    }
 
     // The legacy anchor translates along the exact mag/pump path; reuse it so the new hand
     // stays glued to the animated magazine, shells and pump.
@@ -1661,14 +1673,14 @@ export class ViewModel {
         const inT = smooth(p, 0, 0.14);
         // Shotgun rotates back upright at 0.78..0.86 so the final pump rack happens upright!
         const outT = type === 'shotgun' ? smooth(p, 0.77, 0.86) : smooth(p, 0.84, 1);
-        const poseT = inT * (1 - outT);
+        const poseT = type === 'rifle' ? riflePose(p).roll : inT * (1 - outT);
         x += motion.pose.x * poseT;
         y += motion.pose.y * poseT;
         z += motion.pose.z * poseT;
         rx += motion.pose.rx * poseT;
         ry += motion.pose.ry * poseT;
         rz += motion.pose.rz * poseT;
-        const { slap, rack } = this.applyReloadChoreography(id, w, p, state.reloadShells ?? 1);
+        const { slap, rack } = this.applyReloadChoreography(id, w, p, state.reloadShells ?? 1, state.rifleEmpty);
         y += slap;
         rx += slap * 1.4 - rack * 0.08;
         z += rack * 0.03;

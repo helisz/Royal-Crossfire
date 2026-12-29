@@ -502,13 +502,13 @@ const SOUND_SPECS: Record<string, SoundSpec> = {
       metalRing(c, bus, 1650, 0.16, 0.08, 0.1, [1, 1.5, 2.15, 2.8]);
       burst(c, bus, n, 0.16, 0.09, 'bandpass', 900, 0.7, 0.26, 0.03);
       // fresh en-bloc clip slides down into the receiver and seats
-      burst(c, bus, n, 0.24, 0.11, 'bandpass', 1250, 0.7, 0.56, 0.04, 780);
-      burst(c, bus, n, 0.06, 0.17, 'lowpass', 520, 0.8, 0.98);
-      tone(c, bus, 'triangle', 195, 105, 0.08, 0.12, 0.98);
-      metalRing(c, bus, 980, 0.18, 0.06, 0.99, [1, 1.5, 2.1]);
+      burst(c, bus, n, 0.24, 0.11, 'bandpass', 1250, 0.7, 1.18, 0.04, 780);
+      burst(c, bus, n, 0.06, 0.17, 'lowpass', 520, 0.8, 1.46);
+      tone(c, bus, 'triangle', 195, 105, 0.08, 0.12, 1.46);
+      metalRing(c, bus, 980, 0.18, 0.06, 1.47, [1, 1.5, 2.1]);
       // bolt / operating rod slammed home and locked
-      burst(c, bus, n, 0.05, 0.18, 'bandpass', 1450, 1.1, 1.42);
-      metalRing(c, bus, 2100, 0.2, 0.09, 1.43, [1, 1.55, 2.25, 2.9]);
+      burst(c, bus, n, 0.05, 0.18, 'bandpass', 1450, 1.1, 1.66);
+      metalRing(c, bus, 2100, 0.2, 0.09, 1.73, [1, 1.55, 2.25, 2.9]);
       burst(c, bus, n, 0.06, 0.15, 'highpass', 2600, 0.9, 1.78);
       tone(c, bus, 'triangle', 240, 150, 0.07, 0.09, 1.78);
     },

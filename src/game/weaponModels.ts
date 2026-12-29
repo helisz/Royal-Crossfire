@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fitRifleAction, type RifleAction } from './rifleReload';
 import { fitBarrel } from './barrelTrim';
 import { instantiateTemplates, mergeGroupByMaterial, type MergedMeshTemplate } from './meshBatch';
 import { createWeaponGlbModel, type WeaponGlbMeta } from './weaponGlbModels';
@@ -52,6 +53,7 @@ export interface GunOptions {
 
 /** Named sub-objects used by the first-person reload and ADS animations. */
 export interface GunParts {
+  rifleAction?: RifleAction;
   magazine?: THREE.Object3D;
   magazineSpare?: THREE.Object3D;
   loadingShell?: THREE.Object3D;
@@ -147,11 +149,9 @@ function buildGlbGunGroup(
   if (weapon === 'rifle') {
     const bolt = model.getObjectByName('rifle_bolt');
     if (bolt) parts.bolt = bolt;
-    const clip = model.getObjectByName('rifle_clip');
-    if (clip) {
-      if (fp) cloneMagazineSpare(group, parts, clip, 'rifle_clip_spare');
-      else parts.magazine = clip;
-    }
+    // The baked clip was a closed box underneath the stock.
+    model.getObjectByName('rifle_clip')?.removeFromParent();
+    if (bolt) parts.rifleAction = fitRifleAction(group, bolt);
   }
 
   const muzzle = new THREE.Object3D();

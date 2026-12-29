@@ -32,7 +32,7 @@ describe('first-person arms rig', () => {
       }
       expect(spec.reload.magGrab.every(Number.isFinite)).toBe(true);
       expect(spec.reload.rack.every(Number.isFinite)).toBe(true);
-      expect(['mag', 'shotgun', 'sniperBolt']).toContain(spec.reload.kind);
+      expect(['mag', 'shotgun', 'sniperBolt', 'enBloc']).toContain(spec.reload.kind);
       expect(spec.right.forward[2]).toBeLessThan(0);
       if (spec.reload.kind === 'shotgun') {
         expect(spec.reload.shellEntry?.every(Number.isFinite)).toBe(true);

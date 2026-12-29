@@ -15,7 +15,7 @@ export interface HandGripSpec {
 }
 
 export interface ReloadHandSpec {
-  kind: 'mag' | 'shotgun' | 'sniperBolt';
+  kind: 'enBloc' | 'mag' | 'shotgun' | 'sniperBolt';
   /** Contact point on the magazine in magazine-local coordinates. */
   magGrab: [number, number, number];
   /** Gun-local waypoints for the support hand while it is off the weapon. */
@@ -186,9 +186,11 @@ const SPECS: Record<WeaponId, WeaponGripSpec> = {
     { contact: [0.026, -0.085, 0.295], grip: 'pistol', forward: [-0.16, -0.2, -0.96], back: [0.97, 0.18, 0.08] },
     { contact: [-0.01, -0.062, -0.20], grip: 'pump', forward: LEFT_UNDER.forward, back: LEFT_UNDER.back },
     {
-      kind: 'mag',
-      magGrab: [0.0, -0.018, 0.0],
-      low: [-0.24, -0.34, 0.12],
+      kind: 'enBloc',
+      magGrab: [-.044, .026, .012],
+      magForward: [.87, -.38, -.30],
+      magBack: [.39, .9, .1],
+      low: [-.36, -.148, .21],
       rack: [0.072, -0.02, 0.145],
       rackGrip: 'bolt',
       rackForward: [0.25, 0.3, -0.92],

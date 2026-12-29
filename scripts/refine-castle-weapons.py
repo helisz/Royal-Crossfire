@@ -98,6 +98,10 @@ def refine(path, count, remove, rings):
         tone = 16 + 13 * (y-y.min()) / max(1e-5, np.ptp(y))
         colors[vertices, :3] = tone[:, None] * [0.85, 1, 1.12]
     if path.stem == "rifle_castle":
+        # Shorten the sight pedestal at its front, keeping peep and ADS fixed.
+        base = groups[28]
+        xyz[base, 2] = .166 + (xyz[base, 2] - .166) * .37
+        write(attrs["POSITION"], xyz[keep])
         for k in (35, 46):
             colors[groups[k], :3] = [4, 5, 6]
     attrs["COLOR_0"] = len(doc["accessors"])
