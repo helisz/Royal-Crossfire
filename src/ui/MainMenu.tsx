@@ -374,23 +374,6 @@ export function MainMenu({
                 {visibleMaps.map((map, index) => <button key={map.id} type="button" aria-pressed={map.id === activeMap.id}
                   onClick={() => setConfig({ mapId: map.id })}>
                   <span>0{index + 1}</span>{map.name}
-                  {map.classic && (
-                    <em
-                      style={{
-                        marginLeft: 6,
-                        padding: '1px 5px',
-                        background: '#a8332c',
-                        color: '#f8efe0',
-                        borderRadius: 2,
-                        fontStyle: 'normal',
-                        fontSize: '0.68em',
-                        fontWeight: 800,
-                        letterSpacing: '0.06em',
-                      }}
-                    >
-                      CLASSIC
-                    </em>
-                  )}
                 </button>)}
               </div>
             </div>

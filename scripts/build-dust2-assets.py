@@ -22,7 +22,7 @@ import struct
 import zlib
 from collections import deque
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SOURCE = Path(
@@ -31,12 +31,25 @@ DEFAULT_SOURCE = Path(
 )
 OUT_GLB = ROOT / "public" / "maps" / "de_dust2.glb"
 OUT_LIGHT = ROOT / "public" / "maps" / "de_dust2_light.png"
-OUT_NAV_TS = ROOT / "src" / "game" / "world" / "dust2NavData.ts"
+OUT_NAV_TS = ROOT / "src" / "game/world/dust2NavData.ts"
 
 SCALE = 1.45
-SUN_RAW = (28.0, 34.0, 18.0)
+# Golden-hour Mediterranean afternoon sun (~32° elevation) for sculpted diagonal shadows & 3D depth.
+SUN_RAW = (34.0, 25.0, 22.0)
 SUN_LEN = math.sqrt(sum(v * v for v in SUN_RAW))
 SUN_DIR = tuple(v / SUN_LEN for v in SUN_RAW)
+
+# Pre-baked warm brass lantern light pools inside Dust II roofed tunnels, underpass, and Long A house.
+DUST2_LANTERNS: list[tuple[float, float, float, float, tuple[float, float, float]]] = [
+    # (x, y, z, radius, rgb)
+    (11.5, 4.45, -22.0, 12.5, (1.05, 0.72, 0.36)),   # CT Spawn Underpass
+    (-30.0, 6.9, -6.0, 13.0, (1.08, 0.70, 0.34)),    # Upper B Tunnels North
+    (-23.5, 6.9, 0.0, 13.0, (1.08, 0.70, 0.34)),     # Upper B Tunnels South
+    (-12.0, 3.85, -5.5, 11.5, (1.04, 0.68, 0.34)),   # Lower B Tunnels
+    (34.0, 3.15, 18.0, 12.0, (1.08, 0.72, 0.36)),    # Long A Double-Doors House
+    (-20.0, 6.2, -20.0, 10.5, (0.98, 0.68, 0.36)),   # B Entrance Archway
+    (-8.0, 7.2, 14.0, 11.0, (0.96, 0.68, 0.38)),     # Mid / T-Side Archway
+]
 
 # Catwalk overpass over CT Spawn underpass (normalized 1.45x coordinates)
 OVERPASS_MIN_X = 9.6
@@ -641,22 +654,24 @@ def main() -> None:
             }
         )
 
-    # Transform all 34 meshes cleanly into normalized meters & accumulate triangles for baking/nav
+    # First collect all raw normalized triangles across all 34 meshes for exact TriGrid baking
+    raw_mesh_data: list[tuple[int, list[tuple[float, float, float]], list[tuple[float, float]], list[int]]] = []
     all_tris: list[tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float], float]] = []
 
-    for mi, mesh in enumerate(meshes):
+    for mesh in meshes:
         prim = mesh["primitives"][0]
         mat_i = prim["material"]
         tex_i = gltf["materials"][mat_i]["pbrMetallicRoughness"]["baseColorTexture"]["index"]
         img_i = gltf["textures"][tex_i]["source"]
-
         raw_pos = read_vec(prim["attributes"]["POSITION"], 3)
         pos = [norm_pt(p) for p in raw_pos]  # type: ignore[arg-type]
-        raw_uv = read_vec(prim["attributes"]["TEXCOORD_0"], 2) if "TEXCOORD_0" in prim["attributes"] else [(0.0, 0.0)] * len(pos)
+        raw_uv = (
+            [(u, v) for u, v in read_vec(prim["attributes"]["TEXCOORD_0"], 2)]
+            if "TEXCOORD_0" in prim["attributes"]
+            else [(0.0, 0.0)] * len(pos)
+        )
         idxs = read_indices(prim["indices"])
-
-        # Recompute smooth/flat vertex normals cleanly after 180-deg X normalization
-        nrm_acc = [[0.0, 0.0, 0.0] for _ in range(len(pos))]
+        raw_mesh_data.append((img_i, pos, raw_uv, idxs))
         for ti in range(0, len(idxs), 3):
             ia, ib, ic = idxs[ti], idxs[ti + 1], idxs[ti + 2]
             a, b, c = pos[ia], pos[ib], pos[ic]
@@ -665,27 +680,203 @@ def main() -> None:
             nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
             ln = math.sqrt(nx * nx + ny * ny + nz * nz)
             if ln > 1e-7:
-                nnx, nny, nnz = nx / ln, ny / ln, nz / ln
-                for vi in (ia, ib, ic):
-                    nrm_acc[vi][0] += nnx
-                    nrm_acc[vi][1] += nny
-                    nrm_acc[vi][2] += nnz
-                all_tris.append((a, b, c, nny))
+                all_tris.append((a, b, c, ny / ln))
 
-        nrms: list[tuple[float, float, float]] = []
-        for nx, ny, nz in nrm_acc:
+    # Build spatial grid BEFORE writing GLB so we can bake full 3D GI + cast shadows into COLOR_0!
+    grid = TriGrid(all_tris, -half_x - 2.0, half_x + 2.0, -half_z - 2.0, half_z + 2.0, cell=2.2)
+
+    sx, sy, sz = SUN_DIR
+    sun_taps = [
+        (sx, sy, sz),
+        (sx + 0.028, sy + 0.012, sz - 0.022),
+        (sx - 0.024, sy - 0.010, sz + 0.026),
+    ]
+    sun_taps = [
+        (vx / math.sqrt(vx * vx + vy * vy + vz * vz), vy / math.sqrt(vx * vx + vy * vy + vz * vz), vz / math.sqrt(vx * vx + vy * vy + vz * vz))
+        for vx, vy, vz in sun_taps
+    ]
+    # 8 hemisphere directions for sky visibility + corner AO
+    hemi_dirs: list[tuple[float, float, float]] = []
+    for k in range(8):
+        u = (k + 0.5) / 8.0
+        elev = math.asin(0.22 + 0.72 * u)
+        az = k * 2.39996323
+        hemi_dirs.append((math.cos(elev) * math.cos(az), math.sin(elev), math.cos(elev) * math.sin(az)))
+
+    def orient_dir(nx: float, ny: float, nz: float, dx: float, dy: float, dz: float) -> tuple[float, float, float]:
+        # Build orthonormal frame around normal N (local +Y = N)
+        if abs(ny) < 0.9:
+            tx, ty, tz = -nz, 0.0, nx
+        else:
+            tx, ty, tz = 1.0, 0.0, 0.0
+        tl = math.sqrt(tx * tx + ty * ty + tz * tz)
+        tx, ty, tz = tx / tl, ty / tl, tz / tl
+        bx, by, bz = ny * tz - nz * ty, nz * tx - nx * tz, nx * ty - ny * tx
+        return (
+            tx * dx + nx * dy + bx * dz,
+            ty * dx + ny * dy + by * dz,
+            tz * dx + nz * dy + bz * dz,
+        )
+
+    def bake_vertex_light(px: float, py: float, pz: float, nx: float, ny: float, nz: float) -> tuple[float, float, float]:
+        ox, oy, oz = px + nx * 0.12, py + ny * 0.12, pz + nz * 0.12
+        ndotl = nx * sx + ny * sy + nz * sz
+        # 1. Direct golden afternoon sunlight with soft penumbra shadow raycast
+        sun_vis = 0.0
+        if ndotl > -0.05:
+            hits = 0
+            for dx, dy, dz in sun_taps:
+                if not grid.ray_hits_any(ox, oy, oz, dx, dy, dz, 72.0):
+                    hits += 1
+            sun_vis = hits / len(sun_taps)
+        sun_fac = sun_vis * max(0.0, ndotl)
+
+        # 2. Sky hemisphere AO (14m) + tight corner/crevice contact AO (1.8m)
+        sky_open = 0.0
+        crevice_open = 0.0
+        for hdx, hdy, hdz in hemi_dirs:
+            wdx, wdy, wdz = orient_dir(nx, ny, nz, hdx, hdy, hdz)
+            if not grid.ray_hits_any(ox, oy, oz, wdx, wdy, wdz, 15.0):
+                sky_open += 1.0
+            if not grid.ray_hits_any(ox, oy, oz, wdx, wdy, wdz, 1.9):
+                crevice_open += 1.0
+        sky_ao = sky_open / len(hemi_dirs)
+        crevice_ao = crevice_open / len(hemi_dirs)
+        ao = (0.48 + 0.52 * sky_ao) * (0.62 + 0.38 * crevice_ao)
+
+        # 3. Cool Mediterranean sky ambient + warm golden desert sun + terracotta sand bounce
+        # Cool sky fill dominates shaded walls/tunnels; warm sun sculpts sunlit masonry.
+        up_mix = max(0.0, min(1.0, ny * 0.5 + 0.5))
+        r = (0.34 + 0.14 * up_mix) * ao + 0.78 * sun_fac
+        g = (0.40 + 0.14 * up_mix) * ao + 0.68 * sun_fac
+        b = (0.54 + 0.16 * up_mix) * ao + 0.50 * sun_fac
+
+        # Warm sandstone bounce from sunlit desert floor onto lower walls & ceilings
+        ground_bounce = (1.0 - up_mix * 0.7) * (0.45 + 0.55 * sky_ao) * (0.65 + 0.35 * crevice_ao)
+        r += 0.24 * ground_bounce
+        g += 0.17 * ground_bounce
+        b += 0.09 * ground_bounce
+
+        # 4. Warm pre-baked brass lantern pools inside roofed B Tunnels, Lower Tunnels, Underpass, Long A house
+        for lx, ly, lz, lrad, (lr, lg, lb) in DUST2_LANTERNS:
+            dx, dy, dz = lx - px, ly - py, lz - pz
+            d2 = dx * dx + dy * dy + dz * dz
+            if d2 < lrad * lrad:
+                dist = math.sqrt(d2)
+                if dist > 0.25:
+                    ldx, ldy, ldz = dx / dist, dy / dist, dz / dist
+                    ldot = max(0.18, nx * ldx + ny * ldy + nz * ldz)
+                    if not grid.ray_hits_any(ox, oy, oz, ldx, ldy, ldz, dist - 0.3):
+                        att = (1.0 - dist / lrad) ** 1.65
+                        r += lr * att * ldot * 0.72
+                        g += lg * att * ldot * 0.72
+                        b += lb * att * ldot * 0.72
+
+        return (
+            max(0.16, min(1.22, r)),
+            max(0.16, min(1.16, g)),
+            max(0.20, min(1.10, b)),
+        )
+
+    def subdivide_tri(
+        a: tuple[float, float, float],
+        b: tuple[float, float, float],
+        c: tuple[float, float, float],
+        uva: tuple[float, float],
+        uvb: tuple[float, float],
+        uvc: tuple[float, float],
+        max_edge: float = 2.6,
+        depth: int = 0,
+    ) -> list[tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float], tuple[float, float], tuple[float, float], tuple[float, float]]]:
+        lab = math.dist(a, b)
+        lbc = math.dist(b, c)
+        lca = math.dist(c, a)
+        longest = max(lab, lbc, lca)
+        if longest <= max_edge or depth >= 4:
+            return [(a, b, c, uva, uvb, uvc)]
+        if lab >= lbc and lab >= lca:
+            m = ((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5)
+            uvm = ((uva[0] + uvb[0]) * 0.5, (uva[1] + uvb[1]) * 0.5)
+            return subdivide_tri(a, m, c, uva, uvm, uvc, max_edge, depth + 1) + subdivide_tri(m, b, c, uvm, uvb, uvc, max_edge, depth + 1)
+        if lbc >= lab and lbc >= lca:
+            m = ((b[0] + c[0]) * 0.5, (b[1] + c[1]) * 0.5, (b[2] + c[2]) * 0.5)
+            uvm = ((uvb[0] + uvc[0]) * 0.5, (uvb[1] + uvc[1]) * 0.5)
+            return subdivide_tri(a, b, m, uva, uvb, uvm, max_edge, depth + 1) + subdivide_tri(a, m, c, uva, uvm, uvc, max_edge, depth + 1)
+        m = ((c[0] + a[0]) * 0.5, (c[1] + a[1]) * 0.5, (c[2] + a[2]) * 0.5)
+        uvm = ((uvc[0] + uva[0]) * 0.5, (uvc[1] + uva[1]) * 0.5)
+        return subdivide_tri(a, b, m, uva, uvb, uvm, max_edge, depth + 1) + subdivide_tri(m, b, c, uvm, uvb, uvc, max_edge, depth + 1)
+
+    # Bake subdivided vertices with face-consistent normals + full 3D vertex GI into GLB
+    total_baked_verts = 0
+    bake_cache: dict[tuple[int, int, int, int, int, int], tuple[float, float, float]] = {}
+
+    def cached_bake(px: float, py: float, pz: float, nx: float, ny: float, nz: float) -> tuple[float, float, float]:
+        key = (
+            int(round(px * 20)),
+            int(round(py * 20)),
+            int(round(pz * 20)),
+            int(round(nx * 10)),
+            int(round(ny * 10)),
+            int(round(nz * 10)),
+        )
+        val = bake_cache.get(key)
+        if val is None:
+            val = bake_vertex_light(px, py, pz, nx, ny, nz)
+            bake_cache[key] = val
+        return val
+
+    for mi, (img_i, pos, raw_uv, idxs) in enumerate(raw_mesh_data):
+        out_pos: list[tuple[float, float, float]] = []
+        out_nrm: list[tuple[float, float, float]] = []
+        out_uv: list[tuple[float, float]] = []
+        out_col: list[tuple[float, float, float]] = []
+        out_idx: list[int] = []
+        vmap: dict[tuple[int, int, int, int, int, int, int, int], int] = {}
+
+        for ti in range(0, len(idxs), 3):
+            ia, ib, ic = idxs[ti], idxs[ti + 1], idxs[ti + 2]
+            a, b, c = pos[ia], pos[ib], pos[ic]
+            ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+            vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+            nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
             ln = math.sqrt(nx * nx + ny * ny + nz * nz)
-            nrms.append((nx / ln, ny / ln, nz / ln) if ln > 1e-7 else (0.0, 1.0, 0.0))
+            if ln < 1e-7:
+                continue
+            nnx, nny, nnz = nx / ln, ny / ln, nz / ln
+            for sa, sb, sc, sua, sub, suc in subdivide_tri(a, b, c, raw_uv[ia], raw_uv[ib], raw_uv[ic], max_edge=2.8):
+                for p, uv in ((sa, sua), (sb, sub), (sc, suc)):
+                    vkey = (
+                        int(round(p[0] * 100)),
+                        int(round(p[1] * 100)),
+                        int(round(p[2] * 100)),
+                        int(round(nnx * 10)),
+                        int(round(nny * 10)),
+                        int(round(nnz * 10)),
+                        int(round(uv[0] * 200)),
+                        int(round(uv[1] * 200)),
+                    )
+                    vi = vmap.get(vkey)
+                    if vi is None:
+                        vi = len(out_pos)
+                        vmap[vkey] = vi
+                        out_pos.append(p)
+                        out_nrm.append((nnx, nny, nnz))
+                        out_uv.append(uv)
+                        out_col.append(cached_bake(p[0], p[1], p[2], nnx, nny, nnz))
+                    out_idx.append(vi)
 
+        total_baked_verts += len(out_pos)
         pos_bytes = bytearray()
         nrm_bytes = bytearray()
         uv_bytes = bytearray()
+        col_bytes = bytearray()
         pmin = [1e9, 1e9, 1e9]
         pmax = [-1e9, -1e9, -1e9]
-        for (px, py, pz), (nx, ny, nz), (u, v) in zip(pos, nrms, raw_uv):
+        for (px, py, pz), (nx, ny, nz), (u, v), (cr, cg, cb) in zip(out_pos, out_nrm, out_uv, out_col):
             pos_bytes.extend(struct.pack("<fff", px, py, pz))
             nrm_bytes.extend(struct.pack("<fff", nx, ny, nz))
             uv_bytes.extend(struct.pack("<ff", u, v))
+            col_bytes.extend(struct.pack("<fff", cr, cg, cb))
             if px < pmin[0]: pmin[0] = px
             if py < pmin[1]: pmin[1] = py
             if pz < pmin[2]: pmin[2] = pz
@@ -693,22 +884,25 @@ def main() -> None:
             if py > pmax[1]: pmax[1] = py
             if pz > pmax[2]: pmax[2] = pz
 
-        idx_bytes = struct.pack(f"<{len(idxs)}H", *idxs) if max(idxs) < 65535 else struct.pack(f"<{len(idxs)}I", *idxs)
-        idx_type = 5123 if max(idxs) < 65535 else 5125
+        idx_bytes = struct.pack(f"<{len(out_idx)}H", *out_idx) if max(out_idx) < 65535 else struct.pack(f"<{len(out_idx)}I", *out_idx)
+        idx_type = 5123 if max(out_idx) < 65535 else 5125
 
         bv_pos = append_bv(bytes(pos_bytes), 34962)
         bv_nrm = append_bv(bytes(nrm_bytes), 34962)
         bv_uv = append_bv(bytes(uv_bytes), 34962)
+        bv_col = append_bv(bytes(col_bytes), 34962)
         bv_idx = append_bv(idx_bytes, 34963)
 
         acc_pos = len(out_accessors)
-        out_accessors.append({"bufferView": bv_pos, "componentType": 5126, "count": len(pos), "type": "VEC3", "min": pmin, "max": pmax})
+        out_accessors.append({"bufferView": bv_pos, "componentType": 5126, "count": len(out_pos), "type": "VEC3", "min": pmin, "max": pmax})
         acc_nrm = len(out_accessors)
-        out_accessors.append({"bufferView": bv_nrm, "componentType": 5126, "count": len(nrms), "type": "VEC3"})
+        out_accessors.append({"bufferView": bv_nrm, "componentType": 5126, "count": len(out_nrm), "type": "VEC3"})
         acc_uv = len(out_accessors)
-        out_accessors.append({"bufferView": bv_uv, "componentType": 5126, "count": len(raw_uv), "type": "VEC2"})
+        out_accessors.append({"bufferView": bv_uv, "componentType": 5126, "count": len(out_uv), "type": "VEC2"})
+        acc_col = len(out_accessors)
+        out_accessors.append({"bufferView": bv_col, "componentType": 5126, "count": len(out_col), "type": "VEC3"})
         acc_idx = len(out_accessors)
-        out_accessors.append({"bufferView": bv_idx, "componentType": idx_type, "count": len(idxs), "type": "SCALAR"})
+        out_accessors.append({"bufferView": bv_idx, "componentType": idx_type, "count": len(out_idx), "type": "SCALAR"})
 
         m_name = out_materials[img_i]["name"]
         out_meshes.append(
@@ -716,7 +910,12 @@ def main() -> None:
                 "name": m_name,
                 "primitives": [
                     {
-                        "attributes": {"POSITION": acc_pos, "NORMAL": acc_nrm, "TEXCOORD_0": acc_uv},
+                        "attributes": {
+                            "POSITION": acc_pos,
+                            "NORMAL": acc_nrm,
+                            "TEXCOORD_0": acc_uv,
+                            "COLOR_0": acc_col,
+                        },
                         "indices": acc_idx,
                         "material": img_i,
                     }
@@ -731,7 +930,7 @@ def main() -> None:
     out_gltf = {
         "asset": {
             "version": "2.0",
-            "generator": "Royal Crossfire Dust2 Stylizer (CC-BY-4.0 base by vrchris)",
+            "generator": "Royal Crossfire Dust2 3D GI Baker (CC-BY-4.0 base by vrchris)",
         },
         "scene": 0,
         "scenes": [{"name": "de_dust2", "nodes": list(range(len(out_nodes)))}],
@@ -760,54 +959,34 @@ def main() -> None:
     )
     OUT_GLB.parent.mkdir(parents=True, exist_ok=True)
     OUT_GLB.write_bytes(glb_out)
-    print(f"Wrote stylized {OUT_GLB} ({len(glb_out):,} bytes, {len(all_tris)} tris)")
+    print(f"Wrote 3D GI-baked {OUT_GLB} ({len(glb_out):,} bytes, {total_baked_verts:,} baked verts, {len(bake_cache):,} unique samples)", flush=True)
 
     # -----------------------------------------------------------------------
-    # 2. Build spatial grid for light baking + nav heightfield extraction
+    # 2. Bake 512x512 RGB floor shadow/AO map (256x256 raycast + smooth 512x512 upscale)
     # -----------------------------------------------------------------------
-    grid = TriGrid(all_tris, -half_x - 2.0, half_x + 2.0, -half_z - 2.0, half_z + 2.0, cell=2.5)
-
-    # Bake 512x512 RGB lightmap covering SPAN_X=96m, SPAN_Z=112m
+    BAKE_SIZE = 256
     LM_SIZE = 512
     SPAN_X = 96.0
     SPAN_Z = 112.0
-    sx, sy, sz = SUN_DIR
-    sun_taps = [
-        (sx, sy, sz),
-        (sx + 0.025, sy, sz - 0.02),
-        (sx - 0.025, sy, sz + 0.02),
-    ]
-    sun_taps = [
-        (vx / math.sqrt(vx * vx + vy * vy + vz * vz), vy / math.sqrt(vx * vx + vy * vy + vz * vz), vz / math.sqrt(vx * vx + vy * vy + vz * vz))
-        for vx, vy, vz in sun_taps
-    ]
-    sky_rays = []
-    for k in range(8):
-        u = (k + 0.5) / 8.0
-        elev = math.asin(0.26 + 0.68 * u)
-        az = k * 2.39996323
-        sky_rays.append((math.cos(elev) * math.cos(az), math.sin(elev), math.cos(elev) * math.sin(az)))
     contact_rays = [(math.cos(a) * 0.96, 0.28, math.sin(a) * 0.96) for a in (i * math.pi * 0.25 for i in range(8))]
 
-    lm_rgb = bytearray(LM_SIZE * LM_SIZE * 3)
+    lm_rgb = bytearray(BAKE_SIZE * BAKE_SIZE * 3)
     inv_sun = 1.0 / len(sun_taps)
-    inv_sky = 1.0 / len(sky_rays)
+    inv_sky = 1.0 / len(hemi_dirs)
     inv_con = 1.0 / len(contact_rays)
 
-    for py in range(LM_SIZE):
-        z = -SPAN_Z * 0.5 + ((py + 0.5) / LM_SIZE) * SPAN_Z
-        row_off = py * LM_SIZE * 3
-        for px in range(LM_SIZE):
-            x = -SPAN_X * 0.5 + ((px + 0.5) / LM_SIZE) * SPAN_X
+    for py in range(BAKE_SIZE):
+        z = -SPAN_Z * 0.5 + ((py + 0.5) / BAKE_SIZE) * SPAN_Z
+        row_off = py * BAKE_SIZE * 3
+        for px in range(BAKE_SIZE):
+            x = -SPAN_X * 0.5 + ((px + 0.5) / BAKE_SIZE) * SPAN_X
             floors = grid.floor_heights(x, z)
             if not floors:
-                # Default sunlit outside border
                 idx = row_off + px * 3
                 lm_rgb[idx] = 240
                 lm_rgb[idx + 1] = 240
                 lm_rgb[idx + 2] = 240
                 continue
-            # Use primary walkable floor (lowest walkable <= 7.2m)
             y = next((fy for fy in floors if fy <= 7.2), floors[0]) + 0.12
 
             sun_lit = 0.0
@@ -815,7 +994,7 @@ def main() -> None:
                 if not grid.ray_hits_any(x, y, z, dx, dy, dz, 72.0):
                     sun_lit += inv_sun
             sky_vis = 0.0
-            for dx, dy, dz in sky_rays:
+            for dx, dy, dz in hemi_dirs:
                 if not grid.ray_hits_any(x, y, z, dx, dy, dz, 18.0):
                     sky_vis += inv_sky
             con_vis = 0.0
@@ -828,8 +1007,11 @@ def main() -> None:
             lm_rgb[idx + 1] = _clamp_u8(sky_vis * 255.0)
             lm_rgb[idx + 2] = _clamp_u8(con_vis * 255.0)
 
-    write_png_rgb(OUT_LIGHT, LM_SIZE, LM_SIZE, lm_rgb)
-    print(f"Baked {OUT_LIGHT} ({LM_SIZE}x{LM_SIZE}, {OUT_LIGHT.stat().st_size:,} bytes)")
+    lm_img = Image.frombytes("RGB", (BAKE_SIZE, BAKE_SIZE), bytes(lm_rgb)).resize((LM_SIZE, LM_SIZE), Image.Resampling.BILINEAR)
+    lm_img = lm_img.filter(ImageFilter.GaussianBlur(radius=0.7))
+    OUT_LIGHT.parent.mkdir(parents=True, exist_ok=True)
+    lm_img.save(OUT_LIGHT, "PNG", optimize=True)
+    print(f"Baked {OUT_LIGHT} ({LM_SIZE}x{LM_SIZE}, {OUT_LIGHT.stat().st_size:,} bytes)", flush=True)
 
     # -----------------------------------------------------------------------
     # 3. Extract 0.8m NavGrid heightfield + flood-fill playable Dust2 area + Minimap rects

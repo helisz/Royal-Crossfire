@@ -80,6 +80,7 @@ import {
 import { ADS_RAISE_SPREAD_WEAPONS, adsRaiseSpread, advanceAdsProgress } from './ads';
 import {
   chooseTdmSpawn,
+  TDM_COMBAT_MEMORY_WINDOW,
   TDM_SPAWN_RECENT_WINDOW,
   type RecentTdmSpawn,
   type TdmSpawnActor,
@@ -422,6 +423,7 @@ export class Game implements ZombieHost {
   /** Cached COD-style TDM respawn candidates (walkable, open, flat map points). */
   private tdmSpawnCandidates: TdmSpawnCandidate[] | null = null;
   private recentTdmSpawns: RecentTdmSpawn[] = [];
+  private recentTdmCombat: RecentTdmSpawn[] = [];
   private readonly spawnLosOrigin = new THREE.Vector3();
   private readonly spawnLosDir = new THREE.Vector3();
   private playerKillerName = '';
@@ -685,6 +687,7 @@ export class Game implements ZombieHost {
     if (!this.world.isPlaceholder && this.world.mapId === mapId) return;
     this.tdmSpawnCandidates = null;
     this.recentTdmSpawns = [];
+    this.recentTdmCombat = [];
     this.zombie?.dispose();
     this.zombie = null;
     this.zombieResult = null;
@@ -1966,12 +1969,15 @@ export class Game implements ZombieHost {
     return Math.atan2(-(targetX - x), -(targetZ - z));
   }
 
-  /** COD-style TDM respawn: near living teammates, away from enemies/LOS, open, non-repeating. */
+  /** COD-style TDM respawn: near living out-of-combat teammates or open quiet map areas. */
   private pickTdmRespawn(team: Team, excludeId: string): { x: number; z: number; yaw: number } {
     const candidates = this.getTdmSpawnCandidates();
     const actors = this.collectTdmSpawnActors(excludeId);
     this.recentTdmSpawns = this.recentTdmSpawns.filter(
       (s) => this.time - s.at <= TDM_SPAWN_RECENT_WINDOW,
+    );
+    this.recentTdmCombat = this.recentTdmCombat.filter(
+      (c) => this.time - c.at <= TDM_COMBAT_MEMORY_WINDOW,
     );
     const chosen = chooseTdmSpawn({
       candidates,
@@ -1980,6 +1986,7 @@ export class Game implements ZombieHost {
       actors,
       time: this.time,
       recent: this.recentTdmSpawns,
+      recentCombat: this.recentTdmCombat,
       hasLineOfSight: (enemy, candidate) => this.tdmSpawnVisibleTo(enemy, candidate),
     });
     if (chosen) {
@@ -4005,6 +4012,7 @@ export class Game implements ZombieHost {
   private clearTdmTransients(): void {
     this.tdmSpawnCandidates = null;
     this.recentTdmSpawns = [];
+    this.recentTdmCombat = [];
     this.clearMarks();
     for (const p of this.projectiles) this.removeProjectileMesh(p);
     this.projectiles = [];
@@ -5191,6 +5199,10 @@ export class Game implements ZombieHost {
         streak: this.playerKillStreak,
       });
     }
+
+    // Record active firefight hotspot so TDM respawns avoid spawning into ongoing combat.
+    this.recentTdmCombat.push({ x: victim.x, z: victim.z, at: this.time });
+    if (this.recentTdmCombat.length > 32) this.recentTdmCombat.shift();
 
     if (victim.isPlayer) {
       this.playerKillStreak = 0;

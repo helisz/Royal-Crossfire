@@ -175,4 +175,46 @@ describe('COD-style TDM respawn selection', () => {
       }),
     ).toBeNull();
   });
+
+  it('on large maps like Dust II spawns near a calm teammate rather than a far-away corner', () => {
+    // 400-point grid spanning -40..40 x -40..40 (simulating Dust II scale)
+    const candidates: TdmSpawnCandidate[] = [];
+    for (let x = -38; x <= 38; x += 4) {
+      for (let z = -38; z <= 38; z += 4) {
+        candidates.push(cand(x, z, 0.85));
+      }
+    }
+    // Teammate is pushing Mid (2, 0), enemy is 18m away behind a wall (no LOS)
+    const mate = actor('m1', 'blue', 2, 0);
+    const enemyBehindWall = actor('e1', 'red', 20, 0);
+    const chosen = chooseTdmSpawn({
+      candidates,
+      team: 'blue',
+      excludeId: 'p1',
+      actors: [mate, enemyBehindWall],
+      time: 40,
+      recent: [],
+      hasLineOfSight: () => false,
+      rng: fixedRng,
+    });
+    expect(chosen).not.toBeNull();
+    // Must spawn near teammate (within 18m), NOT in a far 50m+ base corner
+    expect(Math.hypot(chosen!.x - mate.x, chosen!.z - mate.z)).toBeLessThan(18);
+  });
+
+  it('avoids active firefight hotspots recorded in recentCombat', () => {
+    const quietSpot = cand(-12, 0, 0.85);
+    const combatSpot = cand(12, 0, 0.85);
+    const chosen = chooseTdmSpawn({
+      candidates: [combatSpot, quietSpot],
+      team: 'blue',
+      excludeId: 'p1',
+      actors: [],
+      time: 50,
+      recent: [],
+      recentCombat: [{ x: 12, z: 1, at: 48 }],
+      rng: fixedRng,
+    });
+    expect(chosen).toEqual(quietSpot);
+  });
 });

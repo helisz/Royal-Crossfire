@@ -737,7 +737,7 @@ export class ViewModel {
       shipment: [26, 24, 28],
       'italian-town': [32, 26, 22],
       'de-castle': [-13, 22, 20],
-      'de-dust2': [28, 34, 18],
+      'de-dust2': [34, 25, 22],
       'royal-arena': [26, 32, 20],
       'royal-assault': [22, 26, -18],
       'spooky-house': [-18, 26, -20],

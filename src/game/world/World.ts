@@ -571,11 +571,11 @@ export class World {
       this.spawns = DUST2_TEAM_SPAWNS;
       this.scene.background = new THREE.Color('#e8d5b2');
       this.scene.fog = new THREE.Fog(0xe8d5b2, 52, 185);
-      // Golden desert afternoon daylight aligned with baked lightmap (+28, +34, +18).
-      this.scene.add(new THREE.AmbientLight('#d4d2c8', 0.36));
-      this.scene.add(new THREE.HemisphereLight('#d4e8f8', '#8a6c4c', 0.94));
-      const dSun = new THREE.DirectionalLight('#ffebd0', 2.25);
-      dSun.position.set(28, 34, 18);
+      // Golden-hour afternoon sun aligned with pre-baked 3D GI & lightmap (+34, +25, +22).
+      this.scene.add(new THREE.AmbientLight('#c8c4be', 0.34));
+      this.scene.add(new THREE.HemisphereLight('#c4ddf5', '#8a6846', 0.88));
+      const dSun = new THREE.DirectionalLight('#ffe4bc', 2.4);
+      dSun.position.set(34, 25, 22);
       dSun.target.position.set(0, 2, 0);
       dSun.castShadow = true;
       dSun.shadow.mapSize.set(2048, 2048);

@@ -22,7 +22,6 @@ import {
   ITALIAN_LOGGIA_HEIGHT,
   ITALIAN_PIAZZA,
   ITALIAN_SOLIDS,
-  ITALIAN_TEAM_SPAWNS,
   LOGGIA_RAMPS,
   type HealthPadDef,
   type TownSolidDef,
@@ -1567,14 +1566,6 @@ export function buildItalianTown(
   addStreetGarland(16.4, 6.2, 28.6, 6.2, 5.1, 7);
   addStreetGarland(-30.4, 2.8, -23.3, 2.8, 4.9, 5);
   addStreetGarland(-17.5, -6.5, -8.8, -6.5, 5.0, 5);
-
-  // Subtle heraldic spawn markers (stone inlay discs, no neon rings)
-  for (const s of ITALIAN_TEAM_SPAWNS.blue) {
-    addMesh(new THREE.RingGeometry(0.42, 0.56, 16), m.awningBlue, s.x, 0.02, s.z, 'VisualOnly', -Math.PI / 2, 0, 0, false, false);
-  }
-  for (const s of ITALIAN_TEAM_SPAWNS.red) {
-    addMesh(new THREE.RingGeometry(0.42, 0.56, 16), m.awningRed, s.x, ITALIAN_CASTLE_HEIGHT + 0.025, s.z, 'VisualOnly', -Math.PI / 2, 0, 0, false, false);
-  }
 
   // -------------------------------------------------------------------------
   // 5. Open Perimeter Seawalls & Low Florentine City Wall (No Concrete Box!)

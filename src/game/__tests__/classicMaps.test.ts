@@ -125,8 +125,39 @@ describe('Classic TDM maps: Royal Arena & Royal Assault', () => {
     expect(menuTsx).toContain('className="atlas-tabs"');
     expect(menuTsx).toContain('Orchestration');
     expect(menuTsx).toContain('Classic');
+    // Map list buttons must NOT show a CLASSIC badge after map names
+    const listSection = menuTsx.slice(menuTsx.indexOf('className="atlas-list"'), menuTsx.indexOf('className="orders"'));
+    expect(listSection).not.toContain('CLASSIC');
     expect(castleCss).toContain('.atlas-tabs button {');
     expect(castleCss).toContain('height: 28px;');
     expect(castleCss).toContain('height: 20px;');
+  });
+
+  it('ships pre-baked 3D GI vertex lighting in Dust II & repainted medieval Royal Assault, detailed Royal Arena props, and no Italian Town spawn rings', () => {
+    const dust2Glb = readFileSync(resolve(process.cwd(), 'public/maps/de_dust2.glb'));
+    const dust2JsonLen = dust2Glb.readUInt32LE(12);
+    const dust2Json = dust2Glb.subarray(20, 20 + dust2JsonLen).toString('utf8');
+    expect(dust2Json).toContain('"COLOR_0"');
+
+    const assaultGlb = readFileSync(resolve(process.cwd(), 'public/maps/royal_assault.glb'));
+    const assaultJsonLen = assaultGlb.readUInt32LE(12);
+    const assaultJson = assaultGlb.subarray(20, 20 + assaultJsonLen).toString('utf8');
+    expect(assaultJson).toContain('"COLOR_0"');
+    expect(assaultJson).toContain('AS_brick_wall');
+    expect(assaultJson).toContain('AS_timber_plaster');
+    expect(assaultJson).toContain('AS_warehouse_floor');
+
+    const assaultTs = readFileSync(resolve(process.cwd(), 'src/game/world/buildRoyalAssault.ts'), 'utf8');
+    expect(assaultTs).toContain('PointLight');
+    expect(assaultTs).toContain('chandelierSpecs');
+
+    const arenaTs = readFileSync(resolve(process.cwd(), 'src/game/world/buildRoyalArena.ts'), 'utf8');
+    expect(arenaTs).toContain('addMerlon');
+    expect(arenaTs).toContain('addGarland');
+    expect(arenaTs).toContain('addHoopedBarrel');
+    expect(arenaTs).toContain('addWagonWheel');
+
+    const italianTs = readFileSync(resolve(process.cwd(), 'src/game/world/buildItalianTown.ts'), 'utf8');
+    expect(italianTs).not.toContain('RingGeometry(0.42, 0.56, 16)');
   });
 });

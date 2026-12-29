@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { addInkOutlines } from '../inkOutline';
-import { stylizeObject } from '../stylized';
 import { loadDust2Light, paintDust2Material } from './dust2Art';
 import { Dust2MeshCollider } from './dust2Collider';
 
@@ -28,31 +27,43 @@ export function preloadDust2Gltf(): Promise<GLTF> {
         }
       });
 
-      // Build exact 1:1 triangle spatial grid collider before toon stylization
+      // Build exact 1:1 triangle spatial grid collider before material setup
       cachedCollider = new Dust2MeshCollider(gltf.scene, 2.4);
 
-      // Convert PBR materials to hand-painted Ligne Claire MeshToonMaterial matching DE_CASTLE
-      stylizeObject(gltf.scene);
+      // Convert PBR materials to vertex-colored pre-baked GI materials so 3D sunlight,
+      // cool cobalt cast shadows, crevice AO, sand bounce, and tunnel lanterns render crisply
+      // without being washed out by flat ambient or 3-band toon clamping.
       gltf.scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (!mesh.isMesh) return;
+        const hasVcol = !!mesh.geometry?.getAttribute('color');
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        for (const mat of mats) {
-          if (!mat) continue;
-          const toon = mat as THREE.MeshToonMaterial;
-          if (toon.isMeshToonMaterial && !toon.userData.inkGraded) {
-            toon.userData.inkGraded = true;
-            toon.shadowSide = THREE.FrontSide;
-            toon.side = THREE.DoubleSide;
-            const kind = /D2_floor/.test(toon.name)
-              ? 'floor'
-              : /D2_(wood|crate)/.test(toon.name)
-                ? 'wood'
-                : 'wall';
-            paintDust2Material(toon, kind, atlas);
-            toon.needsUpdate = true;
+        const nextMats = mats.map((mat) => {
+          const std = mat as THREE.MeshStandardMaterial;
+          const map = std?.map ?? null;
+          if (map) {
+            map.colorSpace = THREE.SRGBColorSpace;
+            map.anisotropy = 4;
           }
-        }
+          const giMat = new THREE.MeshBasicMaterial({
+            color: '#ffffff',
+            map,
+            vertexColors: hasVcol,
+            side: THREE.DoubleSide,
+          });
+          giMat.name = mat?.name || mesh.name || 'D2_wall';
+          giMat.userData.authoredCastle = true;
+          giMat.userData.worldRealistic = true;
+          giMat.userData.inkGraded = true;
+          const kind = /D2_floor/.test(giMat.name)
+            ? 'floor'
+            : /D2_(wood|crate)/.test(giMat.name)
+              ? 'wood'
+              : 'wall';
+          paintDust2Material(giMat, kind, atlas);
+          return giMat;
+        });
+        mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0];
       });
 
       loadedGltf = gltf;
@@ -74,7 +85,8 @@ export function getDust2Collider(): Dust2MeshCollider | null {
 }
 
 /**
- * Clone the stylized Dust II GLB into the World scene, attach hand-drawn sepia ink outlines,
+ * Clone the GI-baked Dust II GLB into the World scene, attach hand-drawn sepia ink outlines,
+ * hang glowing medieval brass lanterns inside B Tunnels / Underpass / Long A house,
  * and surround the outer battlements with sunlit medieval desert dunes & citadel silhouettes.
  */
 export function addDust2Visuals(
@@ -88,17 +100,16 @@ export function addDust2Visuals(
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;
-    const isFloor = /D2_floor/.test(mesh.name);
-    mesh.castShadow = !isFloor;
-    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
     mesh.frustumCulled = true;
     mesh.userData.collisionType = 'VisualOnly';
   });
 
   // Hand-drawn sepia ink contour pass (skip sand/cobble floors so ground stays crisp & readable)
   addInkOutlines(root, {
-    width: 0.0016,
-    maxWidth: 0.06,
+    width: 0.00155,
+    maxWidth: 0.056,
     color: '#2B241E',
     skip: (mesh) => {
       const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
@@ -107,6 +118,39 @@ export function addDust2Visuals(
     },
   });
   scene.add(root);
+
+  // Hanging medieval brass lanterns inside Dust II tunnels, underpass, and Long A house
+  const ironMat = track(new THREE.MeshBasicMaterial({ color: '#332b24' }));
+  const amberMat = track(new THREE.MeshBasicMaterial({ color: '#ffd98a' }));
+  const lanternCoords: Array<[number, number, number, boolean]> = [
+    [11.5, 4.45, -22.0, true],   // CT Underpass
+    [-30.0, 6.9, -6.0, true],    // Upper B Tunnels North
+    [-23.5, 6.9, 0.0, true],     // Upper B Tunnels South
+    [-12.0, 3.85, -5.5, true],   // Lower B Tunnels
+    [34.0, 3.15, 18.0, true],    // Long A House
+    [-20.0, 6.2, -20.0, false],  // B Archway
+    [-8.0, 7.2, 14.0, false],    // Mid Archway
+  ];
+  for (const [lx, ly, lz, withLight] of lanternCoords) {
+    const g = new THREE.Group();
+    g.position.set(lx, ly, lz);
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 6), ironMat);
+    chain.position.y = 0.35;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 6), ironMat);
+    cap.position.y = 0.06;
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.28, 6), amberMat);
+    glass.position.y = -0.1;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.08, 6), ironMat);
+    base.position.y = -0.26;
+    g.add(chain, cap, glass, base);
+    g.traverse((o) => { o.userData.collisionType = 'VisualOnly'; });
+    scene.add(g);
+    if (withLight) {
+      const pt = new THREE.PointLight('#ffbe6b', 2.4, 15, 1.6);
+      pt.position.set(lx, ly - 0.18, lz);
+      scene.add(pt);
+    }
+  }
 
   // Outer medieval desert dunes & sandstone citadel skyline beyond the outer walls (VisualOnly)
   const duneMat = track(new THREE.MeshToonMaterial({ color: '#d8b47c' }));
