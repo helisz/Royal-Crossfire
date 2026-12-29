@@ -2041,30 +2041,51 @@
 /* --- HUD: vitals / health bar -------------------------------------------- */
 
 .ui-layer .hud-root .hud-health {
-  left: var(--safe-left) !important;
+  left: calc(var(--safe-left) + 12px) !important;
   right: auto !important;
-  bottom: var(--safe-bottom) !important;
+  bottom: calc(var(--safe-bottom) + 10px) !important;
   transform: none !important;
   display: flex;
-  flex-direction: row !important;
-  align-items: center !important;
-  width: auto !important;
-  min-width: 152px !important;
-  padding: 8px 10px 9px !important;
-  border: 2px solid var(--ink-line) !important;
-  border-radius: 4px !important;
-  background: var(--parchment-bg) !important;
-  box-shadow:
-    inset 0 0 0 2px var(--brass-main),
-    inset 0 0 0 3.5px var(--ink-line),
-    2px 2px 0 var(--ink-line) !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  width: min(140px, 18vw) !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  gap: 3px !important;
+  pointer-events: none;
   backdrop-filter: none !important;
   clip-path: none !important;
 }
 
+.ui-layer .hud-root .hud-health .hud-health-class {
+  display: block !important;
+  align-self: flex-start !important;
+  text-align: left !important;
+  font-family: var(--font-display) !important;
+  font-size: clamp(9px, 1.35vw, 11px) !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: var(--parchment-bg) !important;
+  text-shadow: 0 1px 2px rgba(24, 18, 12, 0.92), 0 0 1px var(--ink-line) !important;
+  white-space: nowrap !important;
+}
+
+.ui-layer .hud-root .hud-health .health-main {
+  width: 100% !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
+}
+
 .ui-layer .hud-root .hud-health .vitals-bars {
-  width: 136px !important;
-  gap: 5px !important;
+  width: 100% !important;
+  align-items: stretch !important;
+  gap: 3px !important;
 }
 
 .ui-layer .hud-root .hud-health .vitals-frame {
@@ -2082,11 +2103,11 @@
 }
 
 .ui-layer .hud-root .hud-health .vitals-frame--shield {
-  height: 14px !important;
+  height: 16px !important;
 }
 
 .ui-layer .hud-root .hud-health .vitals-frame--health {
-  height: 22px !important;
+  height: 23px !important;
 }
 
 .ui-layer .hud-root .hud-health .vitals-fill {
@@ -2103,11 +2124,7 @@
 }
 
 .ui-layer .hud-root .hud-health .vitals-fill--health,
-.ui-layer .hud-root .hud-health .segmented-bar--health .segmented-seg i {
-  background: var(--brass-main) !important;
-  background-image: none !important;
-}
-
+.ui-layer .hud-root .hud-health .segmented-bar--health .segmented-seg i,
 .ui-layer .hud-root .hud-health.is-low-hp .vitals-fill--health,
 .ui-layer .hud-root .hud-health.is-danger .vitals-fill--health,
 .ui-layer .hud-root .hud-health.is-low-hp .segmented-bar--health .segmented-seg i,

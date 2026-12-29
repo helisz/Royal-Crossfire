@@ -5,6 +5,7 @@ import { KILLSTREAK_ORDER, KILLSTREAKS } from '../game/killStreak';
 import type { KillstreakId, MatchConfig, TdmClassId, PrimaryWeapon } from '../game/types';
 import { CLASS_BACKGROUNDS } from './classBackgrounds';
 import { ClassGlyph, SkillIcon, ThrowableIcon } from './icons';
+import { BackIcon } from './uiIcons';
 
 export type ClassMenuMode = 'pre' | 'live';
 
@@ -180,8 +181,14 @@ export function ClassMenu({
               className={'class-select-bg-img' + (id === selected ? ' is-active' : '')} />
           ))}
         </div>
-        <button type="button" className="armoury-back" onClick={onCancel}>
-          ←　{mode === 'pre' ? 'Back' : 'Cancel'}
+        <button
+          type="button"
+          className="ui-icon-btn ui-back armoury-back"
+          aria-label={mode === 'pre' ? 'Back' : 'Cancel'}
+          title={mode === 'pre' ? 'Back' : 'Cancel'}
+          onClick={onCancel}
+        >
+          <BackIcon size={20} />
         </button>
           <nav className="armoury-class-nav" role="group" aria-label="Class">
           <span className="class-nav-label">CHOOSE CLASS</span>

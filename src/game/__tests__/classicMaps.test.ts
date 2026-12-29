@@ -93,12 +93,17 @@ describe('Classic TDM maps: Royal Arena & Royal Assault', () => {
     expect(ventRay!.point.z).toBeGreaterThan(-22.0);
   });
 
-  it('anchors mobile health bar at bottom-left at half width with left-aligned display-font class label', () => {
+  it('matches desktop and mobile health/shield bars and unifies the ClassMenu back button style', () => {
     const hudTsx = readFileSync(resolve(process.cwd(), 'src/ui/Hud.tsx'), 'utf8');
+    const classMenuTsx = readFileSync(resolve(process.cwd(), 'src/ui/ClassMenu.tsx'), 'utf8');
     const uiCss = readFileSync(resolve(process.cwd(), 'src/styles/ui-spec.css'), 'utf8');
     const castleCss = readFileSync(resolve(process.cwd(), 'src/styles/castle.css'), 'utf8');
 
     expect(hudTsx).toContain('className="hud-health-class"');
+    expect(hudTsx).not.toMatch(/touchMode\s*&&\s*\(\s*<span className="hud-health-class">/);
+    expect(uiCss).toMatch(
+      /\.ui-layer \.hud-root \.hud-health \{[\s\S]*?left: calc\(var\(--safe-left\) \+ 12px\) !important;[\s\S]*?width: min\(140px, 18vw\) !important;[\s\S]*?align-items: flex-start !important;[\s\S]*?background: transparent !important;/,
+    );
     expect(uiCss).toMatch(
       /\.app\.is-touch \.ui-layer \.hud-root \.hud-health \{[\s\S]*?left: calc\(var\(--safe-left\) \+ 12px\) !important;[\s\S]*?width: min\(140px, 18vw\) !important;[\s\S]*?align-items: flex-start !important;/,
     );
@@ -106,6 +111,8 @@ describe('Classic TDM maps: Royal Arena & Royal Assault', () => {
       /\.app\.is-touch \.ui-layer \.hud-root \.hud-health \.hud-health-class \{[\s\S]*?text-align: left !important;[\s\S]*?font-family: var\(--font-display\) !important;/,
     );
     expect(castleCss).toContain('width: min(140px, 18vw) !important;');
+    expect(classMenuTsx).toContain('className="ui-icon-btn ui-back armoury-back"');
+    expect(classMenuTsx).toContain('<BackIcon size={20} />');
   });
 
   it('splits TDM maps into half-height Orchestration (4) and Classic (3) tabs in MainMenu', () => {

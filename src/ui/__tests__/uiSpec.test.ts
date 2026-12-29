@@ -376,11 +376,7 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     // mobile combat UI defaults to 20% smaller while menus stay at normal scale
     expect(read('src/App.tsx')).toContain('touchBattleUiActive ? 0.8 : 1');
     expect(read('src/App.tsx')).toContain('const touchBattleUiActive =');
-    // shorter + taller health bar: ammo-plaque ink/brass frame, dark ink empty track
-    expect(uiCss).toContain('width: 136px !important;');
-    expect(uiCss).toContain('height: 22px !important;');
-    expect(uiCss).toContain('height: 14px !important;');
-    expect(uiCss).toContain('min-width: 152px !important;');
+    // unified health bar (desktop matches touch): ammo-plaque ink/brass frame, dark ink empty track
     expect(uiCss).toContain('width: min(140px, 18vw) !important;');
     expect(uiCss).toContain('height: 23px !important;');
     expect(uiCss).toContain('height: 16px !important;');

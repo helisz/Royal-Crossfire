@@ -102,7 +102,6 @@
 }
 .atlas-list button,
 .folio nav button,
-.armoury-back,
 .rules-toggle {
   font: inherit;
   text-transform: uppercase;
@@ -217,9 +216,6 @@
   position: absolute;
   top: calc(var(--safe-top) + 2vh);
   left: calc(var(--safe-left) + 2vw);
-  color: var(--parchment-bg);
-  background: var(--ink-line);
-  padding-inline: 1em;
 }
 .folio {
   position: relative;
@@ -469,7 +465,7 @@
 .app[data-arena='de-castle'] .ui-layer .hud-root .score-team {
   display: none !important;
 }
-.app.is-touch[data-arena='de-castle'] .ui-layer .hud-root .hud-health {
+.app[data-arena='de-castle'] .ui-layer .hud-root .hud-health {
   left: calc(var(--safe-left) + 12px) !important;
   bottom: calc(var(--safe-bottom) + 10px) !important;
   width: min(140px, 18vw) !important;
@@ -771,10 +767,10 @@
   font-family: var(--font-hud) !important;
   white-space: nowrap;
 }
-.app.is-touch[data-arena='de-castle'] .hud-root .court-condition span {
+.app[data-arena='de-castle'] .hud-root .court-condition span {
   font-size: clamp(11px, 1.8vw, 14px) !important;
 }
-.app.is-touch[data-arena='de-castle'] .ui-layer .hud-root .hud-health {
+.app[data-arena='de-castle'] .ui-layer .hud-root .hud-health {
   width: min(140px, 18vw) !important;
 }
 .app[data-arena='de-castle'] .ui-layer .hud-root .weapon-slots .weapon-slot.slot-card {
