@@ -6,7 +6,7 @@ const CONTROLS: Array<[string, string]> = [
   ['Click', 'Fire'],
   ['Right click', 'Aim'],
   ['R', 'Reload'],
-  ['1 / 2', 'Short gun / Main gun'],
+  ['1 / 2', 'Sidearm / Primary'],
   ['G', 'Throwable'],
   ['4', 'Class skill'],
   ['B', 'Change class'],
@@ -57,17 +57,17 @@ export function HowToPlay({
       <div className="howto-rules">
         <span className="howto-rule">
           <CrownIcon size={14} />
-          TDM · Kills or timer
+          Team Deathmatch · Outscore the other team
         </span>
         <span className="howto-rule">
           <SkullIcon size={14} />
-          Zombie · Hold the house
+          Survival · Defend the house
         </span>
       </div>
       <p className="howto-class-note">
-        TDM: pick a class before the countdown. Changing class mid-match pauses the game and applies on your next
-        respawn.
+        Choose a class before the countdown. Class changes during a match take effect when you respawn.
       </p>
+      <h3 className="control-heading">{gamepadMode ? 'Gamepad' : touchMode ? 'Touch controls' : 'Keyboard & mouse'}</h3>
       <div className="control-grid">
         {controls.map(([key, action]) => (
           <div className="control-line" key={key}>

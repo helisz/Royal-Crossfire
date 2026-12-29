@@ -61,6 +61,7 @@ export function MainMenu({
 }: MainMenuProps) {
   const [view, setView] = useState<MenuView>(initialView);
   const [modal, setModal] = useState<MenuModal>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const [advanced, setAdvanced] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const fullscreen = useFullscreen();
@@ -74,11 +75,27 @@ export function MainMenu({
 
   useEffect(() => {
     if (!modal) return;
+    const opener = document.activeElement;
+    const panel = dialog.current;
+    panel?.querySelector<HTMLButtonElement>('.ui-modal-close')?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Tab' && panel) {
+        const targets = Array.from(panel.querySelectorAll<HTMLElement>(
+          'button:enabled,input:enabled,select:enabled,[tabindex="0"]',
+        )).filter((el) => el.getClientRects().length);
+        const edge = event.shiftKey ? targets[0] : targets.at(-1);
+        if (document.activeElement === edge || !panel.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? targets.at(-1) : targets[0])?.focus();
+        }
+      }
       if (event.code === 'Escape') setModal(null);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
   }, [modal]);
 
   const handleCacheRefresh = async () => {
@@ -159,6 +176,7 @@ export function MainMenu({
 
   const modalOverlay = modal ? (
     <div
+      ref={dialog}
       className="ui-modal-backdrop"
       role="dialog"
       aria-modal="true"
@@ -167,6 +185,9 @@ export function MainMenu({
     >
       <section className="ui-modal" onClick={(event) => event.stopPropagation()}>
         <header className="ui-modal-head">
+          <span className="ledger-seal" aria-hidden="true">
+            {modal === 'settings' ? <SettingsIcon size={23} /> : <QuestionIcon size={23} />}
+          </span>
           <h2>{modal === 'settings' ? 'Settings' : 'How to play'}</h2>
           <button type="button" className="ui-icon-btn ui-modal-close" aria-label="Close" onClick={() => setModal(null)}>
             <CloseIcon size={16} />
@@ -214,11 +235,14 @@ export function MainMenu({
             aria-label="TDM, Team Death Match"
             onClick={() => chooseMode('tdm')}
           >
+            <img className="mode-art" src={import.meta.env.BASE_URL + 'arenas/de-castle.webp'} alt="" />
+            <span className="mode-index">01　/　Teams</span>
             <span className="ui-mode-icon">
               <CrownIcon size={72} />
             </span>
-            <strong className="ui-mode-title">TDM</strong>
-            <span className="ui-mode-sub">Team Death Match</span>
+            <strong className="ui-mode-title">Team Deathmatch</strong>
+            <span className="ui-mode-sub">Reach the kill limit or lead when time runs out.</span>
+            <span className="mode-go">Choose map　→</span>
           </button>
           <button
             type="button"
@@ -226,11 +250,14 @@ export function MainMenu({
             aria-label="Zombie, Zombie Survival Night"
             onClick={() => chooseMode('zombie')}
           >
+            <img className="mode-art" src={import.meta.env.BASE_URL + 'arenas/spooky-house.webp'} alt="" />
+            <span className="mode-index">02　/　Solo</span>
             <span className="ui-mode-icon">
               <SkullIcon size={72} />
             </span>
-            <strong className="ui-mode-title">ZOMBIE</strong>
-            <span className="ui-mode-sub">Zombie Survival Night</span>
+            <strong className="ui-mode-title">Zombie Survival</strong>
+            <span className="ui-mode-sub">Hold the house against waves of the undead.</span>
+            <span className="mode-go">Prepare defense　→</span>
           </button>
         </div>
         {modalOverlay}

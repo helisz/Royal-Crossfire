@@ -1,3 +1,4 @@
+import { CLASS_BACKGROUNDS } from './classBackgrounds';
 import { TDM_CLASSES } from '../game/classes';
 import type { GameSettings, GameSnapshot } from '../game/types';
 import { SettingsFields } from './SettingsFields';
@@ -42,6 +43,7 @@ export function PauseMenu({
     <div className="ui-overlay ui-overlay--pause" role="dialog" aria-modal="true" aria-label="Game paused">
       <div className="ui-panel ui-pause-panel">
         <div className="ui-pause-main">
+          <small className="pause-kicker">{pve ? 'Zombie survival' : 'Team deathmatch'}</small>
           <h2 className="ui-panel-title">PAUSED</h2>
           <div className="ui-pause-stats">
             {zombie ? (
@@ -77,6 +79,9 @@ export function PauseMenu({
                 CHANGE CLASS
               </button>
             </div>
+          )}
+          {tdmClass && (
+            <img className="pause-portrait" src={CLASS_BACKGROUNDS[player.classId]} alt="" draggable={false} />
           )}
           <div className="ui-pause-actions">
             <button type="button" className="ui-btn" onClick={onRestart}>

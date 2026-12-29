@@ -268,7 +268,16 @@ async function main() {
   if (!await evalJs("!!document.querySelector('.orders-config.expanded .ui-step')")) fail('castle match rules unavailable');
   await clickSel('.rules-toggle');
   await clickSel('.ui-back'); await sleep(120); await clickSel('.ui-back'); await sleep(160);
+  await clickSel('button[aria-label="How to play"]'); await sleep(250); await audit('help');
+  await clickSel('.ui-modal-close'); await sleep(120);
   await clickSel('button[aria-label="Settings"]'); await sleep(250); await audit('settings');
+  for (const [index, name] of [[2, 'graphics'], [3, 'audio']]) {
+    await clickSel('.settings-tab:nth-child(' + index + ')');
+    await sleep(220);
+    if (!await evalJs(`document.querySelector('.settings-tab[aria-selected="true"]')?.textContent.trim().toLowerCase() === '${name}'`))
+      fail('Failed to switch settings tab: ' + name);
+    await audit(name);
+  }
   await clickSel('.ui-modal-close'); await sleep(120);
   await clickSel('.ui-play'); await sleep(120); await clickSel('.ui-mode-card--tdm'); await sleep(180); await clickSel('.ui-deploy-cta'); await sleep(280); await audit('class');
   for (const name of ['Support', 'Recon', 'Assault']) {

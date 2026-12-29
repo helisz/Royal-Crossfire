@@ -305,7 +305,19 @@ export function SettingsFields({
         </button>
       </div>
 
-      <div className="settings-tabs" role="tablist" aria-label="Options tabs">
+      <div className="settings-tabs"
+        onKeyDown={(event) => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
+          const i = buttons.indexOf(event.target as HTMLButtonElement);
+          if (i < 0) return;
+          event.preventDefault();
+          const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 :
+            (i + (event.key === 'ArrowLeft' ? -1 : 1) + buttons.length) % buttons.length;
+          buttons[next].focus();
+          buttons[next].click();
+        }}
+        role="tablist" aria-label="Options tabs">
         <button
           type="button"
           role="tab"

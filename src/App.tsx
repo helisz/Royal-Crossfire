@@ -729,7 +729,7 @@ export default function App() {
         <div className="map-loading-curtain" role="status" aria-live="polite">
           <div className="map-loading-card">
             <img className="map-loading-icon" src={LOGO_MARK_URL} alt="" draggable={false} />
-            <span className="map-loading-kicker">// PREPARING THE GROUNDS</span>
+            <span className="map-loading-kicker">{mapLoading.ready ? 'Ready for battle' : 'Preparing the arena'}</span>
             <strong className="map-loading-name">{mapLoading.name}</strong>
             {mapLoading.ready ? (
               <>
@@ -741,7 +741,7 @@ export default function App() {
                 >
                   ENTER MATCH
                 </button>
-                <span className="map-loading-sub">ARENA READY // CLICK TO DEPLOY</span>
+                <span className="map-loading-sub">Your squad is ready</span>
               </>
             ) : (
               <>
@@ -750,8 +750,8 @@ export default function App() {
                 </span>
                 <span className="map-loading-sub">
                   {mapLoading.stage === 'compiling'
-                    ? 'COMPILING SHADERS // STANDBY'
-                    : 'BUILDING GEOMETRY // STANDBY'}
+                    ? 'Preparing lighting…'
+                    : 'Loading terrain…'}
                 </span>
               </>
             )}
