@@ -1,5 +1,6 @@
 import { addCourtyardGallery, addMountainPass, addVault } from './castleMasonry';
 import { addCastleSkyline, addChapelLight, castleTime } from './castleArt';
+import { dockTime } from './royalDockArt';
 import * as THREE from 'three';
 import { NavGrid } from '../nav';
 import {
@@ -1896,6 +1897,7 @@ export class World {
     }
 
     if (this.mapId === 'de-castle') castleTime.value = t;
+    if (this.mapId === 'shipment') dockTime.value = t;
     if (this.castleFlicker.length > 0) {
       for (let i = 0; i < this.castleFlicker.length; i++) {
         const f = this.castleFlicker[i];

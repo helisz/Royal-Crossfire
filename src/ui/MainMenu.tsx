@@ -282,8 +282,9 @@ export function MainMenu({
         </div>
 
         <div className="briefing">
-          <section className={'atlas' + (castle ? '' : ' atlas--compact')}>
+          <section className={'atlas' + (castle || activeMap.id === 'shipment' ? '' : ' atlas--compact')}>
             {castle && <img src={import.meta.env.BASE_URL + 'arenas/de-castle.webp'} alt="" />}
+            {activeMap.id === 'shipment' && <img src={import.meta.env.BASE_URL + 'arenas/shipment.webp'} alt="" />}
             <div className="atlas-caption">
               <small>{activeMap.size}　 /　 {activeMap.tag}</small>
               <h2>{activeMap.name}</h2><p>{activeMap.blurb}</p>

@@ -48,9 +48,9 @@ export const MAPS: readonly MapMeta[] = [
   },
   {
     id: 'shipment',
-    name: 'Shipment',
-    tag: 'Compact · 4-container core',
-    blurb: 'A tight shipping-container arena built around a central four-container cross.',
+    name: 'Royal Dock',
+    tag: 'Compact · Harbor cross',
+    blurb: 'A tight medieval supply quay built around a four-tower cargo cross.',
     size: '40×40m',
     mode: 'tdm',
   },

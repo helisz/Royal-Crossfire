@@ -86,7 +86,7 @@ describe('game configuration', () => {
   it('registers Shipment as a compact 40x40 TDM map', () => {
     const shipment = MAPS.find((m) => m.id === 'shipment');
     expect(shipment).toBeDefined();
-    expect(shipment?.name).toBe('Shipment');
+    expect(shipment?.name).toBe('Royal Dock');
     expect(shipment?.mode).toBe('tdm');
     expect(shipment?.size).toBe('40×40m');
     expect(sanitizeConfig({ mapId: 'shipment' }).mapId).toBe('shipment');
