@@ -346,15 +346,29 @@ def classify_triangle(
     nx: float,
     ny: float,
     nz: float,
+    bounds: tuple[float, float, float, float, float, float] | None = None,
 ) -> int:
-    """Semantically assigns each triangle to one of the 8 crisp medieval warehouse materials."""
-    cx = (a[0] + b[0] + c[0]) / 3.0
-    cy = (a[1] + b[1] + c[1]) / 3.0
-    cz = (a[2] + b[2] + c[2]) / 3.0
-    sx = max(a[0], b[0], c[0]) - min(a[0], b[0], c[0])
-    sy = max(a[1], b[1], c[1]) - min(a[1], b[1], c[1])
-    sz = max(a[2], b[2], c[2]) - min(a[2], b[2], c[2])
+    """Semantically assigns a face (coplanar triangle group) to one of the 8 medieval warehouse materials.
+
+    `bounds` = (minx, maxx, miny, maxy, minz, maxz) of the whole coplanar connected face, so both
+    halves of a diagonally-split quad always receive the same material (no brick/plaster triangles).
+    """
+    if bounds is None:
+        bounds = (
+            min(a[0], b[0], c[0]), max(a[0], b[0], c[0]),
+            min(a[1], b[1], c[1]), max(a[1], b[1], c[1]),
+            min(a[2], b[2], c[2]), max(a[2], b[2], c[2]),
+        )
+    bminx, bmaxx, bminy, bmaxy, bminz, bmaxz = bounds
+    cx = (bminx + bmaxx) * 0.5
+    cy = (bminy + bmaxy) * 0.5
+    cz = (bminz + bmaxz) * 0.5
+    sx, sy, sz = bmaxx - bminx, bmaxy - bminy, bmaxz - bminz
     span = max(sx, sy, sz)
+    # Vertical walls that rise from street/floor level read as solid red brick masonry all the way up;
+    # only wall faces that genuinely start on an upper storey become half-timbered plaster.
+    if abs(ny) < 0.5 and bminy < 2.6:
+        cy = min(cy, bminy + 1.2)
     inside_wh = WH_MIN_X <= cx <= WH_MAX_X and WH_MIN_Z <= cz <= WH_MAX_Z
 
     # Near any climbable ladder -> iron/timber ladder rungs
@@ -619,15 +633,57 @@ def main() -> None:
                         continue
                     nnx, nny, nnz = nx / ln, ny / ln, nz / ln
                     all_tris.append((a, b, c, nny))
-                    mi = classify_triangle(a, b, c, nnx, nny, nnz)
-                    by_mat[mi].append((a, b, c, (nnx, nny, nnz)))
+                    pending.append((a, b, c, (nnx, nny, nnz)))
         for ch in n.get("children", []):
             walk(ch, m)
 
+    pending: list[tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]] = []
     ident = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
     for sc in gltf["scenes"]:
         for r in sc["nodes"]:
             walk(r, ident)
+
+    # Group triangles into coplanar edge-connected faces (union-find) so each source quad/polygon
+    # is classified as a single unit -> no triangular brick/plaster splits along quad diagonals.
+    parent = list(range(len(pending)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def vkey(p: tuple[float, float, float]) -> tuple[int, int, int]:
+        return (round(p[0] * 200), round(p[1] * 200), round(p[2] * 200))
+
+    edge_owner: dict[tuple[tuple[int, int, int], tuple[int, int, int]], list[int]] = {}
+    for ti, (a, b, c, _n) in enumerate(pending):
+        ka, kb, kc = vkey(a), vkey(b), vkey(c)
+        for e in ((ka, kb), (kb, kc), (kc, ka)):
+            edge_owner.setdefault((min(e), max(e)), []).append(ti)
+    for owners in edge_owner.values():
+        for i in range(len(owners)):
+            for j in range(i + 1, len(owners)):
+                ti, tj = owners[i], owners[j]
+                ni_, nj_ = pending[ti][3], pending[tj][3]
+                if ni_[0] * nj_[0] + ni_[1] * nj_[1] + ni_[2] * nj_[2] > 0.995:
+                    ri, rj = find(ti), find(tj)
+                    if ri != rj:
+                        parent[ri] = rj
+    gbounds: dict[int, list[float]] = {}
+    for ti, (a, b, c, _n) in enumerate(pending):
+        r = find(ti)
+        bb = gbounds.setdefault(r, [1e9, -1e9, 1e9, -1e9, 1e9, -1e9])
+        for p in (a, b, c):
+            bb[0] = min(bb[0], p[0]); bb[1] = max(bb[1], p[0])
+            bb[2] = min(bb[2], p[1]); bb[3] = max(bb[3], p[1])
+            bb[4] = min(bb[4], p[2]); bb[5] = max(bb[5], p[2])
+    for ti, (a, b, c, nrm) in enumerate(pending):
+        bb = gbounds[find(ti)]
+        grp = (bb[0], bb[1], bb[2], bb[3], bb[4], bb[5]) if abs(nrm[1]) < 0.5 else None
+        mi = classify_triangle(a, b, c, nrm[0], nrm[1], nrm[2], grp)
+        by_mat[mi].append((a, b, c, nrm))
+    print(f"Classified {len(pending):,} tris in {len(gbounds):,} coplanar faces")
 
     half_x = max(abs(g_minx), abs(g_maxx))
     half_z = max(abs(g_minz), abs(g_maxz))
