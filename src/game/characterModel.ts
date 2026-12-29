@@ -407,6 +407,17 @@ export function createBotRig(
 
   // ---- Weapon Mount + Muzzle Flash ----
   const hold = weaponHold(weaponId);
+  if (castle) {
+    // Bring the stock into the shoulder pocket. The support gauntlet rests
+    // under the near end of the fore-end instead of reaching through it.
+    const sidearm = weaponId === 'pistol';
+    hold.aimPos = [sidearm ? 0.06 : 0.107, 0.098, sidearm ? -0.355 : -0.263];
+    hold.readyPos = [0.12, -0.048, -0.215];
+    if (!sidearm) {
+      hold.leftGripLocal[0] = -0.043;
+      hold.leftGripLocal[2] = weaponId === 'lmg' ? -0.125 : -0.09;
+    }
+  }
   const weaponPivot = new THREE.Group();
   weaponPivot.position.set(0, 0.36, -0.05);
   torso.add(weaponPivot);
@@ -1297,8 +1308,11 @@ export function createBotRig(
       const rz = hold.readyRot[2] * (1 - aimBlend);
       const reloadCant = reloading ? Math.sin(Math.min(1, reloadProgress) * Math.PI) : 0;
 
+      // Counter the chest lean while sighting. Preserve the recoil and
+      // flinch impulses, which should still move the muzzle off target.
+      const brace = castle ? aimBlend * (1 - blindBlend) : 0;
       weaponPivot.rotation.set(
-        rx +
+        rx - brace * (forwardLean - flinchPitch) +
           aimPitchSmooth * aimBlend +
           recoilPos * 0.14 +
           reloadCant * 0.24 +
@@ -1308,7 +1322,7 @@ export function createBotRig(
           windupAmt * 0.1 -
           lowHealthBlend * 0.035 +
           Math.sin(elapsed * 22 + idleSeed) * 0.012 * lowHealthBlend,
-        ry +
+        ry + brace * (0.68 * aimYawSmooth - torsoYaw + flinchYaw) +
           aimYawSmooth * 0.32 * aimBlend +
           reloadCant * -0.25 +
           recoilYawPos * 0.14 +

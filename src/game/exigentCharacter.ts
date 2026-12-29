@@ -586,6 +586,7 @@ export function createExigentCharacter(team: Team, castle = false): ExigentChara
   const tmpQuat = new THREE.Quaternion();
   const tmpQuat2 = new THREE.Quaternion();
   const tmpQuat3 = new THREE.Quaternion();
+  const armFrame = new THREE.Quaternion();
   const tmpPoseQuat = new THREE.Quaternion();
   const tmpScale = new THREE.Vector3();
   const tmpDir = new THREE.Vector3();
@@ -751,7 +752,8 @@ export function createExigentCharacter(team: Team, castle = false): ExigentChara
     legPart('rFoot', mFootR);
 
     // Arms: IK from adapted model shoulders onto the procedural hand targets.
-    mTorso.decompose(tmpPos, tmpQuat, tmpScale);
+    // solveArm overwrites tmpQuat. Keep the same torso frame for both elbow poles.
+    mTorso.decompose(tmpPos, armFrame, tmpScale);
     const shoulder = (key: BoneKey, out: THREE.Vector3) => {
       out.copy(tpl.adapted[key].pos);
       out.y -= TARGET_TORSO_PIVOT_Y;
@@ -759,12 +761,12 @@ export function createExigentCharacter(team: Team, castle = false): ExigentChara
     };
     shoulder('rUpper', tmpVec);
     tmpPos2.set(0, -PROC_FORE_ARM_LEN, 0).applyMatrix4(mArmRF);
-    tmpVec2.set(0.75, -0.55, 0.35).applyQuaternion(tmpQuat).normalize();
+    tmpVec2.set(0.75, -0.55, 0.35).applyQuaternion(armFrame).normalize();
     solveArm('r', tmpVec, tmpPos2, tmpVec2);
 
     shoulder('lUpper', tmpVec);
     tmpPos2.set(0, -PROC_FORE_ARM_LEN, 0).applyMatrix4(mArmLF);
-    tmpVec2.set(-0.75, -0.55, 0.35).applyQuaternion(tmpQuat).normalize();
+    tmpVec2.set(-0.75, -0.55, 0.35).applyQuaternion(armFrame).normalize();
     solveArm('l', tmpVec, tmpPos2, tmpVec2);
 
     // Apply targets to the cloned ValveBiped skeleton in hierarchy order.
