@@ -34,7 +34,7 @@ bs.inputs['Roughness'].default_value = 0.62
 bs.inputs['Metallic'].default_value = 0.0
 for o in bpy.data.objects:
     if o.type == 'MESH':
-        o.hide_render = False
+        o.hide_render = o.name.startswith(('SMG_Floor', 'TT_', 'shell_', 'gauge_glass'))
         o.data.materials.clear()
         o.data.materials.append(clay)
         for p in o.data.polygons:
@@ -62,7 +62,7 @@ wnt.links.new(wb.outputs['Background'], wo.inputs['Surface']); sc.world = w
 # Camera side: from +Y looking -Y => muzzle (Blender X=0) appears on the right.
 cd = bpy.data.cameras.new('IconCam'); cam = bpy.data.objects.new('IconCam', cd); sc.collection.objects.link(cam)
 cd.type = 'ORTHO'
-cd.ortho_scale = ext.x * 1.24
+cd.ortho_scale = max(ext.x * 1.24, ext.z * 2.42)
 cam.location = (ctr.x, ctr.y + 3.0, ctr.z + 0.0)
 d = Vector((ctr.x, ctr.y, ctr.z)) - cam.location
 cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()

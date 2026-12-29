@@ -67,12 +67,12 @@ describe('game configuration', () => {
     expect(rifle.shortName).toBe('REGENT');
     expect(rifle.weaponType).toBe('rifle');
     expect(rifle.mode).toBe('semi');
-    expect(rifle.damage).toBe(60);
+    expect(rifle.damage).toBe(80);
     expect(rifle.headMult).toBe(3);
     expect(rifle.magSize).toBe(8);
-    expect(rifle.reserveMags).toBe(3);
-    expect(reserveAmmoFor('rifle')).toBe(24);
-    expect(rifle.fireInterval).toBeCloseTo(0.22, 5);
+    expect(rifle.reserveMags).toBe(4);
+    expect(reserveAmmoFor('rifle')).toBe(32);
+    expect(rifle.fireInterval).toBeCloseTo(0.33, 5);
     expect(rifle.reloadTime).toBeCloseTo(2.2, 5);
     expect(rifle.range).toBe(120);
     expect(TDM_PRIMARY_WEAPONS).toContain('rifle');

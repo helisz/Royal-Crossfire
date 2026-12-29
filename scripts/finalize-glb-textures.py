@@ -47,7 +47,7 @@ def write_glb(path: Path, j: dict, binary: bytes) -> None:
 
 
 def base_name(path: Path, old_name: str) -> str:
-    if old_name == 'bake_base':
+    if path.name == 'smg_castle.glb' or old_name in ('bake_base', 'SMG_Castle_BaseColor'):
         return 'T_Rattler_BaseColor'
     stem = old_name
     for suffix in ("_base", "_BaseColor", "_Basecolor"):
@@ -261,7 +261,7 @@ def main() -> None:
         ROOT / "src/assets/models/armor_castle.glb",
         ROOT / "src/assets/models/armor_castle_hi.glb",
     ]
-    for w in ("pistol", "smg", "sniper", "shotgun", "lmg"):
+    for w in ("pistol", "smg", "sniper", "shotgun", "lmg", "rifle"):
         targets.append(ROOT / f"src/assets/models/weapons/{w}_castle.glb")
     for path in targets:
         finalize(path)

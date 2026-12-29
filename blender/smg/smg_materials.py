@@ -67,9 +67,9 @@ def mat_metal(name, base_hex, patina_hex, wear_hex, rough_lo=0.30, rough_hi=0.46
     noise.inputs['Distortion'].default_value = 0.35
     nt.links.new(mp.outputs['Vector'], noise.inputs['Vector'])
     ramp_col = _ramp(nt, [
-        (0.30, srgb(patina_hex)),
+        (0.27, srgb(patina_hex)),
         (0.50, srgb(base_hex)),
-        (0.72, srgb(patina_hex)),
+        (0.73, srgb(patina_hex)),
     ])
 
     # fine bump / scratches
@@ -89,9 +89,12 @@ def mat_metal(name, base_hex, patina_hex, wear_hex, rough_lo=0.30, rough_hi=0.46
     geo = nt.nodes.new('ShaderNodeNewGeometry')
     wear_ramp = nt.nodes.new('ShaderNodeValToRGB')
     wear_ramp.color_ramp.interpolation = 'EASE'
-    wear_ramp.color_ramp.elements[0].position = edge_pos[0]
+    # Wider/brighter edge wear so machined chamfers catch worn bare metal.
+    e0 = max(0.40, edge_pos[0] - 0.028)
+    e1 = max(e0 + 0.075, edge_pos[1] - 0.038)
+    wear_ramp.color_ramp.elements[0].position = e0
     wear_ramp.color_ramp.elements[0].color = (0, 0, 0, 1)
-    wear_ramp.color_ramp.elements[1].position = edge_pos[1]
+    wear_ramp.color_ramp.elements[1].position = e1
     wear_ramp.color_ramp.elements[1].color = (1, 1, 1, 1)
     nt.links.new(geo.outputs['Pointiness'], wear_ramp.inputs['Fac'])
 
@@ -177,10 +180,10 @@ def mat_wood(name, dark='#22120a', mid='#422614', light='#684323', worn='#8f6a43
     noise.inputs['Distortion'].default_value = 1.75
     nt.links.new(mp.outputs['Vector'], noise.inputs['Vector'])
     grain = _ramp(nt, [
-        (0.32, srgb(dark)),
-        (0.44, srgb(mid)),
-        (0.60, srgb(light)),
-        (0.78, srgb(light)),
+        (0.30, srgb(dark)),
+        (0.43, srgb(mid)),
+        (0.59, srgb(light)),
+        (0.80, srgb(light)),
     ])
     nt.links.new(noise.outputs['Fac'], grain.inputs['Fac'])
 
@@ -196,7 +199,7 @@ def mat_wood(name, dark='#22120a', mid='#422614', light='#684323', worn='#8f6a43
     n_lines.inputs['Roughness'].default_value = 0.74
     n_lines.inputs['Distortion'].default_value = 3.0
     nt.links.new(mp2.outputs['Vector'], n_lines.inputs['Vector'])
-    lines = _ramp(nt, [(0.42, (0.14, 0.085, 0.05, 1)), (0.57, (1, 1, 1, 1))])
+    lines = _ramp(nt, [(0.40, (0.075, 0.042, 0.024, 1)), (0.55, (1, 1, 1, 1))])
 
     # big tonal blotches
     n_big = nt.nodes.new('ShaderNodeTexNoise')
@@ -204,12 +207,12 @@ def mat_wood(name, dark='#22120a', mid='#422614', light='#684323', worn='#8f6a43
     n_big.inputs['Detail'].default_value = 4.0
     n_big.inputs['Roughness'].default_value = 0.55
     nt.links.new(tc.outputs['Object'], n_big.inputs['Vector'])
-    blotch = _ramp(nt, [(0.32, (0.52, 0.46, 0.40, 1)), (0.65, (1.08, 1.04, 1.0, 1))])
+    blotch = _ramp(nt, [(0.30, (0.42, 0.35, 0.29, 1)), (0.68, (1.12, 1.07, 1.01, 1))])
 
     mul1 = _mix_rgb(nt, 'MULTIPLY', fac=1.0)
     nt.links.new(grain.outputs['Color'], mul1.inputs[6])
     nt.links.new(blotch.outputs['Color'], mul1.inputs[7])
-    mul2 = _mix_rgb(nt, 'MULTIPLY', fac=0.66)
+    mul2 = _mix_rgb(nt, 'MULTIPLY', fac=0.82)
     nt.links.new(mul1.outputs[2], mul2.inputs[6])
     nt.links.new(lines.outputs['Color'], mul2.inputs[7])
 
@@ -217,9 +220,9 @@ def mat_wood(name, dark='#22120a', mid='#422614', light='#684323', worn='#8f6a43
     geo = nt.nodes.new('ShaderNodeNewGeometry')
     wear = nt.nodes.new('ShaderNodeValToRGB')
     wear.color_ramp.interpolation = 'EASE'
-    wear.color_ramp.elements[0].position = 0.575
+    wear.color_ramp.elements[0].position = 0.545
     wear.color_ramp.elements[0].color = (0, 0, 0, 1)
-    wear.color_ramp.elements[1].position = 0.675
+    wear.color_ramp.elements[1].position = 0.665
     wear.color_ramp.elements[1].color = (1, 1, 1, 1)
     nt.links.new(geo.outputs['Pointiness'], wear.inputs['Fac'])
     mixw = _mix_rgb(nt, 'MIX')

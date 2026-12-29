@@ -12,7 +12,7 @@
 | Steampunk Sniper（长管线圈狙击枪） | `sniper_castle.glb` | 68,528 | 8,098 | `sniper_magazine`（盒式弹匣）、`sniper_bolt`（双侧拉机柄） | 500 KB |
 | Steampunk Shotgun（双管泵动/杠杆霰弹枪） | `shotgun_castle.glb` | 39,380 | 5,552 | `shotgun_pump`（胡桃木前护木+连杆）、`shotgun_shell`（可见 12 号红色霰弹） | 369 KB |
 | Steampunk HMG（重机枪） | `lmg_castle.glb` | 62,384 | 9,508 | `lmg_magazine`（黄铜弹箱+侧露弹链）、`lmg_bolt`（双侧拉机柄） | 568 KB |
-| Steampunk M1 Rifle（M1 Regent 半自动步枪） | `rifle_castle.glb` | 96,680 | 9,876 | `rifle_bolt`（右侧拉机柄/机件）、`rifle_clip`（8 发漏夹） | 598 KB |
+| Steampunk M1 Rifle（M1 Regent 半自动步枪） | `rifle_castle.glb` | 95,348 | 9,920 | `rifle_bolt`（右侧拉机柄/机件）、`rifle_clip`（8 发漏夹） | 626 KB |
 | 既有 Steampunk SMG | `smg_castle.glb` | 140,516 | 21,130 | `smg_magazine`（弹鼓） | 1.30 MB |
 
 四把新枪合计约 1.8 MB，仅在 `prepareMap('de-castle')` 与地图/角色资产并行加载；城堡完整武器组（含 SMG）约 3.1 MB。
@@ -102,3 +102,11 @@ CW_OUT=/tmp/pistol.jpg CW_SAMPLES=40 /Applications/Blender.app/Contents/MacOS/Bl
 - `render_gun_icon.py` 生成 `public/guns/rifle.png`（1024×512）、`public/guns/small/rifle.png`（512×256）与对应轮廓 SVG；图标均值亮度与现有枪械一致。
 - `bake_export_castle.py` 增加 `CW_WEAPON=rifle` 分支：`rifle` 分件 `BOLT/MAG`，枢轴 `rifle_bolt (0.72,0.042,-0.004)` / `rifle_clip (0.705,0,-0.086)`。
 - 游戏内：TDM 全职业可选主武器；Bot 随机装备；触屏按住 FIRE 连发，桌面/手柄单发；第 8 发触发清脆 `rifle_ping` 漏夹“叮”声并自动换弹；专属 `weapon_rifle`/`reload_rifle` 音效与枪口焰。
+
+
+## 2026-12-29 全部武器硬表面写实化改造
+
+- 共享 `smg_lib.py` 新增硬表面写实配置：`BEVEL_SCALE=0.62`、`BEVEL_SEGMENTS=1`、`SHARP_MAX=31°`、`LOFT_X_N_SCALE=2.3`、`LOFT_N_SCALE=1.7`。原有柔和多段倒角改为单段硬倒角，木托/护木/握把由圆润超椭圆改为更接近原画枪托的方正截面与紧致棱角，圆柱曲面保持圆滑但棱线更锐利。
+- `smg_materials.py` 增强做旧金属/黄铜边缘磨损与斑驳对比、加深木纹线并加强污渍变化，烘焙进 BaseColor 图集，使低模运行时贴图更接近原画真实枪械质感。
+- 六把武器（P9/SMG/Sniper/Shotgun/LMG/Rifle）均通过 Blender MCP 重新生成高模、重新烘焙导出低模 GLB，并重渲染 `public/guns` 大小图标与轮廓 SVG。
+- `render_gun_icon.py` 相机取景改为兼顾长宽比（修复高挑手枪图标裁切），并统一六把枪图标平均灰度约 75。

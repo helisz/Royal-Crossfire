@@ -7,6 +7,17 @@ from mathutils import Vector, Matrix
 
 LOD = float(os.environ.get('SMG_LOD', '1.0'))
 
+# Hard-surface realism profile shared by the SMG + all castle weapons.
+# The original Illustrated-Arcade look used generous multi-segment bevels and soft
+# superellipse wood sections; this profile tightens edges to single crisp chamfers,
+# clamps smoothing so machined edges read sharp, and squares wood/stock sections
+# toward the concept art silhouettes.
+BEVEL_SCALE = float(os.environ.get('SMG_BEVEL_SCALE', '0.62'))
+BEVEL_SEGMENTS = max(1, int(os.environ.get('SMG_BEVEL_SEGMENTS', '1')))
+SHARP_MAX = float(os.environ.get('SMG_SHARP_MAX', '31'))
+LOFT_N_SCALE = float(os.environ.get('SMG_LOFT_N_SCALE', '1.7'))
+LOFT_X_N_SCALE = float(os.environ.get('SMG_LOFT_X_N_SCALE', '2.3'))
+
 
 def lod_n(n, lo=6):
     if LOD >= 0.999:
@@ -49,6 +60,7 @@ def new_mat(name):
 def obj_from_bm(name, bm, mat=None, sharp_deg=35.0, smooth=True):
     """Convert bmesh to object; smooth faces with sharp edges above sharp_deg."""
     if sharp_deg is not None and sharp_deg < 179:
+        sharp_deg = min(sharp_deg, SHARP_MAX)
         rad = math.radians(sharp_deg)
         for e in bm.edges:
             if len(e.link_faces) == 2:
@@ -76,8 +88,8 @@ def obj_from_bm(name, bm, mat=None, sharp_deg=35.0, smooth=True):
 def bevel_bm(bm, width, segments=2, angle_deg=28.0, profile=0.5):
     if width <= 0:
         return
-    if LOD < 0.7:
-        segments = 1
+    width = width * BEVEL_SCALE
+    segments = min(segments, BEVEL_SEGMENTS)
     rad = math.radians(angle_deg)
     edges = []
     for e in bm.edges:
@@ -171,7 +183,7 @@ def revolve(name, profile, axis, mat, segs=64, closed=False, sharp_deg=38.0,
 
 def cylinder(name, axis, u0, u1, offset, r, mat, segs=48, bevel=0.001, sharp_deg=38.0):
     """Cylinder along axis centered at offset=(a,b) in the other two coordinates."""
-    b = min(bevel, r * 0.4, abs(u1 - u0) * 0.4)
+    b = min(bevel * BEVEL_SCALE, r * 0.4, abs(u1 - u0) * 0.4)
     if axis == 'X':
         prof = [(u0, 0), (u0, max(r - b, 1e-5)), (u0 + b, r), (u1 - b, r), (u1, max(r - b, 1e-5)), (u1, 0)]
     else:
@@ -256,8 +268,9 @@ def _superellipse_ring(cx, zc, half_y, half_h, n=2.6, samples=28):
 
 
 def loft_x(name, sections, mat, n=2.6, samples=28, sharp_deg=55.0, cap=True, end_shrink=0.0):
-    """Loft rounded-rect (YZ) sections along X.
+    """Loft squared-off (YZ) sections along X.
     sections: [(x, z_top, z_bot, half_y), ...] sorted by x."""
+    n = min(8.0, n * LOFT_X_N_SCALE)
     samples = lod_n(samples, 8)
     bm = bmesh.new()
     rings = []
@@ -279,8 +292,9 @@ def loft_x(name, sections, mat, n=2.6, samples=28, sharp_deg=55.0, cap=True, end
 
 
 def loft_z(name, sections, mat, n=2.6, samples=28, sharp_deg=55.0, cap=True):
-    """Loft rounded-rect (XY) sections along Z.
+    """Loft squared-off (XY) sections along Z.
     sections: [(z, x_front, x_back, half_y), ...] (x_front < x_back)."""
+    n = min(7.0, n * LOFT_N_SCALE)
     samples = lod_n(samples, 8)
     bm = bmesh.new()
     rings = []

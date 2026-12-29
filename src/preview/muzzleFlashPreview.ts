@@ -47,7 +47,7 @@ const FIRE_INTERVAL: Record<PreviewWeapon, number> = {
   shotgun: 0.55,
   hmg: 0.1,
   sniper: 0.7,
-  rifle: 0.22,
+  rifle: 0.33,
 };
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;

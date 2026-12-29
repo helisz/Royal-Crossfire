@@ -136,3 +136,8 @@ python3 blender/de_castle/bl_mcp.py exec /tmp/smg_export_run.py 180 # 拆分弹�
 3. 未做可动部件绑定（扳机/枪机可单独拆分；弹鼓已拆分用于换弹动画）。
 
 > 更新：本 SMG 现为 de-castle 专属蒸汽朋克武器组的一部分，同伴还有按设计图建模的 `pistol_castle / sniper_castle / shotgun_castle / lmg_castle`（见 `blender/castle_weapons/README.md`）。全部 5 把仅在 `de-castle` 懒加载。
+
+
+## 硬表面写实化配置（2026-12-29）
+
+`smg_lib.py` 默认启用更硬朗的倒角与截面配置（`BEVEL_SCALE=0.62`、`BEVEL_SEGMENTS=1`、`SHARP_MAX=31°`、`LOFT_X_N_SCALE=2.3`、`LOFT_N_SCALE=1.7`），并同步影响城堡五把武器；`smg_materials.py` 增强了金属磨损/斑驳与木纹对比。高模 `smg.blend`、烘焙中间件与 `smg_castle.glb` 已重新生成。

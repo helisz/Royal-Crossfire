@@ -106,7 +106,8 @@ def rrect_pts(x0, x1, z0, z1, r, n=4):
     return pts
 
 
-def resmooth(obj, angle_deg=36.0):
+def resmooth(obj, angle_deg=30.0):
+    angle_deg = min(angle_deg, float(getattr(L, 'SHARP_MAX', 31.0)))
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     rad = math.radians(angle_deg)

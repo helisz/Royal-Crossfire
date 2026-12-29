@@ -130,7 +130,7 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
       'src/assets/models/weapons/sniper_castle.glb': ['T_Sniper_BaseColor'],
       'src/assets/models/weapons/shotgun_castle.glb': ['T_Shotgun_BaseColor'],
       'src/assets/models/weapons/lmg_castle.glb': ['T_Lmg_BaseColor'],
-      'src/assets/models/weapons/rifle_castle.glb': ['rifle_base'],
+      'src/assets/models/weapons/rifle_castle.glb': ['T_Rifle_BaseColor'],
     };
     for (const [rel, names] of Object.entries(expected)) {
       const gltf = readGlbJson(rel);
@@ -391,6 +391,12 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(gameCombat).toContain('pickTdmPrimary()');
     expect(read('src/game/audio.ts')).toContain("rifle_ping");
     expect(read('src/game/audio.ts')).toContain('clipPing(spatial?: Spatial): void');
+    // hard-surface realism profile shared by all six weapons
+    const smgLibSrc = read('blender/smg/smg_lib.py');
+    expect(smgLibSrc).toContain('BEVEL_SEGMENTS');
+    expect(smgLibSrc).toContain('LOFT_X_N_SCALE');
+    expect(smgLibSrc).toContain('SHARP_MAX');
+    expect(read('scripts/finalize-glb-textures.py')).toContain('"rifle"');
     expect(read('src/ui/ClassMenu.tsx')).toContain('TDM_PRIMARY_WEAPONS.map');
     expect(uiCss).toContain('.app:has(.ui-menu--title) .title-backdrop');
     expect(uiCss).toContain('overflow-y: auto !important;\n  overflow-x: hidden !important;');
