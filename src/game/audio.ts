@@ -985,6 +985,65 @@ const SOUND_SPECS: Record<string, SoundSpec> = {
       tone(c, o, 'triangle', 1320, 1320, 0.3, 0.09, 0.02);
     },
   },
+  // --- Attacker killstreak: Gundam Fin Funnels + Star Wars Lightsaber beams ---
+  funnel_whoosh: {
+    duration: 0.45,
+    build: (c, o, n) => {
+      burst(c, o, n, 0.42, 0.24, 'bandpass', 420, 1.4, 0, 0.02, 1650);
+      tone(c, o, 'sawtooth', 190, 520, 0.34, 0.06);
+      tone(c, o, 'sine', 380, 740, 0.28, 0.045, 0.04);
+    },
+  },
+  funnel_lock_beep: {
+    duration: 0.13,
+    build: (c, o) => {
+      tone(c, o, 'sine', 1080, 1140, 0.075, 0.16);
+      tone(c, o, 'square', 2160, 2160, 0.055, 0.045);
+    },
+  },
+  funnel_lock_ready: {
+    duration: 0.28,
+    build: (c, o) => {
+      tone(c, o, 'sine', 1320, 1320, 0.11, 0.17);
+      tone(c, o, 'sine', 1760, 1760, 0.22, 0.18, 0.07);
+      tone(c, o, 'triangle', 880, 1760, 0.18, 0.08, 0.05);
+    },
+  },
+  funnel_saber_fire: {
+    duration: 3.12,
+    build: (c, o, n) => {
+      // Lightsaber snap-hiss ignition burst
+      burst(c, o, n, 0.34, 0.56, 'bandpass', 2400, 1.2, 0, 0.004, 680);
+      tone(c, o, 'sawtooth', 420, 96, 0.24, 0.26, 0);
+      // 3-second sustained twin-oscillator lightsaber plasma hum + low rumble + crackle
+      const buildSustained = (type: OscillatorType, f0: number, f1: number, level: number) => {
+        const t0 = c.currentTime + 0.03;
+        const osc = c.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, t0);
+        osc.frequency.linearRampToValueAtTime(f1, t0 + 2.95);
+        const filt = c.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(1150, t0);
+        filt.frequency.linearRampToValueAtTime(640, t0 + 3.0);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(level, t0 + 0.08);
+        g.gain.setValueAtTime(level, t0 + 2.78);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.05);
+        osc.connect(filt);
+        filt.connect(g);
+        g.connect(o);
+        osc.start(t0);
+        osc.stop(t0 + 3.08);
+      };
+      buildSustained('sawtooth', 86, 82, 0.22);
+      buildSustained('sawtooth', 129.5, 124, 0.16);
+      buildSustained('triangle', 54, 48, 0.24);
+      // Sustained high-energy plasma sizzle
+      burst(c, o, n, 2.95, 0.18, 'bandpass', 1450, 2.4, 0.06, 0.05, 920);
+    },
+  },
   match_end_win: {
     duration: 0.9,
     build: (c, o) => {
@@ -1826,6 +1885,23 @@ export class AudioManager {
 
   matchEnd(victory: boolean): void {
     this.bugleEnd(victory);
+  }
+
+  funnelWhoosh(spatial?: Spatial): void {
+    this.spatialOr2d('funnel_whoosh', spatial, { gain: 0.72, refDistance: 7, rolloff: 1.15 });
+  }
+
+  funnelLockBeep(progress: number, spatial?: Spatial): void {
+    const rate = 0.86 + Math.max(0, Math.min(1, progress)) * 0.72;
+    this.spatialOr2d('funnel_lock_beep', spatial, { gain: 0.78, rate, refDistance: 8, rolloff: 1.2 });
+  }
+
+  funnelLockReady(spatial?: Spatial): void {
+    this.spatialOr2d('funnel_lock_ready', spatial, { gain: 0.85, refDistance: 9, rolloff: 1.15 });
+  }
+
+  funnelSaberFire(spatial?: Spatial): void {
+    this.spatialOr2d('funnel_saber_fire', spatial, { gain: 0.96, refDistance: 12, rolloff: 1.05 });
   }
 
   // -------------------------------------------------------------------------

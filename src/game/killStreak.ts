@@ -60,7 +60,7 @@ export const KILLSTREAKS: Record<KillstreakId, KillstreakDef> = {
     id: 'attacker',
     name: 'Attacker',
     shortName: 'ATTACKER',
-    blurb: 'Deploy 8 rocket launchers from all edges of your screen and fire a converging salvo.',
+    blurb: 'Summon 8 Fin Funnels in a ring: 3s red laser calibration followed by 3s of 8 lethal plasma beams.',
   },
 };
 

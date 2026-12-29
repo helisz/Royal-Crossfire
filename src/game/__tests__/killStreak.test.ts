@@ -1,6 +1,20 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { KILL_SKULL_DISPLAY_MS, KILL_STREAK_WINDOW } from '../config';
 import { applyKillToStreak, isKillstreakId, killstreakChargeGain } from '../killStreak';
+import {
+  FUNNEL_AIM_DUR,
+  FUNNEL_AIM_END,
+  FUNNEL_COUNT,
+  FUNNEL_FIRE_DUR,
+  FUNNEL_FIRE_END,
+  FUNNEL_FLY_IN_DUR,
+  FUNNEL_TOTAL_DUR,
+  createFinFunnelUnit,
+  disposeFinFunnelUnit,
+  pointToSegmentDistSq,
+} from '../finFunnels';
+import { botKillstreakFor } from '../bot';
 
 describe('BF1-style kill streak scoring', () => {
   const fresh = { streak: 0, points: 0, lastKillAt: -10 };
@@ -56,4 +70,55 @@ describe('CoD-style killstreak charge ramp', () => {
     expect(isKillstreakId('attacker')).toBe(true);
     expect(isKillstreakId('invalid')).toBe(false);
   });
+
+  it('spreads bot killstreaks deterministically across all 3 killstreak types', () => {
+    const assigned = new Set(
+      Array.from({ length: 12 }, (_, i) => botKillstreakFor(`bot-${i}`)),
+    );
+    expect(assigned.has('clusterStrike')).toBe(true);
+    expect(assigned.has('cruiseMissile')).toBe(true);
+    expect(assigned.has('attacker')).toBe(true);
+    expect(botKillstreakFor('bot-3')).toBe(botKillstreakFor('bot-3'));
+  });
 });
+
+describe('Gundam Fin Funnel Attacker swarm', () => {
+  it('defines 8 funnels with 3s laser calibration, 3s lightsaber firing, and staggered fly-away', () => {
+    expect(FUNNEL_COUNT).toBe(8);
+    expect(FUNNEL_AIM_DUR).toBe(3.0);
+    expect(FUNNEL_FIRE_DUR).toBe(3.0);
+    expect(FUNNEL_AIM_END).toBeCloseTo(FUNNEL_FLY_IN_DUR + 3.0, 5);
+    expect(FUNNEL_FIRE_END).toBeCloseTo(FUNNEL_AIM_END + 3.0, 5);
+    expect(FUNNEL_TOTAL_DUR).toBeGreaterThan(FUNNEL_FIRE_END + 1.0);
+  });
+
+  it('builds articulated funnel geometry with red aim laser and 3-layer lightsaber beam and disposes cleanly', () => {
+    const scene = new THREE.Scene();
+    const unit = createFinFunnelUnit(3, 'blue');
+    scene.add(unit.root);
+    scene.add(unit.impactOrb);
+
+    expect(unit.index).toBe(3);
+    expect(unit.aimLaser.visible).toBe(false);
+    expect(unit.saberGroup.visible).toBe(false);
+    expect(unit.impactOrb.visible).toBe(false);
+    expect(unit.saberGroup.getObjectByName('saberCore')).toBeTruthy();
+    expect(unit.saberGroup.getObjectByName('saberMid')).toBeTruthy();
+    expect(unit.saberGroup.getObjectByName('saberOuter')).toBeTruthy();
+    expect(unit.saberGroup.getObjectByName('muzzleFlare')).toBeTruthy();
+    expect(unit.root.userData.collisionType).toBe('VisualOnly');
+
+    disposeFinFunnelUnit(unit, scene);
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('computes exact point-to-segment squared distance for lightsaber beam sweeps', () => {
+    // Point directly on beam axis -> 0
+    expect(pointToSegmentDistSq(0, 1, -5, 0, 1, 0, 0, 1, -20)).toBeCloseTo(0, 6);
+    // Point 0.5m off-axis -> 0.25
+    expect(pointToSegmentDistSq(0.5, 1, -10, 0, 1, 0, 0, 1, -20)).toBeCloseTo(0.25, 6);
+    // Point past beam end -> distance to endpoint (0,1,-20)
+    expect(pointToSegmentDistSq(0, 1, -23, 0, 1, 0, 0, 1, -20)).toBeCloseTo(9, 6);
+  });
+});
+

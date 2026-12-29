@@ -101,6 +101,7 @@ import {
 } from '../systems/AimAssistSystem';
 import { VitalsSystem, type VitalsDamageResult } from '../systems/VitalsSystem';
 import {
+  angleDelta,
   damp,
   rayCharacter,
   spreadDirection,
@@ -109,6 +110,24 @@ import {
 import { applyTierToObject, setRenderFlags } from './meshBatch';
 import { setInkOutlinesVisible } from './inkOutline';
 import { PostFX } from './postfx';
+import {
+  FUNNEL_AIM_DUR,
+  FUNNEL_AIM_END,
+  FUNNEL_BEAM_RANGE,
+  FUNNEL_COUNT,
+  FUNNEL_DEPART_FLIGHT,
+  FUNNEL_DEPART_STAGGER,
+  FUNNEL_FIRE_END,
+  FUNNEL_FLY_IN_DUR,
+  FUNNEL_RING_FORWARD,
+  FUNNEL_RING_RADIUS_X,
+  FUNNEL_RING_RADIUS_Y,
+  FUNNEL_TOTAL_DUR,
+  createFinFunnelUnit,
+  disposeFinFunnelUnit,
+  pointToSegmentDistSq,
+  type FinFunnelUnit,
+} from './finFunnels';
 import { smoothSceneTextures } from './artKit';
 import { castleVariantFor, preloadCastleGltf, type CastleVariant } from './world/buildDeCastle';
 import { preloadDust2Gltf } from './world/buildDust2';
@@ -160,6 +179,34 @@ import { ZombieMode, type ZombieHost } from './zombieMode';
 import { SPOOKY_PLAYER_SPAWN } from './world/spookyHouseData';
 
 type EndReason = 'score' | 'time';
+
+/** One live Gundam Fin Funnel Attacker swarm (player- or bot-owned). */
+interface ActiveAttackerSwarm {
+  owner: Combatant;
+  team: Team;
+  isPlayerOwned: boolean;
+  startTime: number;
+  anchor: THREE.Vector3;
+  aimYaw: number;
+  aimPitch: number;
+  nextBeepAt: number;
+  lockReadyPlayed: boolean;
+  firePlayed: boolean;
+  departPrepared: boolean;
+  units: FinFunnelUnit[];
+}
+
+// Scratch vectors for per-frame Fin Funnel math (avoids GC churn).
+const _ksFwd = new THREE.Vector3();
+const _ksRight = new THREE.Vector3();
+const _ksUp = new THREE.Vector3();
+const _ksConv = new THREE.Vector3();
+const _ksRing = new THREE.Vector3();
+const _ksRadial = new THREE.Vector3();
+const _ksMuzzle = new THREE.Vector3();
+const _ksDir = new THREE.Vector3();
+const _ksTmp = new THREE.Vector3();
+const _ksTmp2 = new THREE.Vector3();
 
 interface WeaponSwitchState {
   target: WeaponId;
@@ -454,6 +501,7 @@ export class Game implements ZombieHost {
   private laserTarget = new THREE.Vector3();
   private laserLocked = false;
   private airstrikes: Array<{
+    owner: Combatant;
     x: number;
     y: number;
     z: number;
@@ -463,6 +511,7 @@ export class Game implements ZombieHost {
     ring: THREE.Mesh;
   }> = [];
   private fallingMissiles: Array<{
+    owner: Combatant;
     mesh: THREE.Group;
     x: number;
     y: number;
@@ -486,19 +535,25 @@ export class Game implements ZombieHost {
     tiltFwd: number;
     mesh: THREE.Group;
   } | null = null;
-  private attackerFx: { startTime: number; duration: number } | null = null;
-  private rockets: Array<{
-    mesh: THREE.Group;
+  private botCruiseMissiles: Array<{
+    owner: Bot;
+    startX: number;
+    startZ: number;
     x: number;
     y: number;
     z: number;
-    vx: number;
-    vy: number;
-    vz: number;
-    life: number;
+    targetX: number;
+    targetZ: number;
+    startTime: number;
+    duration: number;
+    mesh: THREE.Group;
     smokeAt: number;
-    targetId: string | null;
   }> = [];
+  private attackerSwarms: ActiveAttackerSwarm[] = [];
+  /** 0..1 camera trauma while Fin Funnel lightsabers fire. */
+  private attackerShake = 0;
+  /** Per-team stagger so bot killstreaks don't stack on top of each other. */
+  private botKillstreakNextAt: Record<Team, number> = { blue: 8, red: 8 };
   private debugColliders = false;
   private readonly rendererAntialias: boolean;
   /** True only if WebGL actually granted a multisampled default framebuffer. */
@@ -3055,12 +3110,12 @@ export class Game implements ZombieHost {
       return true;
     }
 
-    // Attacker: 8 rocket launchers from all edges of the screen converging on current target.
+    // Attacker: 8 Gundam Fin Funnels -> 3s red laser calibration -> 3s lethal lightsaber beams.
     if (!this.settings.unlimitedKillstreak) {
       this.killstreakCharge = 0;
       this.killstreakLifeStreak = 0;
     }
-    this.launchAttackerSalvo();
+    this.launchAttackerSwarm(this.player);
     this.publishNow();
     return true;
   }
@@ -3163,12 +3218,15 @@ export class Game implements ZombieHost {
       this.disposeGroup(this.cruiseMissile.mesh);
       this.cruiseMissile = null;
     }
-    this.attackerFx = null;
-    for (const r of this.rockets) {
-      this.world.scene.remove(r.mesh);
-      this.disposeGroup(r.mesh);
+    for (const cm of this.botCruiseMissiles) {
+      this.world.scene.remove(cm.mesh);
+      this.disposeGroup(cm.mesh);
     }
-    this.rockets = [];
+    this.botCruiseMissiles = [];
+    for (const swarm of this.attackerSwarms) this.disposeAttackerSwarm(swarm);
+    this.attackerSwarms = [];
+    this.attackerShake = 0;
+    this.botKillstreakNextAt = { blue: 8, red: 8 };
     this.killstreakActive = null;
   }
 
@@ -3314,51 +3372,7 @@ export class Game implements ZombieHost {
       this.killstreakCharge = 0;
       this.killstreakLifeStreak = 0;
     }
-    const groundY = this.strikeFloor(target.x, target.z);
-    // Tall vertical red laser beam + landing ring visible for 3s before missiles drop (cannot be canceled).
-    const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16, 0.24, 70, 12, 1, true),
-      new THREE.MeshBasicMaterial({
-        color: 0xff2222,
-        transparent: true,
-        opacity: 0.55,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    );
-    beam.position.set(target.x, groundY + 35, target.z);
-    this.world.scene.add(beam);
-
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(4.2, 4.9, 36),
-      new THREE.MeshBasicMaterial({
-        color: 0xff2222,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false,
-      }),
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(target.x, groundY + 0.12, target.z);
-    this.world.scene.add(ring);
-
-    this.airstrikes.push({
-      x: target.x,
-      y: groundY,
-      z: target.z,
-      wave: 0,
-      nextWaveAt: this.time + 3.0,
-      beam,
-      ring,
-    });
-    this.store.emit({
-      type: 'banner',
-      text: 'CLUSTER STRIKE INBOUND',
-      sub: 'IMPACT IN 3s · CANNOT CANCEL',
-      tone: 'warn',
-      duration: 2400,
-    });
+    this.deployClusterStrike(this.player, target);
     this.publishNow();
   }
 
@@ -3494,83 +3508,137 @@ export class Game implements ZombieHost {
     this.camera.updateProjectionMatrix();
   }
 
-  private launchAttackerSalvo(): void {
-    this.attackerFx = { startTime: this.time, duration: 1.05 };
-    this.killstreakActive = 'attacker';
-    const origin = new THREE.Vector3();
-    const dir = new THREE.Vector3();
-    this.camera.getWorldPosition(origin);
-    this.camera.getWorldDirection(dir);
-    // Find current target point along crosshair or closest live enemy in front of player.
-    const worldHit = this.world.raycast(origin, dir, 90);
-    const aimPoint = worldHit ? worldHit.point.clone() : origin.clone().addScaledVector(dir, 36);
-    const enemies = this.bots.filter((b) => b.alive && b.team !== this.player.team);
-    let primaryTarget: Bot | null = null;
-    let bestScore = Infinity;
-    for (const enemy of enemies) {
-      const toEnemy = new THREE.Vector3(enemy.x - origin.x, enemy.y + 1.1 - origin.y, enemy.z - origin.z);
-      const dist = toEnemy.length();
-      if (dist < 1 || dist > 95) continue;
-      toEnemy.divideScalar(dist);
-      const dot = toEnemy.dot(dir);
-      if (dot < 0.35) continue;
-      const score = (1 - dot) * 40 + dist * 0.15;
-      if (score < bestScore) {
-        bestScore = score;
-        primaryTarget = enemy;
-      }
-    }
-    if (primaryTarget) {
-      aimPoint.set(primaryTarget.x, primaryTarget.y + 1.1, primaryTarget.z);
-    }
+  /** 0..1 progress of the player's active Fin Funnel swarm (null when none). */
+  private playerAttackerProgress(): number | null {
+    const swarm = this.attackerSwarms.find((s) => s.isPlayerOwned);
+    if (!swarm) return null;
+    return clamp((this.time - swarm.startTime) / FUNNEL_TOTAL_DUR, 0, 1);
+  }
 
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
-    // 8 evenly spaced screen directions (N, NE, E, SE, S, SW, W, NW) using the shared missile model.
-    for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2;
-      const spawn = origin
-        .clone()
-        .addScaledVector(dir, 0.9)
-        .addScaledVector(right, Math.cos(angle) * 0.95)
-        .addScaledVector(up, Math.sin(angle) * 0.58);
-      const spreadTarget = aimPoint.clone().add(
-        new THREE.Vector3(
-          Math.cos(angle) * 0.9,
-          Math.sin(angle) * 0.35,
-          Math.sin(angle) * 0.9,
-        ),
-      );
-      const vel = spreadTarget.sub(spawn).normalize().multiplyScalar(54);
-      const mesh = this.createMissileMesh(0.65);
-      mesh.position.copy(spawn);
-      mesh.lookAt(spawn.clone().add(vel));
-      this.world.scene.add(mesh);
-      this.rockets.push({
-        mesh,
-        x: spawn.x,
-        y: spawn.y,
-        z: spawn.z,
-        vx: vel.x,
-        vy: vel.y,
-        vz: vel.z,
-        life: 3.2,
-        smokeAt: 0,
-        targetId: primaryTarget?.id ?? null,
-      });
+  /** Caster eye position + look angles (player uses camera look; bots look at their live target). */
+  private killstreakCasterView(owner: Combatant): { eye: THREE.Vector3; yaw: number; pitch: number } {
+    if (owner.isPlayer) {
+      return {
+        eye: new THREE.Vector3(this.player.x, this.player.y + this.eyeHeight, this.player.z),
+        yaw: this.yaw,
+        pitch: this.pitch,
+      };
     }
-    this.audio.explosion(origin);
-    this.haptics.explosion(0.6);
+    const bot = owner as Bot;
+    const eye = bot.eyePosition;
+    const target = bot.getCurrentTarget();
+    if (target) {
+      const dx = target.x - eye.x;
+      const dz = target.z - eye.z;
+      const dy = target.y + 1.1 - eye.y;
+      const horiz = Math.max(0.5, Math.hypot(dx, dz));
+      return { eye, yaw: Math.atan2(-dx, -dz), pitch: clamp(Math.atan2(dy, horiz), -0.6, 0.6) };
+    }
+    return { eye, yaw: bot.yaw, pitch: 0 };
+  }
+
+  private killstreakBanner(owner: Combatant, playerText: string, playerSub: string, label: string): void {
+    if (owner.isPlayer) {
+      this.store.emit({ type: 'banner', text: playerText, sub: playerSub, tone: 'info', duration: 1900 });
+      return;
+    }
+    const ally = owner.team === this.player.team;
     this.store.emit({
       type: 'banner',
-      text: 'ATTACKER SALVO',
-      sub: '8 ROCKETS AWAY',
-      tone: 'info',
-      duration: 1500,
+      text: `${ally ? 'ALLY' : 'ENEMY'} ${label}`,
+      sub: owner.name,
+      tone: ally ? 'info' : 'danger',
+      duration: 1800,
     });
   }
 
-  private detonateKillstreakBlast(x: number, y: number, z: number, killRadius: number, maxRadius: number): void {
+  /** Gundam Fin Funnel Attacker: 8 funnels fly in, 3s red laser calibration, 3s lightsaber beams, staggered departure. */
+  private launchAttackerSwarm(owner: Combatant): void {
+    const view = this.killstreakCasterView(owner);
+    const units: FinFunnelUnit[] = [];
+    for (let i = 0; i < FUNNEL_COUNT; i++) {
+      const unit = createFinFunnelUnit(i, owner.team);
+      this.world.scene.add(unit.root);
+      this.world.scene.add(unit.impactOrb);
+      units.push(unit);
+    }
+    const swarm: ActiveAttackerSwarm = {
+      owner,
+      team: owner.team,
+      isPlayerOwned: owner.isPlayer,
+      startTime: this.time,
+      anchor: view.eye.clone(),
+      aimYaw: view.yaw,
+      aimPitch: view.pitch,
+      nextBeepAt: this.time + FUNNEL_FLY_IN_DUR,
+      lockReadyPlayed: false,
+      firePlayed: false,
+      departPrepared: false,
+      units,
+    };
+    this.attackerSwarms.push(swarm);
+    // Place funnels at their entry points immediately so frame 1 doesn't flash at the origin.
+    this.updateAttackerSwarm(swarm, 0);
+    this.audio.funnelWhoosh(owner.isPlayer ? undefined : view.eye);
+    if (owner.isPlayer) {
+      this.killstreakActive = 'attacker';
+      this.haptics.explosion(0.35);
+    }
+    this.killstreakBanner(owner, 'FIN FUNNELS DEPLOYED', '8 FUNNELS · LOCKING ON', 'ATTACKER DEPLOYED');
+  }
+
+  private disposeAttackerSwarm(swarm: ActiveAttackerSwarm): void {
+    for (const unit of swarm.units) disposeFinFunnelUnit(unit, this.world.scene);
+    swarm.units = [];
+  }
+
+  /** Shared killstreak damage path (blasts + lightsaber beams) for player- and bot-owned killstreaks. */
+  private applyKillstreakDamage(owner: Combatant, target: Combatant, damage: number, from: THREE.Vector3): boolean {
+    if (!target.alive || target.team === owner.team || this.isProtected(target)) return false;
+    const result = this.applyDamageTo(target, damage);
+    const point = new THREE.Vector3(target.x, target.y + 1.12, target.z);
+    const dir = point.clone().sub(from);
+    dir.y = 0;
+    if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
+    dir.normalize();
+    if (target.isPlayer) {
+      const shieldOnly = result.healthDamage === 0 && result.shieldDamage > 0;
+      this.audio.playerHit(result.lethal);
+      this.haptics.damage(result.lethal);
+      this.store.emit({
+        type: 'player-hit',
+        damage,
+        health: this.playerVitals.health,
+        shield: this.playerVitals.shield,
+        lethal: result.lethal,
+        fromX: from.x,
+        fromZ: from.z,
+        cause: 'explosion',
+        attackerId: owner.id,
+        attackerName: owner.name,
+        shieldOnly,
+      });
+      if (!result.lethal) this.applyPlayerHitFlinch(Math.min(160, damage * 1.4), from.x, from.z, shieldOnly);
+    } else if (!result.lethal && target instanceof Bot) {
+      target.flinch(false, { x: dir.x, z: dir.z }, 1.7);
+      if (owner.isPlayer) {
+        this.audio.hitmarker('hit');
+        this.store.emit({ type: 'hitmarker', kill: false, headshot: false });
+      }
+    }
+    if (owner.isPlayer && !target.isPlayer) this.playerDamage += Math.min(damage, 200);
+    if (result.lethal) this.registerKill(owner, target, 'killstreak', false, dir, point);
+    return result.lethal;
+  }
+
+  private detonateKillstreakBlast(
+    owner: Combatant,
+    x: number,
+    y: number,
+    z: number,
+    killRadius: number,
+    maxRadius: number,
+  ): void {
     const center = new THREE.Vector3(x, y, z);
     this.effects.spawnGrenadeExplosion(center, killRadius, maxRadius);
     this.audio.explosion(center);
@@ -3587,22 +3655,341 @@ export class Game implements ZombieHost {
     }
     for (const target of this.getCombatants()) {
       if (this.phase !== 'playing') break;
-      if (!target.alive) continue;
-      if (target.team === this.player.team) continue;
-      if (this.isProtected(target)) continue;
+      if (!target.alive || target.team === owner.team) continue;
       const point = new THREE.Vector3(target.x, target.y + 1.12, target.z);
       const d = center.distanceTo(point);
       if (d > maxRadius) continue;
       // Instant kill inside killRadius, high falloff damage to maxRadius.
       const damage = d <= killRadius ? 9999 : Math.round(140 * (maxRadius - d) / Math.max(0.1, maxRadius - killRadius));
-      const res = this.applyDamageTo(target, damage);
-      if (res.lethal) {
-        const dir = point.clone().sub(center).normalize();
-        this.registerKill(this.player, target, 'killstreak', false, dir, point);
-      } else if (target instanceof Bot) {
-        this.audio.hitmarker('hit');
-        this.store.emit({ type: 'hitmarker', kill: false, headshot: false });
+      this.applyKillstreakDamage(owner, target, damage, center);
+    }
+  }
+
+  /** Bot-launched cruise missile: fully visible 3D missile diving from 58m with flame + smoke trail. */
+  private launchBotCruiseMissile(bot: Bot, targetX: number, targetZ: number): void {
+    const tx = this.strikeCoordinate(targetX);
+    const tz = this.strikeCoordinate(targetZ);
+    // Starts offset so the dive reads as an angled streak across the sky.
+    const sx = this.strikeCoordinate(tx + (Math.random() - 0.5) * 18);
+    const sz = this.strikeCoordinate(tz + (Math.random() - 0.5) * 18);
+    const mesh = this.createMissileMesh(0.95);
+    mesh.position.set(sx, 58, sz);
+    this.world.scene.add(mesh);
+    this.botCruiseMissiles.push({
+      owner: bot,
+      startX: sx,
+      startZ: sz,
+      x: sx,
+      y: 58,
+      z: sz,
+      targetX: tx,
+      targetZ: tz,
+      startTime: this.time,
+      duration: 4.5,
+      mesh,
+      smokeAt: 0,
+    });
+    this.killstreakBanner(bot, '', '', 'CRUISE MISSILE');
+  }
+
+  /** Generalized cluster strike (player designator or bot call-in). 3s red laser warning, then 3 waves. */
+  private deployClusterStrike(owner: Combatant, target: THREE.Vector3): void {
+    const groundY = this.strikeFloor(target.x, target.z);
+    const enemyOfPlayer = owner.team !== this.player.team;
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.24, 70, 12, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xff2222,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    beam.position.set(target.x, groundY + 35, target.z);
+    this.world.scene.add(beam);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(4.2, 4.9, 36),
+      new THREE.MeshBasicMaterial({
+        color: enemyOfPlayer ? 0xff2222 : owner.isPlayer ? 0xff2222 : 0x4aa8ff,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(target.x, groundY + 0.12, target.z);
+    this.world.scene.add(ring);
+    this.airstrikes.push({
+      owner,
+      x: target.x,
+      y: groundY,
+      z: target.z,
+      wave: 0,
+      nextWaveAt: this.time + 3.0,
+      beam,
+      ring,
+    });
+    if (owner.isPlayer) {
+      this.store.emit({
+        type: 'banner',
+        text: 'CLUSTER STRIKE INBOUND',
+        sub: 'IMPACT IN 3s · CANNOT CANCEL',
+        tone: 'warn',
+        duration: 2400,
+      });
+    } else {
+      this.killstreakBanner(owner, '', '', 'CLUSTER STRIKE');
+    }
+  }
+
+  /** Updates one Fin Funnel swarm through its 4 phases. Continues even if the caster has died. */
+  private updateAttackerSwarm(swarm: ActiveAttackerSwarm, dt: number): void {
+    const elapsed = this.time - swarm.startTime;
+    const owner = swarm.owner;
+    const spatial = swarm.isPlayerOwned ? undefined : swarm.anchor;
+    const firing = elapsed >= FUNNEL_AIM_END && elapsed < FUNNEL_FIRE_END;
+
+    // Follow the caster (walk + look). Heavy, weighty steering while the beams fire.
+    if (owner.alive && elapsed < FUNNEL_FIRE_END) {
+      const view = this.killstreakCasterView(owner);
+      const followRate = firing ? 4.0 : 7.5;
+      const aimRate = firing ? (swarm.isPlayerOwned ? 2.8 : 1.5) : 5.5;
+      const fk = 1 - Math.exp(-followRate * dt);
+      swarm.anchor.lerp(view.eye, dt <= 0 ? 0 : fk);
+      const ak = dt <= 0 ? 0 : 1 - Math.exp(-aimRate * dt);
+      swarm.aimYaw += angleDelta(swarm.aimYaw, view.yaw) * ak;
+      swarm.aimPitch += (view.pitch - swarm.aimPitch) * ak;
+    }
+
+    const cp = Math.cos(swarm.aimPitch);
+    const fwd = _ksFwd.set(-Math.sin(swarm.aimYaw) * cp, Math.sin(swarm.aimPitch), -Math.cos(swarm.aimYaw) * cp).normalize();
+    const right = _ksRight.set(Math.cos(swarm.aimYaw), 0, -Math.sin(swarm.aimYaw));
+    const up = _ksUp.crossVectors(right, fwd).normalize();
+
+    // ---- Phase 4: staggered departure ----
+    if (elapsed >= FUNNEL_FIRE_END) {
+      if (!swarm.departPrepared) {
+        swarm.departPrepared = true;
+        for (const unit of swarm.units) {
+          const a = unit.angle;
+          unit.saberGroup.visible = false;
+          unit.aimLaser.visible = false;
+          unit.impactOrb.visible = false;
+          unit.departOrigin.copy(unit.root.position);
+          unit.departDir
+            .copy(right)
+            .multiplyScalar(Math.cos(a))
+            .addScaledVector(up, Math.sin(a) + 0.7)
+            .addScaledVector(fwd, -0.35 + (unit.index % 3) * 0.45)
+            .normalize()
+            .multiplyScalar(15 + unit.index * 1.6);
+          unit.departCurve
+            .copy(right)
+            .multiplyScalar(Math.sin(unit.index * 1.7) * 7)
+            .addScaledVector(up, 5 + (unit.index % 4) * 2.2)
+            .addScaledVector(fwd, Math.cos(unit.index * 2.3) * 5);
+        }
       }
+      for (const unit of swarm.units) {
+        const t = elapsed - FUNNEL_FIRE_END - unit.index * FUNNEL_DEPART_STAGGER;
+        if (t < 0) {
+          // Hover in place, waiting for its turn to peel away.
+          unit.root.position.copy(unit.departOrigin);
+          unit.root.position.y += Math.sin(this.time * 4 + unit.index) * 0.02;
+          continue;
+        }
+        if (!unit.departStarted) {
+          unit.departStarted = true;
+          if (unit.index % 2 === 0) this.audio.funnelWhoosh(swarm.isPlayerOwned ? undefined : unit.departOrigin);
+        }
+        const tt = Math.min(t, FUNNEL_DEPART_FLIGHT);
+        const accel = tt * tt;
+        unit.root.position
+          .copy(unit.departOrigin)
+          .addScaledVector(unit.departDir, tt + accel * 0.8)
+          .addScaledVector(unit.departCurve, accel);
+        const vel = _ksTmp.copy(unit.departDir).multiplyScalar(1 + tt * 1.6).addScaledVector(unit.departCurve, 2 * tt);
+        if (vel.lengthSq() > 1e-6) unit.root.lookAt(_ksTmp2.copy(unit.root.position).sub(vel));
+        unit.thruster.scale.set(1.3, 2.4 + Math.sin(this.time * 60 + unit.index) * 0.4, 1.3);
+        unit.root.visible = t < FUNNEL_DEPART_FLIGHT;
+      }
+      return;
+    }
+
+    // Converged aim focal point straight ahead (clamped to 7..24m so dead-center crosshair targets are always sliced).
+    const centerHit = this.world.raycast(swarm.anchor, fwd, 28);
+    const convDist = centerHit ? clamp(centerHit.distance, 7, 24) : 22;
+    const conv = _ksConv.copy(swarm.anchor).addScaledVector(fwd, convDist);
+    const aimU = clamp((elapsed - FUNNEL_FLY_IN_DUR) / FUNNEL_AIM_DUR, 0, 1);
+    const aimE = aimU * aimU * (3 - 2 * aimU);
+    const splay = (62 * Math.PI) / 180;
+
+    if (elapsed >= FUNNEL_FLY_IN_DUR && elapsed < FUNNEL_AIM_END) {
+      // Accelerating "di-di-di" calibration beeps.
+      if (this.time >= swarm.nextBeepAt) {
+        this.audio.funnelLockBeep(aimU, spatial);
+        swarm.nextBeepAt = this.time + (0.36 - 0.265 * aimU);
+      }
+      if (!swarm.lockReadyPlayed && aimU >= 0.96) {
+        swarm.lockReadyPlayed = true;
+        this.audio.funnelLockReady(spatial);
+      }
+    }
+
+    if (firing && !swarm.firePlayed) {
+      swarm.firePlayed = true;
+      this.audio.funnelSaberFire(spatial);
+      if (swarm.isPlayerOwned) this.haptics.explosion(0.8);
+    }
+
+    const flick = 1 + Math.sin(this.time * 68) * 0.11;
+    const enemies = firing
+      ? this.getCombatants().filter((c) => c.alive && c.team !== swarm.team && !this.isProtected(c))
+      : [];
+
+    for (const unit of swarm.units) {
+      const a = unit.angle;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const ringPos = _ksRing
+        .copy(swarm.anchor)
+        .addScaledVector(fwd, FUNNEL_RING_FORWARD)
+        .addScaledVector(right, ca * FUNNEL_RING_RADIUS_X)
+        .addScaledVector(up, sa * FUNNEL_RING_RADIUS_Y);
+      const radial = _ksRadial
+        .copy(fwd)
+        .multiplyScalar(Math.cos(splay))
+        .addScaledVector(right, ca * Math.sin(splay))
+        .addScaledVector(up, sa * Math.sin(splay))
+        .normalize();
+
+      // ---- Phase 1: curved fly-in ----
+      if (elapsed < FUNNEL_FLY_IN_DUR) {
+        const u = clamp(elapsed / FUNNEL_FLY_IN_DUR, 0, 1);
+        const e = 1 - Math.pow(1 - u, 3);
+        const start = _ksTmp
+          .copy(swarm.anchor)
+          .addScaledVector(right, unit.entryOffset.x)
+          .addScaledVector(up, unit.entryOffset.y)
+          .addScaledVector(fwd, unit.entryOffset.z);
+        const ctrl = _ksTmp2.copy(start).add(ringPos).multiplyScalar(0.5).addScaledVector(up, 2.2);
+        // Quadratic bezier start -> ctrl -> ring.
+        const p0 = (1 - e) * (1 - e);
+        const p1 = 2 * (1 - e) * e;
+        const p2 = e * e;
+        unit.root.position.set(
+          start.x * p0 + ctrl.x * p1 + ringPos.x * p2,
+          start.y * p0 + ctrl.y * p1 + ringPos.y * p2,
+          start.z * p0 + ctrl.z * p1 + ringPos.z * p2,
+        );
+        unit.root.lookAt(_ksTmp.copy(unit.root.position).sub(radial));
+        unit.thruster.scale.set(1.2, 1.6 + Math.sin(this.time * 50 + unit.index) * 0.3, 1.2);
+        unit.aimLaser.visible = false;
+        unit.saberGroup.visible = false;
+        unit.impactOrb.visible = false;
+        continue;
+      }
+
+      // Gentle hover bob on the ring.
+      unit.root.position.copy(ringPos).addScaledVector(up, Math.sin(this.time * 3.2 + unit.index * 0.8) * 0.025);
+      unit.thruster.scale.set(1, 0.75 + Math.sin(this.time * 40 + unit.index) * 0.12, 1);
+      const muzzle = _ksMuzzle.copy(unit.root.position);
+      const toConv = _ksTmp.copy(conv).sub(muzzle).normalize();
+
+      if (!firing) {
+        // ---- Phase 2: 8 outward red lasers sweep inward to converge straight ahead ----
+        const dir = _ksDir.copy(radial).lerp(toConv, aimE).normalize();
+        unit.root.lookAt(_ksTmp2.copy(muzzle).sub(dir));
+        muzzle.addScaledVector(dir, 0.38);
+        const hit = this.world.raycast(muzzle, dir, 60);
+        const len = hit ? Math.max(0.2, hit.distance) : 60;
+        unit.aimLaser.visible = true;
+        unit.aimLaser.scale.set(1, 1, len);
+        unit.saberGroup.visible = false;
+        unit.impactOrb.visible = false;
+        continue;
+      }
+
+      // ---- Phase 3: Star Wars lightsaber beams firing seamlessly through focal aim point ----
+      const dir = _ksDir.copy(toConv);
+      unit.root.lookAt(_ksTmp2.copy(muzzle).sub(dir));
+      muzzle.addScaledVector(dir, 0.38);
+      const hit = this.world.raycast(muzzle, dir, FUNNEL_BEAM_RANGE);
+      const len = hit ? Math.max(0.2, hit.distance) : FUNNEL_BEAM_RANGE;
+      unit.aimLaser.visible = false;
+      unit.saberGroup.visible = true;
+      const thick = flick * (1 + Math.sin(this.time * 91 + unit.index * 1.3) * 0.05);
+      unit.saberGroup.scale.set(thick, thick, len);
+      const flare = unit.saberGroup.getObjectByName('muzzleFlare');
+      if (flare) flare.scale.set(1, 1, 1 / len);
+      if (hit) {
+        unit.impactOrb.visible = true;
+        unit.impactOrb.position.copy(hit.point);
+        const s = 0.9 + Math.sin(this.time * 47 + unit.index) * 0.25;
+        unit.impactOrb.scale.setScalar(s);
+      } else {
+        unit.impactOrb.visible = false;
+      }
+      const end = _ksTmp.copy(muzzle).addScaledVector(dir, len);
+      for (const target of enemies) {
+        if (!target.alive) continue;
+        for (const hy of [0.5, 1.1, 1.6]) {
+          const d2 = pointToSegmentDistSq(
+            target.x, target.y + hy, target.z,
+            muzzle.x, muzzle.y, muzzle.z,
+            end.x, end.y, end.z,
+          );
+          if (d2 <= 0.72 * 0.72) {
+            this.applyKillstreakDamage(owner, target, 9999, muzzle);
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  /** Bot killstreak deployment AI: bots with a full charge call in their equipped killstreak mid-fight. */
+  private updateBotKillstreaks(): void {
+    if (this.zombie || this.phase !== 'playing' || !this.matchRunning) return;
+    for (const bot of this.bots) {
+      if (!bot.alive || bot.killstreakCharge < 100) continue;
+      if (this.time < this.botKillstreakNextAt[bot.team]) continue;
+      const id = bot.killstreakId;
+      let target = bot.getCurrentTarget();
+      if (id === 'attacker') {
+        if (!bot.hasFreshTarget()) continue;
+        if (this.attackerSwarms.some((s) => s.owner === bot)) continue;
+        if (!target || Math.hypot(target.x - bot.x, target.z - bot.z) > 70) continue;
+        this.launchAttackerSwarm(bot);
+      } else {
+        if (!target) {
+          // Call it in on the nearest known enemy.
+          let best = 70;
+          for (const c of this.getCombatants()) {
+            if (!c.alive || c.team === bot.team) continue;
+            const d = Math.hypot(c.x - bot.x, c.z - bot.z);
+            if (d < best) {
+              best = d;
+              target = c;
+            }
+          }
+        }
+        if (!target) continue;
+        // Never call ordnance right on top of itself.
+        if (Math.hypot(target.x - bot.x, target.z - bot.z) < 9) continue;
+        const tx = target.x + (Math.random() - 0.5) * 3;
+        const tz = target.z + (Math.random() - 0.5) * 3;
+        if (id === 'clusterStrike') {
+          this.deployClusterStrike(bot, new THREE.Vector3(this.strikeCoordinate(tx), 0, this.strikeCoordinate(tz)));
+        } else {
+          this.launchBotCruiseMissile(bot, tx, tz);
+        }
+      }
+      bot.killstreakCharge = 0;
+      bot.killstreakLifeStreak = 0;
+      this.botKillstreakNextAt[bot.team] = this.time + 6.5;
     }
   }
 
@@ -3610,6 +3997,8 @@ export class Game implements ZombieHost {
     if (this.killstreakActive === 'laser') {
       this.updateLaserDesignator();
     }
+
+    this.updateBotKillstreaks();
 
     // Active cluster strike: 3s vertical red laser warning, then 3 waves of vertically falling missiles (cannot cancel).
     if (this.airstrikes.length > 0) {
@@ -3637,6 +4026,7 @@ export class Game implements ZombieHost {
             mesh.rotation.set(Math.PI / 2, 0, 0);
             this.world.scene.add(mesh);
             this.fallingMissiles.push({
+              owner: strike.owner,
               mesh,
               x: bx,
               y: startY,
@@ -3669,7 +4059,7 @@ export class Game implements ZombieHost {
         fm.y -= fm.speed * dt;
         fm.mesh.position.set(fm.x, fm.y, fm.z);
         if (fm.y <= fm.targetY) {
-          this.detonateKillstreakBlast(fm.x, fm.targetY, fm.z, 6.2, 9.5);
+          this.detonateKillstreakBlast(fm.owner, fm.x, fm.targetY, fm.z, 6.2, 9.5);
           this.world.scene.remove(fm.mesh);
           this.disposeGroup(fm.mesh);
           continue;
@@ -3679,7 +4069,7 @@ export class Game implements ZombieHost {
       this.fallingMissiles = nextFalling;
     }
 
-    // Active cruise missile (continues to impact even if player died!).
+    // Active player cruise missile (continues to impact even if player died!).
     if (this.cruiseMissile) {
       const flame = this.cruiseMissile.mesh.getObjectByName('missileFlame');
       const core = this.cruiseMissile.mesh.getObjectByName('missileFlameCore');
@@ -3695,71 +4085,82 @@ export class Game implements ZombieHost {
         this.disposeGroup(mesh);
         this.cruiseMissile = null;
         if (this.killstreakActive === 'cruise') this.killstreakActive = null;
-        this.detonateKillstreakBlast(x, groundY + 0.35, z, 11.5, 16.5);
+        this.detonateKillstreakBlast(this.player, x, groundY + 0.35, z, 11.5, 16.5);
         this.camera.fov = this.settings.fov;
         this.camera.updateProjectionMatrix();
         this.publishNow();
       }
     }
 
-    // Active Attacker 8-arrow screen overlay timer.
-    if (this.attackerFx) {
-      if (this.time - this.attackerFx.startTime >= this.attackerFx.duration) {
-        this.attackerFx = null;
-        if (this.killstreakActive === 'attacker') this.killstreakActive = null;
-      }
-    }
-
-    // Active rockets (continue flying/exploding even if player died!).
-    if (this.rockets.length > 0) {
-      const nextRockets: typeof this.rockets = [];
-      for (const r of this.rockets) {
-        r.life -= dt;
-        // Subtle homing toward locked target if still alive.
-        if (r.targetId) {
-          const bot = this.bots.find((b) => b.id === r.targetId && b.alive);
-          if (bot) {
-            const desired = new THREE.Vector3(bot.x - r.x, bot.y + 1.05 - r.y, bot.z - r.z);
-            if (desired.lengthSq() > 0.5) {
-              desired.normalize().multiplyScalar(54);
-              const steer = Math.min(1, dt * 6.5);
-              r.vx += (desired.x - r.vx) * steer;
-              r.vy += (desired.y - r.vy) * steer;
-              r.vz += (desired.z - r.vz) * steer;
-            }
-          }
+    // Bot-launched cruise missiles: visible accelerating dive with flame + smoke trail.
+    if (this.botCruiseMissiles.length > 0) {
+      const next: typeof this.botCruiseMissiles = [];
+      for (const cm of this.botCruiseMissiles) {
+        const t = clamp((this.time - cm.startTime) / cm.duration, 0, 1);
+        const ease = 0.14 * t + 0.86 * Math.pow(t, 2.6);
+        const groundY = this.strikeFloor(cm.targetX, cm.targetZ);
+        const px = cm.x;
+        const py = cm.y;
+        const pz = cm.z;
+        cm.x = cm.startX + (cm.targetX - cm.startX) * ease;
+        cm.z = cm.startZ + (cm.targetZ - cm.startZ) * ease;
+        cm.y = 58 + (groundY - 58) * ease;
+        cm.mesh.position.set(cm.x, cm.y, cm.z);
+        // Nose (+Z) along travel direction.
+        if (Math.hypot(cm.x - px, cm.y - py, cm.z - pz) > 1e-4) {
+          cm.mesh.lookAt(cm.x + (cm.x - px), cm.y + (cm.y - py), cm.z + (cm.z - pz));
+        } else {
+          cm.mesh.lookAt(cm.targetX, groundY, cm.targetZ);
         }
-        const prev = new THREE.Vector3(r.x, r.y, r.z);
-        const step = new THREE.Vector3(r.vx * dt, r.vy * dt, r.vz * dt);
-        const stepLen = step.length();
-        const dir = stepLen > 1e-4 ? step.clone().divideScalar(stepLen) : new THREE.Vector3(0, 0, -1);
-        const hitWorld = stepLen > 1e-4 ? this.world.raycast(prev, dir, stepLen + 0.3) : null;
-        let hitEnemy = false;
-        const nextPos = prev.clone().add(step);
-        for (const bot of this.bots) {
-          if (!bot.alive || bot.team === this.player.team) continue;
-          const d = Math.hypot(bot.x - nextPos.x, bot.y + 1.1 - nextPos.y, bot.z - nextPos.z);
-          if (d < 2.2) {
-            hitEnemy = true;
-            break;
-          }
+        const flame = cm.mesh.getObjectByName('missileFlame');
+        if (flame) flame.scale.set(1, 0.85 + Math.sin(this.time * 48) * 0.22, 1);
+        if (this.time >= cm.smokeAt) {
+          cm.smokeAt = this.time + 0.05;
+          this.effects.spawnDust(new THREE.Vector3(px, py, pz), 2, '#d8d2c8');
         }
-        if (hitWorld || hitEnemy || r.life <= 0) {
-          const blast = hitWorld ? hitWorld.point : nextPos;
-          this.detonateKillstreakBlast(blast.x, blast.y, blast.z, 4.8, 7.8);
-          this.world.scene.remove(r.mesh);
-          this.disposeGroup(r.mesh);
+        if (t >= 1 || cm.y <= groundY + 0.6) {
+          this.world.scene.remove(cm.mesh);
+          this.disposeGroup(cm.mesh);
+          this.detonateKillstreakBlast(cm.owner, cm.targetX, groundY + 0.35, cm.targetZ, 11.5, 16.5);
           continue;
         }
-        r.x = nextPos.x;
-        r.y = nextPos.y;
-        r.z = nextPos.z;
-        r.mesh.position.set(r.x, r.y, r.z);
-        r.mesh.lookAt(r.x + r.vx, r.y + r.vy, r.z + r.vz);
-        nextRockets.push(r);
+        next.push(cm);
       }
-      this.rockets = nextRockets;
+      this.botCruiseMissiles = next;
     }
+
+    // Gundam Fin Funnel Attacker swarms (player + bots, all mutually visible).
+    let desiredShake = 0;
+    if (this.attackerSwarms.length > 0) {
+      const alive: ActiveAttackerSwarm[] = [];
+      for (const swarm of this.attackerSwarms) {
+        this.updateAttackerSwarm(swarm, dt);
+        const elapsed = this.time - swarm.startTime;
+        if (elapsed >= FUNNEL_AIM_END && elapsed < FUNNEL_FIRE_END) {
+          if (swarm.isPlayerOwned) {
+            desiredShake = 1;
+          } else {
+            const d = Math.hypot(
+              this.player.x - swarm.anchor.x,
+              this.player.y + this.eyeHeight - swarm.anchor.y,
+              this.player.z - swarm.anchor.z,
+            );
+            desiredShake = Math.max(desiredShake, clamp(1 - d / 30, 0, 1) * 0.55);
+          }
+        }
+        if (elapsed >= FUNNEL_TOTAL_DUR) {
+          this.disposeAttackerSwarm(swarm);
+          if (swarm.isPlayerOwned && this.killstreakActive === 'attacker') {
+            this.killstreakActive = null;
+            this.publishNow();
+          }
+          continue;
+        }
+        alive.push(swarm);
+      }
+      this.attackerSwarms = alive;
+    }
+    this.attackerShake = desiredShake >= this.attackerShake ? desiredShake : damp(this.attackerShake, 0, 6, dt);
   }
 
   /** Called by Bot after its random post-respawn action delay. */
@@ -4718,15 +5119,20 @@ export class Game implements ZombieHost {
       : baseFov * (WEAPONS[this.activeWeapon].scopeFov / 90);
     const adsFov = rawAdsFov / 1.2;
     const targetFov = this.scoped ? adsFov : baseFov;
+    // Fin Funnel lightsaber firing: intense high-frequency multi-axis trauma shake (decays when beams stop).
+    const sk = this.attackerShake * this.attackerShake;
+    const shakePitch = sk * (Math.sin(this.time * 71) * 0.6 + Math.sin(this.time * 113) * 0.4) * 0.028;
+    const shakeYaw = sk * (Math.cos(this.time * 83) * 0.6 + Math.sin(this.time * 127) * 0.4) * 0.024;
+    const shakeRoll = sk * Math.sin(this.time * 97) * 0.032;
     this.camera.position.set(
       this.player.x + rightX * bobX,
-      this.player.y + this.eyeHeight + bobY - this.landKick,
+      this.player.y + this.eyeHeight + bobY - this.landKick + sk * Math.sin(this.time * 89) * 0.035,
       this.player.z + rightZ * bobX,
     );
     this.camera.rotation.set(
-      this.pitch + this.recoilPitch + this.hitPunchPitch + bobPitch,
-      this.yaw + this.recoilYaw + this.hitPunchYaw,
-      bobRoll + strafeRoll + this.landKick * 0.3 + this.hitPunchRoll,
+      this.pitch + this.recoilPitch + this.hitPunchPitch + bobPitch + shakePitch,
+      this.yaw + this.recoilYaw + this.hitPunchYaw + shakeYaw,
+      bobRoll + strafeRoll + this.landKick * 0.3 + this.hitPunchRoll + shakeRoll,
       'YXZ',
     );
     if (this.activeWeaponType === 'lmg' || this.activeWeaponType === 'sniper') {
@@ -5463,9 +5869,7 @@ export class Game implements ZombieHost {
       cruiseAlt: this.cruiseMissile ? Math.round(this.cruiseMissile.alt) : undefined,
       cruiseSpeed: this.cruiseMissile ? Math.round(this.cruiseMissile.speed) : undefined,
       cruiseElapsed: this.cruiseMissile ? Math.max(0, this.time - this.cruiseMissile.startTime) : undefined,
-      attackerFx: this.attackerFx
-        ? clamp((this.time - this.attackerFx.startTime) / this.attackerFx.duration, 0, 1)
-        : null,
+      attackerFx: this.playerAttackerProgress(),
       zombie: this.zombie
         ? {
             stage: this.zombie.stage,

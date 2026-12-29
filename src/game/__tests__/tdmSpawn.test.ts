@@ -23,12 +23,13 @@ const actor = (
 ): TdmSpawnActor => ({ id, team, x, z, y: 0, yaw });
 const fixedRng = () => 0.5;
 
-describe('COD-style TDM respawn selection', () => {
-  it('prefers open ground near living teammates over an isolated far corner', () => {
+describe('TDM dynamic respawn selection', () => {
+  it('does NOT prefer clustering next to teammates over a more open quiet area', () => {
     const mate = actor('m1', 'blue', 0, 0);
-    const candidates = [cand(0, 3, 0.85), cand(28, 28, 0.85)];
+    const nearMate = cand(0, 4, 0.55);
+    const openQuiet = cand(28, 28, 0.95);
     const chosen = chooseTdmSpawn({
-      candidates,
+      candidates: [nearMate, openQuiet],
       team: 'blue',
       excludeId: 'p1',
       actors: [mate],
@@ -36,7 +37,7 @@ describe('COD-style TDM respawn selection', () => {
       recent: [],
       rng: fixedRng,
     });
-    expect(chosen).toEqual(candidates[0]);
+    expect(chosen).toEqual(openQuiet);
   });
 
   it('strongly avoids spawning near or in line of sight of living enemies', () => {
@@ -94,15 +95,14 @@ describe('COD-style TDM respawn selection', () => {
     expect(chosen).toEqual(hidden);
   });
 
-  it('prefers open space when teammate/enemy distances are equal', () => {
-    const mate = actor('m1', 'blue', 0, 0);
+  it('prefers open space when enemy distances are equal', () => {
     const open = cand(0, 5, 1);
     const cramped = cand(0, -5, 0.05);
     const chosen = chooseTdmSpawn({
       candidates: [cramped, open],
       team: 'blue',
       excludeId: 'p1',
-      actors: [mate],
+      actors: [],
       time: 15,
       recent: [],
       rng: fixedRng,
@@ -130,7 +130,6 @@ describe('COD-style TDM respawn selection', () => {
   });
 
   it('avoids reusing a spawn point that was just used', () => {
-    const mate = actor('m1', 'blue', 0, 0);
     const recentSpot = cand(0, 5, 0.8);
     const freshSpot = cand(0, -5, 0.8);
     const recent: RecentTdmSpawn[] = [{ x: recentSpot.x, z: recentSpot.z, at: 10 }];
@@ -138,7 +137,7 @@ describe('COD-style TDM respawn selection', () => {
       candidates: [recentSpot, freshSpot],
       team: 'blue',
       excludeId: 'p1',
-      actors: [mate],
+      actors: [],
       time: 11,
       recent,
       rng: fixedRng,
@@ -176,30 +175,28 @@ describe('COD-style TDM respawn selection', () => {
     ).toBeNull();
   });
 
-  it('on large maps like Dust II spawns near a calm teammate rather than a far-away corner', () => {
-    // 400-point grid spanning -40..40 x -40..40 (simulating Dust II scale)
+  it('picks open non-combat area away from enemy on large maps even when a teammate is close to the enemy', () => {
     const candidates: TdmSpawnCandidate[] = [];
     for (let x = -38; x <= 38; x += 4) {
       for (let z = -38; z <= 38; z += 4) {
         candidates.push(cand(x, z, 0.85));
       }
     }
-    // Teammate is pushing Mid (2, 0), enemy is 18m away behind a wall (no LOS)
-    const mate = actor('m1', 'blue', 2, 0);
-    const enemyBehindWall = actor('e1', 'red', 20, 0);
+    const mateNearFight = actor('m1', 'blue', 2, 0);
+    const enemy = actor('e1', 'red', 10, 0);
     const chosen = chooseTdmSpawn({
       candidates,
       team: 'blue',
       excludeId: 'p1',
-      actors: [mate, enemyBehindWall],
+      actors: [mateNearFight, enemy],
       time: 40,
       recent: [],
       hasLineOfSight: () => false,
       rng: fixedRng,
     });
     expect(chosen).not.toBeNull();
-    // Must spawn near teammate (within 18m), NOT in a far 50m+ base corner
-    expect(Math.hypot(chosen!.x - mate.x, chosen!.z - mate.z)).toBeLessThan(18);
+    // Should spawn cleanly away from the fight (distance from enemy > 20m)
+    expect(Math.hypot(chosen!.x - enemy.x, chosen!.z - enemy.z)).toBeGreaterThan(20);
   });
 
   it('avoids active firefight hotspots recorded in recentCombat', () => {

@@ -32,6 +32,15 @@ import type {
 } from './types';
 import type { BotAnimEvent, BotRig } from './characterModel';
 import { createBotRig } from './characterModel';
+import { KILLSTREAK_ORDER } from './killStreak';
+import type { KillstreakId } from './types';
+
+/** Deterministically assigns each bot one of the 3 killstreaks (spread evenly across a squad). */
+export function botKillstreakFor(id: string): KillstreakId {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return KILLSTREAK_ORDER[h % KILLSTREAK_ORDER.length];
+}
 
 type BotMode = 'advance' | 'investigate' | 'chase' | 'strafe' | 'hold';
 
@@ -99,6 +108,11 @@ export class Bot implements Combatant {
   blindUntil = 0;
   private classActionKind: 'throwable' | 'skill' | null = null;
   private classActionAt = 0;
+
+  // Killstreak (same charge rules as the player: 2+ life streak charges, full 100% survives death).
+  killstreakId: KillstreakId;
+  killstreakCharge = 0;
+  killstreakLifeStreak = 0;
 
   // Weapon state.
   mag: number;
@@ -173,6 +187,7 @@ export class Bot implements Combatant {
     this.throwableCount = classDef.throwableCount;
     this.skillId = classDef.skillId;
     this.lane = lane;
+    this.killstreakId = botKillstreakFor(id);
     this.mag = this.def.magSize;
     this.x = spawn.x;
     this.z = spawn.z;
@@ -403,9 +418,23 @@ export class Bot implements Combatant {
     this.rig.triggerShieldFlash();
   }
 
+  /** Live combat target (if any) used by killstreak deployment AI. */
+  getCurrentTarget(): Combatant | null {
+    const t = this.targetActor;
+    return t && t.alive ? t : null;
+  }
+
+  /** True when the current target was seen within the last-seen memory window. */
+  hasFreshTarget(): boolean {
+    return !!this.getCurrentTarget() && this.game.time - this.lastSeenTime < LAST_SEEN_MEMORY;
+  }
+
   /** Called by the game once health reaches zero. */
   die(fromDirection?: { x: number; z: number }): void {
     this.alive = false;
+    // Preserve a full (100%) killstreak across death; reset partial charge & life streak.
+    this.killstreakLifeStreak = 0;
+    if (this.killstreakCharge < 100) this.killstreakCharge = 0;
     this.respawnAt = this.game.time + RESPAWN_TIME;
     this.targetVisible = false;
     this.burstRemaining = 0;

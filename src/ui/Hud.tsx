@@ -1076,24 +1076,6 @@ export function Hud({
           <span>FIRE to mark target · 3s laser lock then 3-wave airstrike</span>
         </div>
       )}
-
-      {typeof snapshot.attackerFx === 'number' && (
-        <div
-          className="ks-attacker-overlay"
-          style={{ '--ks-p': snapshot.attackerFx } as CSSProperties}
-          aria-hidden="true"
-        >
-          {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
-            <div
-              key={deg}
-              className="ks-arrow"
-              style={{ '--ks-angle': `${deg}deg` } as CSSProperties}
-            >
-              <span className="ks-arrow-head" />
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

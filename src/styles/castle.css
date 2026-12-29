@@ -1207,31 +1207,3 @@
   box-shadow: 0 0 8px rgba(255, 45, 32, 0.75);
 }
 
-.ks-attacker-overlay {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 42;
-  overflow: hidden;
-}
-.ks-arrow {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0;
-  height: 0;
-  transform: rotate(var(--ks-angle));
-}
-.ks-arrow-head {
-  position: absolute;
-  top: -16px;
-  left: calc(34vw - min(18vw, var(--ks-p) * 20vw));
-  width: 0;
-  height: 0;
-  border-top: 16px solid transparent;
-  border-bottom: 16px solid transparent;
-  /* Triangle pointing inward (toward the screen center, i.e. left in rotated local space). */
-  border-right: 28px solid #ff2d20;
-  filter: drop-shadow(0 0 8px rgba(255, 45, 32, 0.85));
-  opacity: calc(1 - max(0, (var(--ks-p) - 0.65) * 2.86));
-}
