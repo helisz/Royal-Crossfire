@@ -3047,7 +3047,7 @@ export class Game implements ZombieHost {
     }
     this.fallingMissiles = [];
     if (this.cruiseMissile) {
-      this.camera.remove(this.cruiseMissile.mesh);
+      this.world.scene.remove(this.cruiseMissile.mesh);
       this.disposeGroup(this.cruiseMissile.mesh);
       this.cruiseMissile = null;
     }
@@ -3229,12 +3229,11 @@ export class Game implements ZombieHost {
     const fwdZ = -Math.cos(this.yaw);
     const targetX = this.player.x + fwdX * 14;
     const targetZ = this.player.z + fwdZ * 14;
-    const mesh = this.createMissileMesh(0.72);
-    // Start very close to the missile at launch, then smoothly pull back into the chase view.
-    mesh.rotation.set(0, Math.PI, 0);
-    mesh.position.set(0, 0, -1.18);
-    this.camera.add(mesh);
-    if (!this.camera.parent) this.world.scene.add(this.camera);
+    const mesh = this.createMissileMesh(0.85);
+    // Nose pointing straight down in world space so camera can orbit from level close-up to chase view.
+    mesh.rotation.set(Math.PI / 2, 0, 0);
+    mesh.position.set(targetX, 58, targetZ);
+    this.world.scene.add(mesh);
     const groundY = this.world.groundHeight(targetX, targetZ);
     this.cruiseMissile = {
       x: targetX,
@@ -3259,18 +3258,12 @@ export class Game implements ZombieHost {
     const elapsed = this.time - cm.startTime;
     const t = clamp(elapsed / cm.duration, 0, 1);
 
-    // Smooth camera pullback from dramatic close-up (-1.18) to chase view (-2.65) over first 0.9s.
-    const pullU = clamp(elapsed / 0.9, 0, 1);
-    const pullEase = 1 - Math.pow(1 - pullU, 3);
-    cm.mesh.position.set(0, 0, -1.18 + (-2.65 - -1.18) * pullEase);
-
-    // Second 2 onward (elapsed >= 1s): allow steering impact point with left stick, right stick, WASD, or mouse/touch drag.
+    // Second 2 onward (elapsed >= 1s): allow steering impact point with left stick (virtual/gamepad/WASD) or right stick/touch-drag/mouse.
     if (elapsed >= 1) {
       const look = this.input.consumeLook();
       const gp = this.settings.gamepadEnabled ? this.input.getGamepad() : null;
+      // getMoveAxes() already merges WASD, touch left joystick, and gamepad left stick.
       const move = this.input.getMoveAxes();
-      const leftX = gp ? gp.moveX : 0;
-      const leftY = gp ? gp.moveY : 0;
       const rightStickX = gp ? gp.lookX : 0;
       const rightStickY = gp ? gp.lookY : 0;
       const steerSpeed = 24 * dt;
@@ -3279,19 +3272,19 @@ export class Game implements ZombieHost {
       const fwdX = -Math.sin(cm.yaw);
       const fwdZ = -Math.cos(cm.yaw);
       const steerRight = clamp(
-        move.right + leftX + rightStickX + look.dx * 0.015,
+        move.right + rightStickX + look.dx * 0.035,
         -1.6,
         1.6,
       );
       const steerForward = clamp(
-        move.forward + leftY + rightStickY - look.dy * 0.015,
+        move.forward + rightStickY - look.dy * 0.035,
         -1.6,
         1.6,
       );
       cm.targetX += (rightX * steerRight + fwdX * steerForward) * steerSpeed;
       cm.targetZ += (rightZ * steerRight + fwdZ * steerForward) * steerSpeed;
     } else {
-      // Drain mouse deltas so steering doesn't snap when second 2 begins.
+      // Drain mouse/touch deltas so steering doesn't snap when second 2 begins.
       this.input.consumeLook();
     }
 
@@ -3306,10 +3299,26 @@ export class Game implements ZombieHost {
     const rawSpeed = Math.max(6, Math.abs(prevY - cm.y) / Math.max(0.001, dt));
     cm.speed = damp(cm.speed, rawSpeed, 10, dt);
 
-    this.camera.position.set(cm.x, cm.y, cm.z);
-    this.camera.rotation.set(-Math.PI / 2 + 0.08, cm.yaw, 0, 'YXZ');
-    // Widen FOV during close-up pullback, then tighten gently as speed climbs.
-    const fovLaunch = 54 + 20 * pullEase;
+    cm.mesh.position.set(cm.x, cm.y, cm.z);
+
+    // Smooth 1.0s camera transition: start close & level beside the missile, then arc up into overhead chase view.
+    const pullU = clamp(elapsed / 1.0, 0, 1);
+    const pullEase = pullU * pullU * (3 - 2 * pullU);
+    const fwdX = -Math.sin(cm.yaw);
+    const fwdZ = -Math.cos(cm.yaw);
+    const backDist = 1.85 + (0.24 - 1.85) * pullEase;
+    const heightOffset = 0.22 + (2.95 - 0.22) * pullEase;
+    const lookDrop = 0.15 + (14.0 - 0.15) * pullEase;
+
+    this.camera.position.set(
+      cm.x - fwdX * backDist,
+      cm.y + heightOffset,
+      cm.z - fwdZ * backDist,
+    );
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(cm.x, cm.y - lookDrop, cm.z);
+    // Start tight on the level close-up, widen into chase view, then tighten gently at terminal velocity.
+    const fovLaunch = 52 + 22 * pullEase;
     this.camera.fov = fovLaunch - t * 14;
     this.camera.updateProjectionMatrix();
   }
@@ -3511,7 +3520,7 @@ export class Game implements ZombieHost {
       const groundY = this.world.groundHeight(this.cruiseMissile.x, this.cruiseMissile.z);
       if (elapsed >= this.cruiseMissile.duration || this.cruiseMissile.y <= groundY + 1.6) {
         const { x, z, mesh } = this.cruiseMissile;
-        this.camera.remove(mesh);
+        this.world.scene.remove(mesh);
         this.disposeGroup(mesh);
         this.cruiseMissile = null;
         if (this.killstreakActive === 'cruise') this.killstreakActive = null;

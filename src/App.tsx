@@ -765,7 +765,7 @@ export default function App() {
         />
       )}
 
-      {gameVisible && phase === 'playing' && isTouchUi && snapshot.player.alive && !zombieIntermission && !countdownIntro && !inCruiseView && (
+      {gameVisible && phase === 'playing' && isTouchUi && (snapshot.player.alive || inCruiseView) && !zombieIntermission && !countdownIntro && (
         <TouchControls
           snapshot={snapshot}
           onMove={handleVirtualMove}
