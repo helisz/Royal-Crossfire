@@ -469,6 +469,8 @@ export class Game implements ZombieHost {
     startTime: number;
     duration: number;
     yaw: number;
+    tiltRight: number;
+    tiltFwd: number;
     mesh: THREE.Group;
   } | null = null;
   private attackerFx: { startTime: number; duration: number } | null = null;
@@ -3216,10 +3218,10 @@ export class Game implements ZombieHost {
     });
     this.store.emit({
       type: 'banner',
-      text: 'CLUSTER STRIKE LOCKED',
+      text: 'CLUSTER STRIKE INBOUND',
       sub: 'IMPACT IN 3s · CANNOT CANCEL',
       tone: 'warn',
-      duration: 2200,
+      duration: 2400,
     });
     this.publishNow();
   }
@@ -3247,6 +3249,8 @@ export class Game implements ZombieHost {
       startTime: this.time,
       duration: 5,
       yaw: this.yaw,
+      tiltRight: 0,
+      tiltFwd: 0,
       mesh,
     };
     this.killstreakActive = 'cruise';
@@ -3258,6 +3262,8 @@ export class Game implements ZombieHost {
     const elapsed = this.time - cm.startTime;
     const t = clamp(elapsed / cm.duration, 0, 1);
 
+    let steerRight = 0;
+    let steerForward = 0;
     // Second 2 onward (elapsed >= 1s): allow steering impact point with left stick (virtual/gamepad/WASD) or right stick/touch-drag/mouse.
     if (elapsed >= 1) {
       const look = this.input.consumeLook();
@@ -3271,12 +3277,12 @@ export class Game implements ZombieHost {
       const rightZ = -Math.sin(cm.yaw);
       const fwdX = -Math.sin(cm.yaw);
       const fwdZ = -Math.cos(cm.yaw);
-      const steerRight = clamp(
+      steerRight = clamp(
         move.right + rightStickX + look.dx * 0.035,
         -1.6,
         1.6,
       );
-      const steerForward = clamp(
+      steerForward = clamp(
         move.forward + rightStickY - look.dy * 0.035,
         -1.6,
         1.6,
@@ -3299,24 +3305,36 @@ export class Game implements ZombieHost {
     const rawSpeed = Math.max(6, Math.abs(prevY - cm.y) / Math.max(0.001, dt));
     cm.speed = damp(cm.speed, rawSpeed, 10, dt);
 
+    // Dynamic steering bank & high-speed micro-vibration; springs smoothly back to center when not steering.
+    cm.tiltRight = damp(cm.tiltRight, steerRight * 0.28, 7.5, dt);
+    cm.tiltFwd = damp(cm.tiltFwd, steerForward * 0.22, 7.5, dt);
+    const vibAmp = 0.008 + 0.022 * t;
+    const vibX = Math.sin(this.time * 34) * vibAmp;
+    const vibZ = Math.cos(this.time * 41) * vibAmp;
+
     cm.mesh.position.set(cm.x, cm.y, cm.z);
+    cm.mesh.rotation.set(Math.PI / 2 - cm.tiltFwd + vibX, 0, -cm.tiltRight + vibZ);
 
     // Smooth 1.0s camera transition: start close & level beside the missile, then arc up into overhead chase view.
     const pullU = clamp(elapsed / 1.0, 0, 1);
     const pullEase = pullU * pullU * (3 - 2 * pullU);
     const fwdX = -Math.sin(cm.yaw);
     const fwdZ = -Math.cos(cm.yaw);
+    const rightX = Math.cos(cm.yaw);
+    const rightZ = -Math.sin(cm.yaw);
     const backDist = 1.85 + (0.24 - 1.85) * pullEase;
     const heightOffset = 0.22 + (2.95 - 0.22) * pullEase;
     const lookDrop = 0.15 + (14.0 - 0.15) * pullEase;
+    const camSwayRight = cm.tiltRight * 1.4;
+    const camSwayFwd = cm.tiltFwd * 1.2;
 
     this.camera.position.set(
-      cm.x - fwdX * backDist,
-      cm.y + heightOffset,
-      cm.z - fwdZ * backDist,
+      cm.x - fwdX * (backDist + camSwayFwd) - rightX * camSwayRight + vibZ * 2.2,
+      cm.y + heightOffset + vibX * 1.5,
+      cm.z - fwdZ * (backDist + camSwayFwd) - rightZ * camSwayRight + vibX * 2.2,
     );
     this.camera.up.set(0, 1, 0);
-    this.camera.lookAt(cm.x, cm.y - lookDrop, cm.z);
+    this.camera.lookAt(cm.x + rightX * cm.tiltRight * 2.2, cm.y - lookDrop, cm.z + rightZ * cm.tiltRight * 2.2);
     // Start tight on the level close-up, widen into chase view, then tighten gently at terminal velocity.
     const fovLaunch = 52 + 22 * pullEase;
     this.camera.fov = fovLaunch - t * 14;
@@ -5281,6 +5299,7 @@ export class Game implements ZombieHost {
         : undefined,
       cruiseAlt: this.cruiseMissile ? Math.round(this.cruiseMissile.alt) : undefined,
       cruiseSpeed: this.cruiseMissile ? Math.round(this.cruiseMissile.speed) : undefined,
+      cruiseElapsed: this.cruiseMissile ? Math.max(0, this.time - this.cruiseMissile.startTime) : undefined,
       attackerFx: this.attackerFx
         ? clamp((this.time - this.attackerFx.startTime) / this.attackerFx.duration, 0, 1)
         : null,

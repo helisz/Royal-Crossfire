@@ -494,6 +494,9 @@ export function Hud({
   if (player.killstreakActive === 'cruise') {
     const alt = Math.max(0, snapshot.cruiseAlt ?? 0);
     const spd = Math.max(0, snapshot.cruiseSpeed ?? 0);
+    const elapsed = Math.max(0, snapshot.cruiseElapsed ?? 0);
+    const introOpacity = Math.max(0, Math.min(1, 1 - elapsed / 0.5));
+    const titleOpacity = elapsed < 1.8 ? 1 : Math.max(0, 1 - (elapsed - 1.8) / 0.6);
     const altPct = Math.min(100, (alt / 60) * 100);
     const spdPct = Math.min(100, (spd / 70) * 100);
     return (
@@ -503,6 +506,22 @@ export function Hud({
           role="status"
           aria-label="Cruise missile overhead view"
         >
+          {introOpacity > 0.01 && (
+            <div
+              className="ks-cruise-intro"
+              style={{ opacity: introOpacity }}
+              aria-hidden="true"
+            />
+          )}
+          {titleOpacity > 0.01 && (
+            <div
+              className="ks-cruise-title"
+              style={{ opacity: titleOpacity }}
+            >
+              CRUISE MISSILE DROPPED
+            </div>
+          )}
+
           <div className="ks-cruise-gauge ks-cruise-gauge--alt" aria-label={`Altitude ${alt} meters`}>
             <span className="ks-cruise-gauge-label">ALT</span>
             <div className="ks-cruise-gauge-track">
@@ -720,6 +739,14 @@ export function Hud({
           <span className="crosshair-dot" />
         </div>
       )}
+      {snapshot.phase === 'playing' &&
+        player.alive &&
+        player.killstreakReady &&
+        !player.killstreakActive && (
+          <div className="ks-ready-hint" role="status" aria-live="polite">
+            KILLSTREAK READY
+          </div>
+        )}
 
       {hitmarker && (
         <div

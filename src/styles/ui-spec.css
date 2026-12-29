@@ -2680,11 +2680,12 @@
 
 .ui-layer .touch-btn--killstreak.is-ready {
   border-color: var(--team-red) !important;
+  animation: ksReadyPulse 1.05s ease-in-out infinite !important;
   box-shadow:
     inset 0 0 0 2px var(--team-red),
     inset 0 0 0 3.5px var(--ink-line),
     2px 2px 0 var(--ink-line),
-    0 0 12px rgba(217, 74, 56, 0.5) !important;
+    0 0 16px rgba(255, 77, 56, 0.8) !important;
 }
 
 .ui-layer .touch-btn--killstreak .touch-ks-name {

@@ -378,6 +378,8 @@ export interface GameSnapshot {
   cruiseAlt?: number;
   /** Cruise missile instantaneous speed (m/s). */
   cruiseSpeed?: number;
+  /** Elapsed seconds since cruise missile launch (drives 0.5s black intro and title). */
+  cruiseElapsed?: number;
   /** Progress (0..1) of the 8-launcher Attacker salvo overlay when active. */
   attackerFx?: number | null;
   /** Present only while a Zombie Survival run is active. */
