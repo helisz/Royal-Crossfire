@@ -33,7 +33,8 @@
 
 .ui-layer .ui-map-title,
 .ui-layer .ui-shop-wave,
-.ui-layer .ui-pause-class-name {
+.ui-layer .ui-pause-class-name,
+.ui-layer .hud-root .hud-health .hud-health-class {
   font-family: var(--font-display) !important;
   font-weight: 700 !important;
 }

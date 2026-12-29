@@ -738,6 +738,8 @@ export class ViewModel {
       'italian-town': [32, 26, 22],
       'de-castle': [-13, 22, 20],
       'de-dust2': [28, 34, 18],
+      'royal-arena': [26, 32, 20],
+      'royal-assault': [22, 26, -18],
       'spooky-house': [-18, 26, -20],
     };
     const sd = sunDirs[mapId] ?? sunDirs['ice-arena'];
@@ -769,7 +771,7 @@ export class ViewModel {
       this.rimLight.intensity = 0.72;
       this.sunPower = 1.18;
       this.envPower = 1.25;
-    } else if (mapId === 'de-castle' || mapId === 'de-dust2') {
+    } else if (mapId === 'de-castle' || mapId === 'de-dust2' || mapId === 'royal-arena') {
       this.hemiLight.color.set('#d6e4f0');
       this.hemiLight.groundColor.set('#5a5346');
       this.keyLight.color.set('#ffe9c8');
@@ -778,6 +780,15 @@ export class ViewModel {
       this.rimLight.intensity = 0.72;
       this.sunPower = 1.12;
       this.envPower = 1.1;
+    } else if (mapId === 'royal-assault') {
+      this.hemiLight.color.set('#b8c8dc');
+      this.hemiLight.groundColor.set('#4a444a');
+      this.keyLight.color.set('#ffd6aa');
+      this.keyLight.intensity = 2.15;
+      this.rimLight.color.set('#9abce0');
+      this.rimLight.intensity = 0.8;
+      this.sunPower = 1.0;
+      this.envPower = 0.95;
     } else if (mapId === 'spooky-house') {
       this.hemiLight.color.set('#9fa9c9');
       this.hemiLight.groundColor.set('#2c3140');

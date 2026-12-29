@@ -429,10 +429,11 @@
   display: none !important;
 }
 .app.is-touch[data-arena='de-castle'] .ui-layer .hud-root .hud-health {
-  left: calc(var(--safe-left) + 6px) !important;
-  bottom: calc(var(--safe-bottom) + 5px) !important;
-  width: min(19vw, 192px) !important;
+  left: calc(var(--safe-left) + 12px) !important;
+  bottom: calc(var(--safe-bottom) + 10px) !important;
+  width: min(140px, 18vw) !important;
   transform: none !important;
+  align-items: flex-start !important;
   pointer-events: none;
 }
 .app[data-arena='de-castle'] :is(.touch-controls, .tdm-touch-layer) {
@@ -730,10 +731,10 @@
   white-space: nowrap;
 }
 .app.is-touch[data-arena='de-castle'] .hud-root .court-condition span {
-  font-size: clamp(13px, 2.2vw, 19px) !important;
+  font-size: clamp(11px, 1.8vw, 14px) !important;
 }
 .app.is-touch[data-arena='de-castle'] .ui-layer .hud-root .hud-health {
-  width: min(22vw, 186px) !important;
+  width: min(140px, 18vw) !important;
 }
 .app[data-arena='de-castle'] .ui-layer .hud-root .weapon-slots .weapon-slot.slot-card {
   border: 1px solid var(--ink-line) !important;

@@ -843,6 +843,11 @@ export function Hud({
         aria-label={`Shield ${Math.round(clamp01(player.shield / Math.max(1, player.maxShield)) * 100)}%, health ${Math.round(clamp01(player.health / Math.max(1, player.maxHealth)) * 100)}%`}
       >
         <div className="health-main">
+          {touchMode && (
+            <span className="hud-health-class">
+              {zombieRun ? 'Survivor' : tdmClass.name}
+            </span>
+          )}
           {castle && <div className="court-condition">
             <span>✚ {Math.ceil(player.health)}</span>
             <span>◆ {Math.ceil(player.shield)}</span>

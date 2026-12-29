@@ -658,27 +658,27 @@
   display: none !important;
 }
 
-/* Touch keeps the slim centred shield/health bars above the ammo plaque. */
+/* Touch anchors the shortened shield/health bars in the bottom-left corner. */
 .app.is-touch .ui-layer .hud-root .hud-health {
-  left: 50% !important;
+  left: calc(12px + env(safe-area-inset-left, 0px)) !important;
   right: auto !important;
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
-  transform: translateX(-50%) !important;
-  width: min(132px, 23vw) !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  transform: none !important;
+  width: min(140px, 18vw) !important;
   min-width: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   flex-direction: column !important;
-  align-items: center !important;
-  gap: 4px !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
 }
 
 .app.is-touch .ui-layer .hud-root .hud-health .health-main {
   width: 100%;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 3px;
 }
 
 .app.is-touch .ui-layer .hud-root .hud-health .vitals-bars {

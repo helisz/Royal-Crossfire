@@ -381,7 +381,7 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(uiCss).toContain('height: 22px !important;');
     expect(uiCss).toContain('height: 14px !important;');
     expect(uiCss).toContain('min-width: 152px !important;');
-    expect(uiCss).toContain('width: min(280px, 36vw) !important;');
+    expect(uiCss).toContain('width: min(140px, 18vw) !important;');
     expect(uiCss).toContain('height: 23px !important;');
     expect(uiCss).toContain('height: 16px !important;');
     expect(uiCss).toContain('padding: 2px !important;');

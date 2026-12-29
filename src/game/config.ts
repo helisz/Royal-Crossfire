@@ -73,6 +73,24 @@ export const MAPS: readonly MapMeta[] = [
     classic: true,
   },
   {
+    id: 'royal-arena',
+    name: 'Royal Arena',
+    tag: 'Classic · Symmetrical',
+    blurb: 'Classic symmetrical citadel: battle across twin timber watchtowers, vaulted stairs, and crate lanes.',
+    size: '32×53m',
+    mode: 'tdm',
+    classic: true,
+  },
+  {
+    id: 'royal-assault',
+    name: 'Royal Assault',
+    tag: 'Classic · Warehouse',
+    blurb: 'Classic dusk harbor siege: climb rooftop & catwalk ladders between the street overpass and sealed warehouse.',
+    size: '71×77m',
+    mode: 'tdm',
+    classic: true,
+  },
+  {
     id: 'spooky-house',
     name: 'Spooky House',
     tag: 'Zombie survival · Solo',
@@ -686,6 +704,8 @@ export function sanitizeConfig(input: Partial<MatchConfig> | null | undefined): 
     raw.mapId === 'italian-town' ||
     raw.mapId === 'de-castle' ||
     raw.mapId === 'de-dust2' ||
+    raw.mapId === 'royal-arena' ||
+    raw.mapId === 'royal-assault' ||
     raw.mapId === 'spooky-house'
       ? raw.mapId
       : 'ice-arena';

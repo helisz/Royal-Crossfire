@@ -84,6 +84,40 @@ import {
   dust2SpawnYaw,
   onDust2Catwalk,
 } from './dust2Data';
+import { addRoyalArenaVisuals, getRoyalArenaCollider } from './buildRoyalArena';
+import {
+  ROYAL_ARENA_HALF_X,
+  ROYAL_ARENA_HALF_Z,
+  ROYAL_ARENA_LADDERS,
+  ROYAL_ARENA_NAV_CELL,
+  ROYAL_ARENA_NAV_MAX_X,
+  ROYAL_ARENA_NAV_MAX_Z,
+  ROYAL_ARENA_NAV_MIN_X,
+  ROYAL_ARENA_NAV_MIN_Z,
+  ROYAL_ARENA_TEAM_SPAWNS,
+  royalArenaBotGoalRect,
+  royalArenaGroundHeightAt,
+  royalArenaNavExtraBlocked,
+  royalArenaSpawnYaw,
+} from './royalArenaData';
+import { addRoyalAssaultVisuals, getRoyalAssaultCollider } from './buildRoyalAssault';
+import {
+  ROYAL_ASSAULT_HALF_X,
+  ROYAL_ASSAULT_HALF_Z,
+  ROYAL_ASSAULT_LADDERS,
+  ROYAL_ASSAULT_NAV_CELL,
+  ROYAL_ASSAULT_NAV_MAX_X,
+  ROYAL_ASSAULT_NAV_MAX_Z,
+  ROYAL_ASSAULT_NAV_MIN_X,
+  ROYAL_ASSAULT_NAV_MIN_Z,
+  ROYAL_ASSAULT_TEAM_SPAWNS,
+  getRoyalAssaultSealBoxes,
+  royalAssaultBotGoalRect,
+  royalAssaultGroundHeightAt,
+  royalAssaultNavExtraBlocked,
+  royalAssaultSpawnYaw,
+} from './royalAssaultData';
+import type { LadderDef, TriMeshCollider } from './triMeshCollider';
 import { buildSpookyHouse } from './buildSpookyHouse';
 import { SPOOKY_STAIR, spookyGroundHeightAt } from './spookyHouseData';
 import { buildShipment } from './buildShipment';
@@ -415,6 +449,9 @@ export class World {
   readonly nav: NavGrid;
   private monument: ReturnType<typeof monumentIndex> = null;
   private dust2Collider: Dust2MeshCollider | null = null;
+  private royalArenaCollider: TriMeshCollider | null = null;
+  private royalAssaultCollider: TriMeshCollider | null = null;
+  private royalAssaultSealBoxes: THREE.Box3[] = [];
   readonly raySolids: RaySolid[] = [];
   readonly materials: THREE.Material[] = [];
   private readonly surfaceBoxes: Array<{ box: THREE.Box3; surface: SoundSurface }> = [];
@@ -448,7 +485,12 @@ export class World {
     this.mapId = mapId;
     this.isPlaceholder = placeholder;
     this.lowSky = lowSky;
-    this.jumpableCover = mapId !== 'italian-town' && mapId !== 'shipment' && mapId !== 'de-dust2';
+    this.jumpableCover =
+      mapId !== 'italian-town' &&
+      mapId !== 'shipment' &&
+      mapId !== 'de-dust2' &&
+      mapId !== 'royal-arena' &&
+      mapId !== 'royal-assault';
     if (placeholder) {
       this.spawns = { blue: [], red: [] };
       this.nav = new NavGrid({ blockers: [] });
@@ -564,6 +606,76 @@ export class World {
           cell: DUST2_NAV_CELL,
         },
       });
+    } else if (mapId === 'royal-arena') {
+      this.spawns = ROYAL_ARENA_TEAM_SPAWNS;
+      this.scene.background = new THREE.Color('#b8d2e6');
+      this.scene.fog = new THREE.Fog(0xdde5ea, 36, 145);
+      // Warm medieval afternoon daylight aligned with royal_arena_light.png (+26, +32, +20).
+      this.scene.add(new THREE.AmbientLight('#d4d2c8', 0.38));
+      this.scene.add(new THREE.HemisphereLight('#d6eaf8', '#7d705c', 0.94));
+      const raSun = new THREE.DirectionalLight('#ffedd4', 2.2);
+      raSun.position.set(26, 32, 20);
+      raSun.target.position.set(0, 1.5, 0);
+      raSun.castShadow = true;
+      raSun.shadow.mapSize.set(2048, 2048);
+      raSun.shadow.camera.left = -36;
+      raSun.shadow.camera.right = 36;
+      raSun.shadow.camera.top = 36;
+      raSun.shadow.camera.bottom = -36;
+      raSun.shadow.camera.near = 1;
+      raSun.shadow.camera.far = 120;
+      raSun.shadow.bias = -0.0005;
+      raSun.shadow.normalBias = 0.025;
+      this.scene.add(raSun, raSun.target);
+      const raFill = new THREE.DirectionalLight('#86a9cc', 0.28);
+      raFill.position.set(-28, 20, -24);
+      this.scene.add(raFill);
+      this.buildSky();
+      addRoyalArenaVisuals(this.scene, (mat) => this.track(mat));
+      this.royalArenaCollider = getRoyalArenaCollider();
+      this.nav = new NavGrid({
+        blockers: [],
+        groundHeight: royalArenaGroundHeightAt,
+        extraBlocked: royalArenaNavExtraBlocked,
+        bounds: {
+          xMin: ROYAL_ARENA_NAV_MIN_X,
+          zMin: ROYAL_ARENA_NAV_MIN_Z,
+          xMax: ROYAL_ARENA_NAV_MAX_X,
+          zMax: ROYAL_ARENA_NAV_MAX_Z,
+          cell: ROYAL_ARENA_NAV_CELL,
+        },
+      });
+    } else if (mapId === 'royal-assault') {
+      this.spawns = ROYAL_ASSAULT_TEAM_SPAWNS;
+      this.royalAssaultSealBoxes = getRoyalAssaultSealBoxes();
+      this.scene.background = new THREE.Color('#8094ae');
+      this.scene.fog = new THREE.Fog(0x90929f, 52, 185);
+      // Warm twilight harbor illumination for knights & viewmodels while watercolorized Assault maps carry baked light.
+      this.scene.add(new THREE.AmbientLight('#c6c4ce', 0.44));
+      this.scene.add(new THREE.HemisphereLight('#c4d4e8', '#5e5658', 0.88));
+      const asSun = new THREE.DirectionalLight('#ffd8ae', 2.05);
+      asSun.position.set(22, 26, -18);
+      asSun.target.position.set(4, 2, -6);
+      asSun.castShadow = false;
+      this.scene.add(asSun, asSun.target);
+      const asFill = new THREE.DirectionalLight('#7e9ec4', 0.34);
+      asFill.position.set(-26, 18, 22);
+      this.scene.add(asFill);
+      this.buildSky();
+      addRoyalAssaultVisuals(this.scene, (mat) => this.track(mat));
+      this.royalAssaultCollider = getRoyalAssaultCollider();
+      this.nav = new NavGrid({
+        blockers: [],
+        groundHeight: royalAssaultGroundHeightAt,
+        extraBlocked: royalAssaultNavExtraBlocked,
+        bounds: {
+          xMin: ROYAL_ASSAULT_NAV_MIN_X,
+          zMin: ROYAL_ASSAULT_NAV_MIN_Z,
+          xMax: ROYAL_ASSAULT_NAV_MAX_X,
+          zMax: ROYAL_ASSAULT_NAV_MAX_Z,
+          cell: ROYAL_ASSAULT_NAV_CELL,
+        },
+      });
     } else if (mapId === 'shipment') {
       this.spawns = SHIPMENT_SPAWNS;
       this.setupLights();
@@ -610,7 +722,13 @@ export class World {
       this.nav = new NavGrid({ blockers });
     }
     applyRealisticWorldMaterials(this.scene, this.mapId);
-    if (!this.isPlaceholder && this.mapId !== 'de-castle' && this.mapId !== 'de-dust2') {
+    if (
+      !this.isPlaceholder &&
+      this.mapId !== 'de-castle' &&
+      this.mapId !== 'de-dust2' &&
+      this.mapId !== 'royal-arena' &&
+      this.mapId !== 'royal-assault'
+    ) {
       // Convert the remaining procedural maps to the same illustrated toon pipeline and
       // add sepia ink outlines to architecture, props and cover.
       stylizeObject(this.scene);
@@ -2024,11 +2142,20 @@ export class World {
     return 0;
   }
 
+  /** Active climbable ladder volumes for the current map. */
+  getLadders(): readonly LadderDef[] {
+    if (this.mapId === 'royal-arena') return ROYAL_ARENA_LADDERS;
+    if (this.mapId === 'royal-assault') return ROYAL_ASSAULT_LADDERS;
+    return [];
+  }
+
   spawnYaw(team: Team): number {
     if (this.mapId === 'shipment') return shipmentSpawnYaw(team);
     if (this.mapId === 'italian-town') return italianSpawnYaw(team);
     if (this.mapId === 'de-castle') return castleSpawnYaw(team);
     if (this.mapId === 'de-dust2') return dust2SpawnYaw(team);
+    if (this.mapId === 'royal-arena') return royalArenaSpawnYaw(team);
+    if (this.mapId === 'royal-assault') return royalAssaultSpawnYaw(team);
     if (this.mapId === 'spooky-house') return 0;
     return iceSpawnYaw(team);
   }
@@ -2089,6 +2216,12 @@ export class World {
     if (this.mapId === 'de-dust2') {
       return dust2BotGoalRect(team, lane, isSniper);
     }
+    if (this.mapId === 'royal-arena') {
+      return royalArenaBotGoalRect(team, lane, isSniper);
+    }
+    if (this.mapId === 'royal-assault') {
+      return royalAssaultBotGoalRect(team, lane, isSniper);
+    }
     const teamSign = team === 'blue' ? 1 : -1;
     const [minX, maxX] = BOT_LANE_X[lane];
     let z1: number;
@@ -2115,6 +2248,18 @@ export class World {
         : dust2GroundHeightAt(x, z);
       return this.dust2Collider
         ? this.dust2Collider.groundHeight(x, z, feetY, fallback)
+        : fallback;
+    }
+    if (this.mapId === 'royal-arena') {
+      const fallback = royalArenaGroundHeightAt(x, z);
+      return this.royalArenaCollider
+        ? this.royalArenaCollider.groundHeight(x, z, feetY, fallback)
+        : fallback;
+    }
+    if (this.mapId === 'royal-assault') {
+      const fallback = royalAssaultGroundHeightAt(x, z);
+      return this.royalAssaultCollider
+        ? this.royalAssaultCollider.groundHeight(x, z, feetY, fallback)
         : fallback;
     }
     let best =
@@ -2161,6 +2306,25 @@ export class World {
       const moved = Math.hypot(clampedX - x, clampedZ - z) > 1e-5;
       return { x: clampedX, z: clampedZ, moved: moved || meshRes.collided };
     }
+    if (this.mapId === 'royal-arena') {
+      const meshRes = this.royalArenaCollider
+        ? this.royalArenaCollider.resolveCircle(x, z, radius, feetY ?? royalArenaGroundHeightAt(x, z))
+        : { x, z, collided: false };
+      const clampedX = Math.max(-ROYAL_ARENA_HALF_X + radius, Math.min(ROYAL_ARENA_HALF_X - radius, meshRes.x));
+      const clampedZ = Math.max(-ROYAL_ARENA_HALF_Z + radius, Math.min(ROYAL_ARENA_HALF_Z - radius, meshRes.z));
+      const moved = Math.hypot(clampedX - x, clampedZ - z) > 1e-5;
+      return { x: clampedX, z: clampedZ, moved: moved || meshRes.collided };
+    }
+    if (this.mapId === 'royal-assault') {
+      const fy = feetY ?? royalAssaultGroundHeightAt(x, z);
+      const meshRes = this.royalAssaultCollider
+        ? this.royalAssaultCollider.resolveCircle(x, z, radius, fy)
+        : this.resolveSealBoxesXZ(x, z, radius, fy);
+      const clampedX = Math.max(-ROYAL_ASSAULT_HALF_X + radius, Math.min(ROYAL_ASSAULT_HALF_X - radius, meshRes.x));
+      const clampedZ = Math.max(-ROYAL_ASSAULT_HALF_Z + radius, Math.min(ROYAL_ASSAULT_HALF_Z - radius, meshRes.z));
+      const moved = Math.hypot(clampedX - x, clampedZ - z) > 1e-5;
+      return { x: clampedX, z: clampedZ, moved: moved || meshRes.collided };
+    }
     const collisionY =
       this.jumpableCover && feetY !== undefined
         ? feetY + JUMPABLE_COVER_STEP_TOLERANCE + 0.001
@@ -2192,6 +2356,46 @@ export class World {
     return { x: clamped.x, z: clamped.z, moved: moved || boxResolved.collided || circlePushed };
   }
 
+  private resolveSealBoxesXZ(
+    x: number,
+    z: number,
+    radius: number,
+    feetY: number,
+  ): { x: number; z: number; collided: boolean } {
+    let cx = x;
+    let cz = z;
+    let collided = false;
+    const yLo = feetY + 0.35;
+    const yHi = feetY + 1.62;
+    for (const box of this.royalAssaultSealBoxes) {
+      if (box.max.y < yLo || box.min.y > yHi) continue;
+      const nearX = Math.max(box.min.x, Math.min(cx, box.max.x));
+      const nearZ = Math.max(box.min.z, Math.min(cz, box.max.z));
+      const dx = cx - nearX;
+      const dz = cz - nearZ;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= radius * radius) continue;
+      collided = true;
+      if (d2 > 1e-8) {
+        const d = Math.sqrt(d2);
+        const push = radius - d;
+        cx += (dx / d) * push;
+        cz += (dz / d) * push;
+      } else {
+        const dl = Math.abs(cx - box.min.x);
+        const dr = Math.abs(box.max.x - cx);
+        const dt = Math.abs(cz - box.min.z);
+        const db = Math.abs(box.max.z - cz);
+        const m = Math.min(dl, dr, dt, db);
+        if (m === dl) cx = box.min.x - radius;
+        else if (m === dr) cx = box.max.x + radius;
+        else if (m === dt) cz = box.min.z - radius;
+        else cz = box.max.z + radius;
+      }
+    }
+    return { x: cx, z: cz, collided };
+  }
+
   /**
    * Highest obstacle top at (x,z) that is above `feetY` but low enough for a jump
    * (`maxRise`). Used by bot AI to decide when to hop onto/over low cover.
@@ -2217,7 +2421,9 @@ export class World {
         : this.mapId === 'italian-town' ||
             this.mapId === 'shipment' ||
             this.mapId === 'de-castle' ||
-            this.mapId === 'de-dust2'
+            this.mapId === 'de-dust2' ||
+            this.mapId === 'royal-arena' ||
+            this.mapId === 'royal-assault'
           ? 'stone'
           : 'ice';
     if (feetY === undefined || this.surfaceBoxes.length === 0) return surface;
@@ -2238,6 +2444,14 @@ export class World {
     if (this.mapId === 'de-dust2') {
       if (Math.abs(x) > DUST2_HALF_X - clearance || Math.abs(z) > 43.6 - clearance) return false;
       return !dust2NavExtraBlocked(x, z);
+    }
+    if (this.mapId === 'royal-arena') {
+      if (Math.abs(x) > ROYAL_ARENA_HALF_X - clearance || Math.abs(z) > ROYAL_ARENA_HALF_Z - clearance) return false;
+      return !royalArenaNavExtraBlocked(x, z);
+    }
+    if (this.mapId === 'royal-assault') {
+      if (Math.abs(x) > ROYAL_ASSAULT_HALF_X - clearance || Math.abs(z) > ROYAL_ASSAULT_HALF_Z - clearance) return false;
+      return !royalAssaultNavExtraBlocked(x, z);
     }
     const limX =
       this.mapId === 'shipment'
@@ -2268,6 +2482,30 @@ export class World {
       }
       const fallbackFloor = rayPlaneY(origin, direction, 0, maxDistance);
       return fallbackFloor ? { ...fallbackFloor, kind: 'floor' } : null;
+    }
+    if (this.mapId === 'royal-arena') {
+      if (this.royalArenaCollider) {
+        return this.royalArenaCollider.raycast(origin, direction, maxDistance);
+      }
+      const fallbackFloor = rayPlaneY(origin, direction, 0, maxDistance);
+      return fallbackFloor ? { ...fallbackFloor, kind: 'floor' } : null;
+    }
+    if (this.mapId === 'royal-assault') {
+      if (this.royalAssaultCollider) {
+        return this.royalAssaultCollider.raycast(origin, direction, maxDistance);
+      }
+      let sealHit: WorldRayHit | null = null;
+      for (const box of this.royalAssaultSealBoxes) {
+        const hit = rayBox(origin, direction, box, maxDistance);
+        if (hit && (!sealHit || hit.distance < sealHit.distance)) {
+          sealHit = { ...hit, kind: 'wall' };
+        }
+      }
+      const fallbackFloor = rayPlaneY(origin, direction, 0, maxDistance);
+      if (fallbackFloor && (!sealHit || fallbackFloor.distance < sealHit.distance)) {
+        return { ...fallbackFloor, kind: 'floor' };
+      }
+      return sealHit;
     }
     let best: WorldRayHit | null = null;
 

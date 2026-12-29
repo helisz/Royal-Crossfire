@@ -282,11 +282,25 @@ export function MainMenu({
         </div>
 
         <div className="briefing">
-          <section className={'atlas' + (castle || activeMap.id === 'shipment' || activeMap.id === 'italian-town' || activeMap.id === 'de-dust2' ? '' : ' atlas--compact')}>
+          <section
+            className={
+              'atlas' +
+              (castle ||
+              activeMap.id === 'shipment' ||
+              activeMap.id === 'italian-town' ||
+              activeMap.id === 'de-dust2' ||
+              activeMap.id === 'royal-arena' ||
+              activeMap.id === 'royal-assault'
+                ? ''
+                : ' atlas--compact')
+            }
+          >
             {castle && <img src={import.meta.env.BASE_URL + 'arenas/de-castle.webp'} alt="" />}
             {activeMap.id === 'shipment' && <img src={import.meta.env.BASE_URL + 'arenas/shipment.webp'} alt="" />}
             {activeMap.id === 'italian-town' && <img src={import.meta.env.BASE_URL + 'arenas/italian-town.webp'} alt="" />}
             {activeMap.id === 'de-dust2' && <img src={import.meta.env.BASE_URL + 'arenas/de-dust2.webp'} alt="" />}
+            {activeMap.id === 'royal-arena' && <img src={import.meta.env.BASE_URL + 'arenas/royal-arena.webp'} alt="" />}
+            {activeMap.id === 'royal-assault' && <img src={import.meta.env.BASE_URL + 'arenas/royal-assault.webp'} alt="" />}
             <div className="atlas-caption">
               <small>
                 {activeMap.size}　 /　 {activeMap.tag}

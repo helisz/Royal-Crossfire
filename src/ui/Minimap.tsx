@@ -34,6 +34,18 @@ import {
   DUST2_OVERPASS,
   DUST2_SITES,
 } from '../game/world/dust2Data';
+import {
+  ROYAL_ARENA_HALF_X,
+  ROYAL_ARENA_HALF_Z,
+  ROYAL_ARENA_LADDERS,
+  ROYAL_ARENA_MINIMAP_RECTS,
+} from '../game/world/royalArenaData';
+import {
+  ROYAL_ASSAULT_HALF_X,
+  ROYAL_ASSAULT_HALF_Z,
+  ROYAL_ASSAULT_LADDERS,
+  ROYAL_ASSAULT_MINIMAP_RECTS,
+} from '../game/world/royalAssaultData';
 import type { MapId, RadarBlip } from '../game/types';
 
 interface MinimapProps {
@@ -58,7 +70,11 @@ export function Minimap({ mapId, blips }: MinimapProps) {
           ? CASTLE_MINIMAP.half
           : mapId === 'de-dust2'
             ? DUST2_HALF_X
-            : ARENA_HALF_X;
+            : mapId === 'royal-arena'
+              ? ROYAL_ARENA_HALF_X
+              : mapId === 'royal-assault'
+                ? ROYAL_ASSAULT_HALF_X
+                : ARENA_HALF_X;
   const halfZ =
     mapId === 'shipment'
       ? SHIPMENT_HALF_Z
@@ -68,7 +84,11 @@ export function Minimap({ mapId, blips }: MinimapProps) {
           ? CASTLE_MINIMAP.half
           : mapId === 'de-dust2'
             ? DUST2_HALF_Z
-            : ARENA_HALF_Z;
+            : mapId === 'royal-arena'
+              ? ROYAL_ARENA_HALF_Z
+              : mapId === 'royal-assault'
+                ? ROYAL_ASSAULT_HALF_Z
+                : ARENA_HALF_Z;
 
   return (
     <div className="hud-minimap" aria-label="Radar minimap">
@@ -263,6 +283,66 @@ export function Minimap({ mapId, blips }: MinimapProps) {
                     </text>
                   );
                 })}
+              </>
+            ) : mapId === 'royal-arena' ? (
+              <>
+                <rect
+                  x={-halfX}
+                  y={-halfZ}
+                  width={halfX * 2}
+                  height={halfZ * 2}
+                  className="minimap-building"
+                />
+                {ROYAL_ARENA_MINIMAP_RECTS.map(([rx, rz, rw, rd], idx) => (
+                  <rect
+                    key={`ra-${idx}`}
+                    x={rx}
+                    y={rz}
+                    width={rw}
+                    height={rd}
+                    className="minimap-zone"
+                  />
+                ))}
+                {ROYAL_ARENA_LADDERS.map((l, idx) => (
+                  <rect
+                    key={`ra-lad-${idx}`}
+                    x={l.x - 0.8}
+                    y={l.z - 0.8}
+                    width={1.6}
+                    height={1.6}
+                    className="minimap-ramp"
+                  />
+                ))}
+              </>
+            ) : mapId === 'royal-assault' ? (
+              <>
+                <rect
+                  x={-halfX}
+                  y={-halfZ}
+                  width={halfX * 2}
+                  height={halfZ * 2}
+                  className="minimap-building"
+                />
+                {ROYAL_ASSAULT_MINIMAP_RECTS.map(([rx, rz, rw, rd], idx) => (
+                  <rect
+                    key={`as-${idx}`}
+                    x={rx}
+                    y={rz}
+                    width={rw}
+                    height={rd}
+                    className="minimap-zone"
+                  />
+                ))}
+                {ROYAL_ASSAULT_LADDERS.map((l, idx) => (
+                  <rect
+                    key={`as-lad-${idx}`}
+                    x={l.x - 0.85}
+                    y={l.z - 0.85}
+                    width={1.7}
+                    height={1.7}
+                    className="minimap-ramp"
+                  />
+                ))}
               </>
             ) : mapId === 'italian-town' ? (
               <>

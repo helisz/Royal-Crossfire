@@ -112,6 +112,11 @@ import { smoothSceneTextures } from './artKit';
 import { castleVariantFor, preloadCastleGltf, type CastleVariant } from './world/buildDeCastle';
 import { preloadDust2Gltf } from './world/buildDust2';
 import { DUST2_HALF_X, DUST2_OVERPASS, onDust2Catwalk } from './world/dust2Data';
+import { preloadRoyalArenaGltf } from './world/buildRoyalArena';
+import { ROYAL_ARENA_HALF_X } from './world/royalArenaData';
+import { preloadRoyalAssaultGltf } from './world/buildRoyalAssault';
+import { ROYAL_ASSAULT_HALF_X } from './world/royalAssaultData';
+import { findTouchingLadder } from './world/triMeshCollider';
 import { createFlashbang, createFragGrenade, type ThrowableModel } from './throwableModels.js';
 import { buildWeaponSlots, GameStore } from './store';
 import {
@@ -379,6 +384,7 @@ export class Game implements ZombieHost {
   private velY = 0;
   private velZ = 0;
   private onGround = true;
+  private onLadder = false;
   private stance: PlayerStance = 'stand';
   private eyeHeight = PLAYER_EYE_HEIGHT;
   private scoped = false;
@@ -838,6 +844,8 @@ export class Game implements ZombieHost {
     await Promise.all([
       mapId === 'de-castle' ? preloadCastleGltf(variant) : Promise.resolve(),
       mapId === 'de-dust2' ? preloadDust2Gltf() : Promise.resolve(),
+      mapId === 'royal-arena' ? preloadRoyalArenaGltf() : Promise.resolve(),
+      mapId === 'royal-assault' ? preloadRoyalAssaultGltf() : Promise.resolve(),
       preloadCastleWeaponModels(),
       preloadCastleCharacter(highResArmor),
       preloadCastleFpArms(),
@@ -1999,6 +2007,7 @@ export class Game implements ZombieHost {
     this.velY = 0;
     this.velZ = 0;
     this.onGround = true;
+    this.onLadder = false;
     this.stance = 'stand';
     this.eyeHeight = PLAYER_EYE_HEIGHT;
     this.bobPhase = 0;
@@ -2673,44 +2682,129 @@ export class Game implements ZombieHost {
       this.velZ = damp(this.velZ, 0, this.onGround ? 19 : 2, dt);
     }
 
-    if ((this.input.wasPressed('Space') || this.input.wasGamepadPressed('jump')) && this.onGround) {
-      this.stance = 'stand';
-      this.velY = PLAYER_JUMP_VELOCITY;
-      this.onGround = false;
-      this.footstepDistance = 0;
-      this.audio.jump();
-    }
+    const ladders = this.world.getLadders();
+    const ladder =
+      ladders.length > 0
+        ? findTouchingLadder(ladders, this.player.x, this.player.y, this.player.z)
+        : null;
+    const jumpPressed = this.input.wasPressed('Space') || this.input.wasGamepadPressed('jump');
 
-    if (!this.onGround) {
-      this.velY -= PLAYER_GRAVITY * dt;
-    }
+    if (ladder) {
+      const toLadX = ladder.x - this.player.x;
+      const toLadZ = ladder.z - this.player.z;
+      const toLadDist = Math.hypot(toLadX, toLadZ) || 1;
+      const towardLadder = (wishX * toLadX + wishZ * toLadZ) / toLadDist;
+      const wantsClimbUp = forwardInput > 0.15 && this.pitch > -0.55;
+      const wantsClimbDown =
+        forwardInput < -0.15 || (forwardInput > 0.15 && this.pitch <= -0.55);
 
-    this.movePlayerHorizontal(this.velX * dt, this.velZ * dt);
-
-    const ground = this.world.groundHeight(this.player.x, this.player.z, this.player.y);
-    if (this.onGround) {
-      if (ground >= this.player.y - 0.36) {
-        this.player.y = ground;
-        this.velY = 0;
-      } else {
-        // Walked off a ledge.
+      if (
+        !this.onLadder &&
+        ((wantsClimbUp && (towardLadder > 0.1 || toLadDist < ladder.radius * 0.65)) ||
+          (wantsClimbDown && this.player.y > ladder.minY + 0.35) ||
+          (!this.onGround && this.player.y > ladder.minY + 0.35 && inputLen > 0.1))
+      ) {
+        this.onLadder = true;
         this.onGround = false;
+        this.velY = 0;
+        this.stance = 'stand';
       }
     } else {
-      this.player.y += this.velY * dt;
-      if (this.player.y <= ground) {
-        const impact = this.velY;
-        this.player.y = ground;
+      this.onLadder = false;
+    }
+
+    if (this.onLadder && ladder) {
+      if (jumpPressed) {
+        this.onLadder = false;
+        this.onGround = false;
+        this.velY = PLAYER_JUMP_VELOCITY * 0.72;
+        this.velX = -Math.sin(this.yaw) * -2.6;
+        this.velZ = -Math.cos(this.yaw) * -2.6;
+        this.audio.jump();
+      } else {
+        const climbDir =
+          Math.abs(forwardInput) > 0.1
+            ? this.pitch < -0.55
+              ? -forwardInput
+              : forwardInput
+            : 0;
+        const climbSpeed = 4.15;
+        const climbVel = climbDir * climbSpeed;
+        this.player.y = clamp(this.player.y + climbVel * dt, ladder.minY, ladder.maxY + 0.08);
         this.velY = 0;
-        this.onGround = true;
-        if (impact < -1.5) {
-          this.audio.land(Math.min(1, -impact / 8));
-          this.footstepDistance = 0;
-        } else if (ground > 0.5) {
-          this.audio.land(0.35);
-          this.footstepDistance = 0;
+        this.onGround = false;
+
+        // Keep gently aligned to the ladder rung shaft while allowing strafing to dismount.
+        const pullX = (ladder.x - this.player.x) * Math.min(1, 5.5 * dt);
+        const pullZ = (ladder.z - this.player.z) * Math.min(1, 5.5 * dt);
+        const strafeX = rightX * rightInput * 2.4 * dt;
+        const strafeZ = rightZ * rightInput * 2.4 * dt;
+        this.movePlayerHorizontal(pullX + strafeX, pullZ + strafeZ);
+        this.velX = 0;
+        this.velZ = 0;
+
+        if (Math.abs(climbVel) > 0.2) {
+          this.footstepDistance += Math.abs(climbVel) * dt;
+          if (this.footstepDistance >= 0.65) {
+            this.footstepDistance = 0;
+            this.audio.footstep(true, 'wood');
+          }
         }
-        if (impact < -3.5) this.landKick = Math.min(0.16, -impact * 0.018);
+
+        // Smooth step-off onto the upper roof/catwalk when reaching the top rung.
+        if (this.player.y >= ladder.maxY - 0.1 && climbVel > 0.1) {
+          const exitGround = this.world.groundHeight(ladder.exitX, ladder.exitZ, ladder.maxY + 0.25);
+          this.player.x = ladder.exitX;
+          this.player.z = ladder.exitZ;
+          this.player.y = Math.max(ladder.maxY, exitGround);
+          this.onLadder = false;
+          this.onGround = true;
+          this.velY = 0;
+        } else if (this.player.y <= ladder.minY + 0.05 && climbVel < -0.1) {
+          this.onLadder = false;
+          this.onGround = true;
+        }
+      }
+    } else {
+      if (jumpPressed && this.onGround) {
+        this.stance = 'stand';
+        this.velY = PLAYER_JUMP_VELOCITY;
+        this.onGround = false;
+        this.footstepDistance = 0;
+        this.audio.jump();
+      }
+
+      if (!this.onGround) {
+        this.velY -= PLAYER_GRAVITY * dt;
+      }
+
+      this.movePlayerHorizontal(this.velX * dt, this.velZ * dt);
+
+      const ground = this.world.groundHeight(this.player.x, this.player.z, this.player.y);
+      if (this.onGround) {
+        if (ground >= this.player.y - 0.36) {
+          this.player.y = ground;
+          this.velY = 0;
+        } else {
+          // Walked off a ledge.
+          this.onGround = false;
+        }
+      } else {
+        this.player.y += this.velY * dt;
+        if (this.player.y <= ground) {
+          const impact = this.velY;
+          this.player.y = ground;
+          this.velY = 0;
+          this.onGround = true;
+          if (impact < -1.5) {
+            this.audio.land(Math.min(1, -impact / 8));
+            this.footstepDistance = 0;
+          } else if (ground > 0.5) {
+            this.audio.land(0.35);
+            this.footstepDistance = 0;
+          }
+          if (impact < -3.5) this.landKick = Math.min(0.16, -impact * 0.018);
+        }
       }
     }
 
@@ -3270,6 +3364,8 @@ export class Game implements ZombieHost {
   private strikeCoordinate(value: number): number {
     if (this.world.mapId === 'de-castle') return clamp(value, -CASTLE_HALF, CASTLE_HALF);
     if (this.world.mapId === 'de-dust2') return clamp(value, -DUST2_HALF_X, DUST2_HALF_X);
+    if (this.world.mapId === 'royal-arena') return clamp(value, -ROYAL_ARENA_HALF_X, ROYAL_ARENA_HALF_X);
+    if (this.world.mapId === 'royal-assault') return clamp(value, -ROYAL_ASSAULT_HALF_X, ROYAL_ASSAULT_HALF_X);
     return value;
   }
 
