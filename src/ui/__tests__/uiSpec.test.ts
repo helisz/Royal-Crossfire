@@ -203,7 +203,7 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
     expect(effects).toContain('COMIC_WORDS');
     expect(effects).toContain('KA-BOOM!');
     expect(model).not.toContain('heraldicBanner');
-    expect(read('src/game/world/buildItalianTown.ts')).toContain("acid: '#B89455'");
+    expect(read('src/game/world/buildItalianTown.ts')).toContain("ochre: '#ddb882'");
     // top/overlay titles: borderless logo-font headings, no underlines
     expect(css).toMatch(/\.ui-layer \.ui-mode-chip[\s\S]{0,260}font-family: var\(--font-display\) !important/);
     expect(css).toMatch(/\.ui-layer \.ui-page-title::after[\s\S]{0,80}display: none !important/);

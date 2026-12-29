@@ -1,5 +1,6 @@
 import { addCourtyardGallery, addMountainPass, addVault } from './castleMasonry';
 import { addCastleSkyline, addChapelLight, castleTime } from './castleArt';
+import { townTime } from './italianTownArt';
 import { dockTime } from './royalDockArt';
 import * as THREE from 'three';
 import { NavGrid } from '../nav';
@@ -55,9 +56,12 @@ import {
   ITALIAN_CASTLE_HEIGHT,
   ITALIAN_HALF_X,
   ITALIAN_HALF_Z,
+  ITALIAN_LOGGIA,
+  ITALIAN_LOGGIA_HEIGHT,
   ITALIAN_NAV_HALF_X,
   ITALIAN_NAV_HALF_Z,
   ITALIAN_TEAM_SPAWNS,
+  LOGGIA_RAMPS,
   italianBotGoalRect,
   italianGroundHeightAt,
   italianSpawnYaw,
@@ -1898,6 +1902,7 @@ export class World {
 
     if (this.mapId === 'de-castle') castleTime.value = t;
     if (this.mapId === 'shipment') dockTime.value = t;
+    if (this.mapId === 'italian-town') townTime.value = t;
     if (this.castleFlicker.length > 0) {
       for (let i = 0; i < this.castleFlicker.length; i++) {
         const f = this.castleFlicker[i];
@@ -2271,11 +2276,26 @@ export class World {
       );
       consider(rayBox(origin, direction, castleBox, maxDistance), 'platform');
 
-      // Three stone staircase ramp surfaces.
+      // South-Central Florentine Loggia Terrace podium.
+      const loggiaBox = makeBox(
+        ITALIAN_LOGGIA.minX,
+        ITALIAN_LOGGIA.maxX,
+        0,
+        ITALIAN_LOGGIA_HEIGHT,
+        ITALIAN_LOGGIA.minZ,
+        ITALIAN_LOGGIA.maxZ,
+      );
+      consider(rayBox(origin, direction, loggiaBox, maxDistance), 'platform');
+
+      // Three stone staircase ramp surfaces for NE courtyard + two for Loggia Terrace.
       const { main, north, east } = CASTLE_RAMPS;
-      for (const r of [main, north]) {
+      for (const { r, rise } of [
+        { r: main, rise: ITALIAN_CASTLE_HEIGHT },
+        { r: north, rise: ITALIAN_CASTLE_HEIGHT },
+        { r: LOGGIA_RAMPS.west, rise: ITALIAN_LOGGIA_HEIGHT },
+      ]) {
         const run = r.maxX - r.minX;
-        const slope = ITALIAN_CASTLE_HEIGHT / run;
+        const slope = rise / run;
         const n = new THREE.Vector3(-slope, 1, 0);
         const denom = n.dot(direction);
         if (Math.abs(denom) < 1e-6) continue;
@@ -2284,6 +2304,22 @@ export class World {
         const point = origin.clone().addScaledVector(direction, t);
         if (point.x >= r.minX - 0.01 && point.x <= r.maxX + 0.01 && point.z >= r.minZ && point.z <= r.maxZ) {
           consider({ distance: t, point, normal: n.clone().normalize() }, 'ramp');
+        }
+      }
+      {
+        const r = LOGGIA_RAMPS.east;
+        const run = r.maxX - r.minX;
+        const slope = ITALIAN_LOGGIA_HEIGHT / run;
+        const n = new THREE.Vector3(slope, 1, 0);
+        const denom = n.dot(direction);
+        if (Math.abs(denom) >= 1e-6) {
+          const t = (slope * r.maxX - n.dot(origin)) / denom;
+          if (t >= 0 && t <= maxDistance) {
+            const point = origin.clone().addScaledVector(direction, t);
+            if (point.x >= r.minX - 0.01 && point.x <= r.maxX + 0.01 && point.z >= r.minZ && point.z <= r.maxZ) {
+              consider({ distance: t, point, normal: n.clone().normalize() }, 'ramp');
+            }
+          }
         }
       }
       {
@@ -2411,22 +2447,26 @@ export class World {
         }
       }
       if (this.mapId === 'italian-town') {
-        const ramps: Array<{ r: { minX: number; maxX: number; minZ: number; maxZ: number }; axis: 'x+' | 'z-' }> = [
-          { r: CASTLE_RAMPS.main, axis: 'x+' },
-          { r: CASTLE_RAMPS.north, axis: 'x+' },
-          { r: CASTLE_RAMPS.east, axis: 'z-' },
+        const ramps: Array<{ r: { minX: number; maxX: number; minZ: number; maxZ: number }; rise: number; axis: 'x+' | 'x-' | 'z-' }> = [
+          { r: CASTLE_RAMPS.main, rise: ITALIAN_CASTLE_HEIGHT, axis: 'x+' },
+          { r: CASTLE_RAMPS.north, rise: ITALIAN_CASTLE_HEIGHT, axis: 'x+' },
+          { r: CASTLE_RAMPS.east, rise: ITALIAN_CASTLE_HEIGHT, axis: 'z-' },
+          { r: LOGGIA_RAMPS.west, rise: ITALIAN_LOGGIA_HEIGHT, axis: 'x+' },
+          { r: LOGGIA_RAMPS.east, rise: ITALIAN_LOGGIA_HEIGHT, axis: 'x-' },
         ];
-        for (const { r, axis } of ramps) {
+        for (const { r, rise, axis } of ramps) {
           const spanX = r.maxX - r.minX;
           const spanZ = r.maxZ - r.minZ;
-          const width = axis === 'x+' ? spanZ : spanX;
-          const run = axis === 'x+' ? spanX : spanZ;
-          const rampGeo = makeRampGeometry(width, run, ITALIAN_CASTLE_HEIGHT);
+          const alongX = axis === 'x+' || axis === 'x-';
+          const width = alongX ? spanZ : spanX;
+          const run = alongX ? spanX : spanZ;
+          const rampGeo = makeRampGeometry(width, run, rise);
           const edges = new THREE.EdgesGeometry(rampGeo);
           rampGeo.dispose();
           const line = new THREE.LineSegments(edges, greenMat);
-          line.position.set((r.minX + r.maxX) / 2, ITALIAN_CASTLE_HEIGHT / 2 + 0.015, (r.minZ + r.maxZ) / 2);
+          line.position.set((r.minX + r.maxX) / 2, rise / 2 + 0.015, (r.minZ + r.maxZ) / 2);
           if (axis === 'x+') line.rotation.y = -Math.PI / 2;
+          else if (axis === 'x-') line.rotation.y = Math.PI / 2;
           group.add(line);
         }
       }

@@ -44,10 +44,28 @@ export const ITALIAN_NAV_HALF_X = 35.6;
 export const ITALIAN_NAV_HALF_Z = 23.6;
 
 export const ITALIAN_CASTLE_HEIGHT = 1.6;
+/** Elevated Florentine Loggia Terrace overlooking the Central Piazza (south edge). */
+export const ITALIAN_LOGGIA_HEIGHT = 1.9;
 
 /** Castle courtyard high-ground footprint (NE corner). */
 export const CASTLE_MIN_X = 15.6;
 export const CASTLE_MAX_Z = -9.6;
+
+/** Climbable Florentine Loggia Terrace footprint (Loggia dei Lanzi inspired). */
+export const ITALIAN_LOGGIA = {
+  minX: 1.8,
+  maxX: 9.6,
+  minZ: 8.0,
+  maxZ: 12.8,
+} as const;
+
+/** Dual stone staircases ascending onto the Florentine Loggia Terrace from West & East. */
+export const LOGGIA_RAMPS = {
+  /** West staircase rising x+ from the Piazza/Harbor street onto the Loggia. */
+  west: { minX: -3.6, maxX: 1.8, minZ: 9.2, maxZ: 11.8 },
+  /** East staircase rising x- from the East Alley approach onto the Loggia. */
+  east: { minX: 9.6, maxX: 15.0, minZ: 9.2, maxZ: 11.8 },
+} as const;
 
 /** Central piazza medallion. */
 export const ITALIAN_PIAZZA = { x: 3.6, z: 0, radius: 6.72 } as const;
@@ -77,12 +95,21 @@ export const ITALIAN_HEALTH_PADS: HealthPadDef[] = [
 
 /**
  * Walkable surface height for Italian Town.
- * SW harbor, central piazza, ruins, and alleys sit at y = 0;
- * NE castle courtyard sits at y = 1.6 with three smooth stone ramps.
+ * SW Arno riverbank, central piazza, ruins, and alleys sit at y = 0;
+ * NE Palazzo courtyard sits at y = 1.6 with three stone ramps;
+ * South-Central Florentine Loggia Terrace sits at y = 1.9 with West & East staircases.
  */
 export function italianGroundHeightAt(x: number, z: number): number {
   if (x >= CASTLE_MIN_X && z <= CASTLE_MAX_Z) {
     return ITALIAN_CASTLE_HEIGHT;
+  }
+  if (
+    x >= ITALIAN_LOGGIA.minX &&
+    x <= ITALIAN_LOGGIA.maxX &&
+    z >= ITALIAN_LOGGIA.minZ &&
+    z <= ITALIAN_LOGGIA.maxZ
+  ) {
+    return ITALIAN_LOGGIA_HEIGHT;
   }
   const { main, north, east } = CASTLE_RAMPS;
   if (x >= main.minX && x < main.maxX && z >= main.minZ && z <= main.maxZ) {
@@ -97,6 +124,15 @@ export function italianGroundHeightAt(x: number, z: number): number {
     const t = (east.maxZ - z) / (east.maxZ - east.minZ);
     return Math.max(0, Math.min(ITALIAN_CASTLE_HEIGHT, t * ITALIAN_CASTLE_HEIGHT));
   }
+  const { west: lWest, east: lEast } = LOGGIA_RAMPS;
+  if (x >= lWest.minX && x < lWest.maxX && z >= lWest.minZ && z <= lWest.maxZ) {
+    const t = (x - lWest.minX) / (lWest.maxX - lWest.minX);
+    return Math.max(0, Math.min(ITALIAN_LOGGIA_HEIGHT, t * ITALIAN_LOGGIA_HEIGHT));
+  }
+  if (x > lEast.minX && x <= lEast.maxX && z >= lEast.minZ && z <= lEast.maxZ) {
+    const t = (lEast.maxX - x) / (lEast.maxX - lEast.minX);
+    return Math.max(0, Math.min(ITALIAN_LOGGIA_HEIGHT, t * ITALIAN_LOGGIA_HEIGHT));
+  }
   return 0;
 }
 
@@ -105,28 +141,50 @@ function makeItalianSolids(): TownSolidDef[] {
   const add = (def: TownSolidDef) => out.push(def);
 
   // -------------------------------------------------------------------------
-  // 1. West Harbor & Port Passage buildings (Spawn A cover & north flank)
+  // 1. West Arno Riverbank & Mercato buildings (Spawn A cover & north flank)
   //    No in-map canal pools: the ground stays clean stone paving.
   // -------------------------------------------------------------------------
   add({ x: -33.12, z: 2.16, w: 5.28, d: 13.44, h: 6.2, kind: 'house', variant: 0, awning: 'e' });
   add({ x: -26.64, z: -18.24, w: 10.56, d: 7.68, h: 6.4, kind: 'house', variant: 1, awning: 's' });
   add({ x: -20.16, z: 3.84, w: 6.24, d: 7.2, h: 5.4, kind: 'house', variant: 2, awning: 'e' });
   add({ x: -21.12, z: -6.96, w: 7.2, d: 5.76, h: 5.6, kind: 'house', variant: 0, awning: 's' });
-  // Harbor warehouse & quay cover protecting Blue Spawn A
+  // Riverbank customs house & quay cover protecting Blue Spawn A
   add({ x: -17.04, z: 13.68, w: 4.08, d: 6.72, h: 4.2, kind: 'house', variant: 1 });
 
   // -------------------------------------------------------------------------
-  // 2. Central Town & Piazza (sightline blockers + octagonal fountain, half-cover 0.92m)
-  //    Two north-central houses are separated by a clean ~4m lane to North Ruins.
+  // 2. Central Piazza & Florentine Loggia Terrace
+  //    Two north-central palazzi are separated by a clean ~4m lane to North Ruins.
+  //    South Piazza features the climbable Loggia Terrace (y = 1.9m) with carved
+  //    chest-high balustrades along its north & south rims (3.8m clear deck inside).
   // -------------------------------------------------------------------------
   add({ x: -6.3, z: -6.3, w: 5.0, d: 5.6, h: 6.0, kind: 'house', variant: 2, awning: 's' });
   add({ x: 2.6, z: -9.4, w: 4.8, d: 4.6, h: 5.8, kind: 'house', variant: 0, awning: 's' });
   add({ x: 3.6, z: 0, w: 3.48, d: 3.48, h: 0.92, kind: 'fountain' });
   add({ x: -8.52, z: 11.04, w: 4.8, d: 5.52, h: 5.4, kind: 'house', variant: 1, awning: 'e' });
-  add({ x: 5.04, z: 9.84, w: 6.24, d: 4.8, h: 5.6, kind: 'house', variant: 2, awning: 'n' });
+  // Loggia Terrace north & south carved stone balustrades (0.95m half-cover on y = 1.9m)
+  add({
+    x: 5.7,
+    z: 8.2,
+    w: 7.6,
+    d: 0.36,
+    h: 0.95,
+    baseY: ITALIAN_LOGGIA_HEIGHT,
+    kind: 'wall',
+    variant: 1,
+  });
+  add({
+    x: 5.7,
+    z: 12.6,
+    w: 7.6,
+    d: 0.36,
+    h: 0.95,
+    baseY: ITALIAN_LOGGIA_HEIGHT,
+    kind: 'wall',
+    variant: 1,
+  });
 
   // -------------------------------------------------------------------------
-  // 3. North Ruins (ancient stone walls & half-cover crates)
+  // 3. North Ruins (ancient Roman/Florentine brick walls & half-cover crates)
   // -------------------------------------------------------------------------
   add({ x: -2.64, z: -16.32, w: 5.28, d: 1.2, h: 1.85, kind: 'ruin' });
   add({ x: 3.84, z: -19.44, w: 5.04, d: 1.2, h: 2.3, kind: 'ruin' });
@@ -134,7 +192,7 @@ function makeItalianSolids(): TownSolidDef[] {
   add({ x: -5.76, z: -20.16, w: 1.92, d: 1.32, h: 0.98, kind: 'crate' });
 
   // -------------------------------------------------------------------------
-  // 4. East Alley & South-East Town (CQC corridor)
+  // 4. East Alley & South-East Town (Florentine Via CQC corridor)
   // -------------------------------------------------------------------------
   add({ x: 13.68, z: 3.36, w: 5.52, d: 6.72, h: 5.8, kind: 'house', variant: 0, awning: 'e' });
   add({ x: 32.16, z: 2.88, w: 6.96, d: 12.72, h: 6.2, kind: 'house', variant: 1, awning: 'w' });
@@ -142,7 +200,7 @@ function makeItalianSolids(): TownSolidDef[] {
   add({ x: 23.28, z: 19.2, w: 6.48, d: 6.0, h: 5.4, kind: 'house', variant: 0, awning: 'n' });
 
   // -------------------------------------------------------------------------
-  // 5. NE Castle Courtyard (Red Spawn B, church bell tower & curtain walls)
+  // 5. NE Palazzo Courtyard (Red Spawn B, Giotto bell tower & curtain walls)
   // -------------------------------------------------------------------------
   add({
     x: 29.28,
@@ -155,7 +213,7 @@ function makeItalianSolids(): TownSolidDef[] {
     variant: 1,
     bellTower: true,
   });
-  // Castle curtain walls & gatehouse towers bordering the elevated courtyard
+  // Courtyard curtain walls & gatehouse piers bordering the elevated terrace
   add({ x: 15.6, z: -21.84, w: 1.8, d: 3.84, h: 4.8, kind: 'castle' });
   add({ x: 15.6, z: -15.15, w: 2.88, d: 1.7, h: 5.8, kind: 'castle' });
   add({ x: 17.88, z: -9.24, w: 4.56, d: 1.8, h: 4.8, kind: 'castle' });
@@ -165,13 +223,13 @@ function makeItalianSolids(): TownSolidDef[] {
   // 6. Tactical half-cover (strictly 0.92m ~ 1.02m, below 1.6m camera eye height)
   //    & solid road-end barricades (>= 2.5m tall)
   // -------------------------------------------------------------------------
-  // Spawn A harbor cover
+  // Spawn A riverbank cover
   add({ x: -21.6, z: 12.24, w: 1.92, d: 1.68, h: 0.98, kind: 'crate' });
   add({ x: -29.04, z: 13.68, w: 1.68, d: 2.16, h: 0.96, kind: 'barrel' });
   // West Port Passage combat zone
   add({ x: -13.92, z: -5.04, w: 1.92, d: 1.92, h: 1.0, kind: 'crate' });
   add({ x: -15.36, z: -9.36, w: 1.68, d: 1.68, h: 0.96, kind: 'barrel' });
-  // North crossing replacement cover (old canal bridge area)
+  // North crossing cover
   add({ x: -9.0, z: -12.8, w: 2.0, d: 1.4, h: 0.98, kind: 'crate' });
   // Central Piazza cover
   add({ x: -0.72, z: -2.16, w: 1.8, d: 1.8, h: 0.98, kind: 'crate' });
@@ -180,12 +238,12 @@ function makeItalianSolids(): TownSolidDef[] {
   // East Alley combat zone cover
   add({ x: 19.2, z: 5.52, w: 1.8, d: 1.8, h: 1.0, kind: 'crate' });
   add({ x: 23.76, z: 10.32, w: 1.68, d: 1.68, h: 0.96, kind: 'barrel' });
-  // South waterfront cover
+  // South Arno promenade cover
   add({ x: -4.08, z: 20.16, w: 2.16, d: 1.44, h: 0.96, kind: 'crate' });
   add({ x: 9.84, z: 21.12, w: 1.8, d: 1.68, h: 0.96, kind: 'barrel' });
-  // South-East replacement cover (old canal bridge area)
+  // South-East approach cover
   add({ x: 15.8, z: 16.2, w: 1.6, d: 1.6, h: 0.95, kind: 'crate' });
-  // Road-end physical barricades (>= 2.5m tall, solid stone rubble + iron gate/timber)
+  // Road-end physical barricades (>= 2.5m tall, overturned merchant wagon + stone)
   add({ x: -34.32, z: -10.32, w: 2.16, d: 4.08, h: 2.7, kind: 'barricade' });
   add({ x: 30.2, z: 22.4, w: 4.32, d: 1.44, h: 2.7, kind: 'barricade' });
 
@@ -194,7 +252,7 @@ function makeItalianSolids(): TownSolidDef[] {
 
 export const ITALIAN_SOLIDS: TownSolidDef[] = makeItalianSolids();
 
-/** Blue spawns along the SW Harbor quay, spread toward center for fairer rotations. */
+/** Blue spawns along the SW Arno quay, spread toward center for fairer rotations. */
 export const ITALIAN_BLUE_SPAWNS: SpawnDef[] = [
   { x: -22.0, z: 19.0 },
   { x: -19.5, z: 19.0 },
@@ -208,7 +266,7 @@ export const ITALIAN_BLUE_SPAWNS: SpawnDef[] = [
   { x: -13.0, z: 21.0 },
 ];
 
-/** Red spawns in NE Castle Courtyard (elevated y = 1.6), facing SW. */
+/** Red spawns in NE Palazzo Courtyard (elevated y = 1.6), facing SW. */
 export const ITALIAN_RED_SPAWNS: SpawnDef[] = [
   { x: 18.72, z: -18.48 },
   { x: 20.88, z: -19.92 },
@@ -234,7 +292,7 @@ export function italianSpawnYaw(team: Team): number {
 
 /**
  * Tactical goal rectangles for bots on Italian Town so squads fight across
- * Port Passage / North Ruins ('west'), Central Piazza ('mid'), and South Bridge / East Alley ('east').
+ * Port Passage / North Ruins ('west'), Central Piazza & Loggia Terrace ('mid'), and South Promenade / East Alley ('east').
  */
 export function italianBotGoalRect(
   team: Team,
@@ -243,7 +301,7 @@ export function italianBotGoalRect(
 ): { minX: number; maxX: number; minZ: number; maxZ: number } {
   if (isSniper) {
     if (team === 'blue') {
-      return { minX: -26.4, maxX: -7.2, minZ: 4.8, maxZ: 20.4 };
+      return { minX: -26.4, maxX: 9.0, minZ: 8.6, maxZ: 20.4 };
     }
     return { minX: 16.8, maxX: 26.4, minZ: -20.4, maxZ: -10.8 };
   }
@@ -259,6 +317,6 @@ export function italianBotGoalRect(
       ? { minX: 15.6, maxX: 26.4, minZ: -6.0, maxZ: 14.4 }
       : { minX: -14.4, maxX: 18.0, minZ: 13.2, maxZ: 21.6 };
   }
-  // Mid lane: Central Piazza fountain battle
-  return { minX: -4.8, maxX: 10.8, minZ: -4.8, maxZ: 6.0 };
+  // Mid lane: Central Piazza fountain & elevated Loggia Terrace battle
+  return { minX: -4.8, maxX: 10.8, minZ: -4.8, maxZ: 12.0 };
 }

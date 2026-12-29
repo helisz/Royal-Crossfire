@@ -57,8 +57,8 @@ export const MAPS: readonly MapMeta[] = [
   {
     id: 'italian-town',
     name: 'Italian Town',
-    tag: 'Asymmetric · Coastal',
-    blurb: 'A wide sunlit piazza connects the harbor quay to the castle ramps.',
+    tag: 'Asymmetric · Florence',
+    blurb: 'A sunlit Florentine piazza and arched loggia terrace link the Arno quay to the bell-tower courtyard.',
     size: '72×48m',
     mode: 'tdm',
   },

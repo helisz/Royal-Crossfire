@@ -13,8 +13,10 @@ import {
   ITALIAN_HEALTH_PADS,
   ITALIAN_HALF_X,
   ITALIAN_HALF_Z,
+  ITALIAN_LOGGIA,
   ITALIAN_PIAZZA,
   ITALIAN_SOLIDS,
+  LOGGIA_RAMPS,
 } from '../game/world/italianTownData';
 import {
   SHIPMENT_BARRELS,
@@ -213,7 +215,15 @@ export function Minimap({ mapId, blips }: MinimapProps) {
                   height={CASTLE_MAX_Z - -ITALIAN_HALF_Z}
                   className="minimap-zone"
                 />
-                {[CASTLE_RAMPS.main, CASTLE_RAMPS.north, CASTLE_RAMPS.east].map((r, idx) => (
+                {/* Elevated Florentine Loggia Terrace & dual staircases */}
+                <rect
+                  x={ITALIAN_LOGGIA.minX}
+                  y={ITALIAN_LOGGIA.minZ}
+                  width={ITALIAN_LOGGIA.maxX - ITALIAN_LOGGIA.minX}
+                  height={ITALIAN_LOGGIA.maxZ - ITALIAN_LOGGIA.minZ}
+                  className="minimap-zone"
+                />
+                {[CASTLE_RAMPS.main, CASTLE_RAMPS.north, CASTLE_RAMPS.east, LOGGIA_RAMPS.west, LOGGIA_RAMPS.east].map((r, idx) => (
                   <rect
                     key={idx}
                     x={r.minX}

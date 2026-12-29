@@ -1,21 +1,33 @@
 import * as THREE from 'three';
-import { canvasTexture, mulberry32, standardMaterial } from '../artKit';
+import { canvasTexture, mulberry32 } from '../artKit';
+import { addInkOutlines } from '../inkOutline';
 import { mergeGroupByMaterial } from '../meshBatch';
 import { makeBox } from '../physics';
+import { addCastleSkyline } from './castleArt';
+import {
+  createTownLightPlaceholder,
+  loadTownLight,
+  paintTownMaterial,
+  type TownShaderKind,
+} from './italianTownArt';
 import {
   CASTLE_MAX_Z,
   CASTLE_MIN_X,
   CASTLE_RAMPS,
   ITALIAN_CASTLE_HEIGHT,
-  ITALIAN_HEALTH_PADS,
   ITALIAN_HALF_X,
   ITALIAN_HALF_Z,
+  ITALIAN_HEALTH_PADS,
+  ITALIAN_LOGGIA,
+  ITALIAN_LOGGIA_HEIGHT,
   ITALIAN_PIAZZA,
   ITALIAN_SOLIDS,
   ITALIAN_TEAM_SPAWNS,
+  LOGGIA_RAMPS,
   type HealthPadDef,
   type TownSolidDef,
 } from './italianTownData';
+import { limestone } from './limestone';
 import { WALL_THICKNESS } from './mapData';
 import type { SurfaceKind } from './World';
 
@@ -38,27 +50,34 @@ export interface ItalianTownBuildResult {
 
 export type CollisionLayer = 'BulletHitbox' | 'VisualOnly' | 'OutOfBounds';
 
-const COLORS = {
-  acid: '#B89455',
-  magenta: '#A63A32',
-  cyan: '#3B608C',
-  orange: '#8C6C38',
-  concrete: '#d9dcd9',
-  concreteDim: '#aeb6ba',
-  carbon: '#1c2126',
-  carbonMid: '#2a3138',
-  anodized: '#6d7680',
-  rock: '#465159',
-  moss: '#55624c',
-  grass: '#5c6654',
+/** Warm Tuscan / Florentine medieval palette aligned with DE_CASTLE's illustrated look. */
+const FLORENCE_COLORS = {
+  ochre: '#ddb882',
+  sienna: '#cf926e',
+  cream: '#e6d6bc',
+  pietraSerena: '#8c9295',
+  pietraDark: '#697074',
+  travertine: '#e2d4bc',
+  terracotta: '#b35134',
+  terracottaDark: '#923f28',
+  timber: '#5c412d',
+  timberLight: '#8a623f',
+  shutterGreen: '#3b5745',
+  florentineRed: '#a8332c',
+  guildBlue: '#395c88',
+  guildGold: '#c99b44',
+  bronze: '#7f673e',
+  iron: '#2d2b2a',
+  cypress: '#375135',
+  olive: '#617648',
+  hillNear: '#7a8c57',
+  hillFar: '#93a17a',
 };
 
-function boxTextured(
-  base: string,
-  joint: string,
-  draw?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
-  seed = 1,
-): THREE.CanvasTexture {
+const hasDom = () => typeof document !== 'undefined';
+
+function makeStuccoTexture(base: string, warm: string, seed: number): THREE.CanvasTexture | undefined {
+  if (!hasDom()) return undefined;
   return canvasTexture(
     512,
     512,
@@ -66,552 +85,452 @@ function boxTextured(
       ctx.fillStyle = base;
       ctx.fillRect(0, 0, w, h);
       const rng = mulberry32(seed);
-      // subtle large-scale mottling (kept clean, low noise)
-      for (let i = 0; i < 16; i++) {
+      // Soft hand-brushed Tuscan limewash washes
+      for (let i = 0; i < 42; i++) {
         const x = rng() * w;
         const y = rng() * h;
-        const r = 30 + rng() * 90;
+        const r = 36 + rng() * 110;
         const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, rng() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)');
+        g.addColorStop(0, rng() > 0.45 ? warm : 'rgba(72,48,32,0.085)');
         g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
         ctx.fillRect(x - r, y - r, r * 2, r * 2);
       }
-      // precast panel seams
-      ctx.strokeStyle = joint;
-      ctx.lineWidth = 3;
-      const cols = 4;
-      const rows = 4;
+      // Subtle plaster hairlines and dry-brush flecks
+      ctx.strokeStyle = 'rgba(66,46,32,0.16)';
+      for (let i = 0; i < 14; i++) {
+        ctx.lineWidth = 0.8 + rng() * 1.1;
+        let x = rng() * w;
+        let y = rng() * h;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        for (let k = 0; k < 4; k++) {
+          x += (rng() - 0.5) * 44;
+          y += 8 + rng() * 24;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      // Faint lower water-stain gradient along the bottom edge
+      const damp = ctx.createLinearGradient(0, h * 0.72, 0, h);
+      damp.addColorStop(0, 'rgba(68,52,38,0)');
+      damp.addColorStop(1, 'rgba(68,52,38,0.18)');
+      ctx.fillStyle = damp;
+      ctx.fillRect(0, h * 0.72, w, h * 0.28);
+    },
+    { repeat: [1.5, 1.5], srgb: true, anisotropy: 4 },
+  );
+}
+
+function makeTerracottaTexture(base = FLORENCE_COLORS.terracotta, seed = 404): THREE.CanvasTexture | undefined {
+  if (!hasDom()) return undefined;
+  return canvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, w, h);
+      const rng = mulberry32(seed);
+      const cols = 12;
+      const rows = 10;
       const cw = w / cols;
       const rh = h / rows;
-      for (let c = 0; c <= cols; c++) {
-        ctx.beginPath();
-        ctx.moveTo(c * cw, 0);
-        ctx.lineTo(c * cw, h);
-        ctx.stroke();
-      }
-      for (let r = 0; r <= rows; r++) {
-        ctx.beginPath();
-        ctx.moveTo(0, r * rh);
-        ctx.lineTo(w, r * rh);
-        ctx.stroke();
-      }
-      // tie holes
-      ctx.fillStyle = joint;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          for (const ox of [0.22, 0.78]) {
-            for (const oy of [0.28, 0.72]) {
-              ctx.beginPath();
-              ctx.arc((c + ox) * cw, (r + oy) * rh, 2, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
+          const x = c * cw;
+          const y = r * rh;
+          const v = (rng() - 0.5) * 28;
+          ctx.fillStyle = `rgb(${Math.round(179 + v)},${Math.round(82 + v * 0.6)},${Math.round(52 + v * 0.45)})`;
+          ctx.fillRect(x + 1, y + 1, cw - 2, rh - 2);
+          // Barrel-tile ridge highlight & shadow
+          const grad = ctx.createLinearGradient(x, y, x + cw, y);
+          grad.addColorStop(0, 'rgba(42,20,12,0.34)');
+          grad.addColorStop(0.32, 'rgba(255,214,170,0.22)');
+          grad.addColorStop(0.75, 'rgba(255,196,145,0.08)');
+          grad.addColorStop(1, 'rgba(38,18,10,0.36)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, y, cw, rh);
+          // Overlapping curved lip at bottom of each coppo tile
+          ctx.strokeStyle = 'rgba(44,24,16,0.52)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(x + cw * 0.5, y + rh - 3, cw * 0.44, 0.1 * Math.PI, 0.9 * Math.PI);
+          ctx.stroke();
         }
       }
-      if (draw) draw(ctx, w, h);
     },
     { repeat: [2, 2], srgb: true, anisotropy: 4 },
   );
 }
 
-function makeConcreteTexture(base = COLORS.concrete, joint = 'rgba(72,82,88,0.5)', seed = 11): THREE.CanvasTexture {
-  return boxTextured(base, joint, (ctx, w, h) => {
-    // faint weather drip streaks, very restrained
-    const rng = mulberry32(seed + 3);
-    for (let i = 0; i < 10; i++) {
-      const x = rng() * w;
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, 'rgba(50,60,66,0.12)');
-      g.addColorStop(0.6, 'rgba(50,60,66,0.04)');
-      g.addColorStop(1, 'rgba(50,60,66,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, 0, 2 + rng() * 4, h * (0.4 + rng() * 0.5));
-    }
-  }, seed);
-}
+function makePiazzaRosetteTexture(): THREE.CanvasTexture | undefined {
+  if (!hasDom()) return undefined;
+  return canvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      const cx = w / 2;
+      const cy = h / 2;
+      ctx.fillStyle = '#ddd0b8';
+      ctx.fillRect(0, 0, w, h);
 
-function makeCarbonTexture(seed = 21): THREE.CanvasTexture {
-  return boxTextured(COLORS.carbon, 'rgba(0,0,0,0.6)', (ctx, w, h) => {
-    const rng = mulberry32(seed);
-    for (let i = 0; i < 90; i++) {
-      ctx.strokeStyle = rng() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.12)';
-      ctx.lineWidth = 1;
-      const y = rng() * h;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y + (rng() - 0.5) * 4);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(3, 3, w - 6, h - 6);
-  }, seed);
-}
-
-function makeMetalTexture(base = COLORS.anodized, seed = 31): THREE.CanvasTexture {
-  return boxTextured(base, 'rgba(18,24,28,0.55)', (ctx, w, h) => {
-    const rng = mulberry32(seed);
-    for (let i = 0; i < 160; i++) {
-      const y = rng() * h;
-      ctx.strokeStyle = rng() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y + (rng() - 0.5) * 3);
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(8,12,15,0.7)';
-    for (let x = 24; x < w; x += 64) {
-      for (let y = 24; y < h; y += 128) {
+      // Outer Prato dark-green serpentine border ring & white Carrara bands
+      const ring = (r: number, color: string) => {
         ctx.beginPath();
-        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = color;
         ctx.fill();
-      }
-    }
-  }, seed);
-}
+      };
+      ring(248, '#5a6659');
+      ring(236, '#e7dcc8');
+      ring(212, '#cbbba0');
+      ring(198, '#5a6659');
+      ring(188, '#e8decb');
 
-function makeGratingTexture(): THREE.CanvasTexture {
-  return canvasTexture(
-    256,
-    256,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#242b31';
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#5f6b74';
-      ctx.lineWidth = 3;
-      for (let i = 0; i <= 8; i++) {
-        const p = (i / 8) * w;
+      // 16 radial marble paving rays
+      ctx.strokeStyle = 'rgba(66,52,38,0.45)';
+      ctx.lineWidth = 2.2;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
         ctx.beginPath();
-        ctx.moveTo(p, 0);
-        ctx.lineTo(p, h);
-        ctx.moveTo(0, p);
-        ctx.lineTo(w, p);
+        ctx.moveTo(cx + Math.cos(a) * 62, cy + Math.sin(a) * 62);
+        ctx.lineTo(cx + Math.cos(a) * 236, cy + Math.sin(a) * 236);
         ctx.stroke();
       }
-      ctx.strokeStyle = 'rgba(0,0,0,0.55)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i <= 8; i++) {
-        const p = (i / 8) * w + 4;
-        ctx.beginPath();
-        ctx.moveTo(p, 0);
-        ctx.lineTo(p, h);
-        ctx.moveTo(0, p);
-        ctx.lineTo(w, p);
-        ctx.stroke();
-      }
-    },
-    { repeat: [3, 3], srgb: true },
-  );
-}
 
-function makeHazardTexture(color = COLORS.acid): THREE.CanvasTexture {
-  return canvasTexture(
-    256,
-    128,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#14181b';
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = color;
-      for (let i = -h; i < w + h; i += 64) {
+      // 8-point Renaissance compass star inlaid in marble & serpentine
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(a);
         ctx.beginPath();
-        ctx.moveTo(i, h);
-        ctx.lineTo(i + 32, h);
-        ctx.lineTo(i + 32 + h, 0);
-        ctx.lineTo(i + h, 0);
+        ctx.moveTo(0, -172);
+        ctx.lineTo(22, -70);
+        ctx.lineTo(0, -56);
+        ctx.lineTo(-22, -70);
         ctx.closePath();
+        ctx.fillStyle = i % 2 === 0 ? '#687667' : '#a9553c';
         ctx.fill();
+        ctx.strokeStyle = '#3b2e22';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
       }
-      // edge ticks
-      ctx.fillStyle = '#14181b';
-      ctx.fillRect(0, 0, w, 6);
-      ctx.fillRect(0, h - 6, w, 6);
+      ring(64, '#5a6659');
+      ring(56, '#ece3d0');
     },
-    { repeat: [2, 1], srgb: true },
+    { srgb: true, anisotropy: 4 },
   );
 }
 
-function makeMossTexture(base = '#56624f'): THREE.CanvasTexture {
+function makeTimberTexture(base = FLORENCE_COLORS.timber, seed = 88): THREE.CanvasTexture | undefined {
+  if (!hasDom()) return undefined;
   return canvasTexture(
     256,
     256,
     (ctx, w, h) => {
       ctx.fillStyle = base;
       ctx.fillRect(0, 0, w, h);
-      const rng = mulberry32(991);
-      for (let i = 0; i < 520; i++) {
-        const g = 55 + Math.floor(rng() * 70);
-        ctx.fillStyle = `rgba(${Math.floor(g * 0.72)},${g},${Math.floor(g * 0.65)},${0.25 + rng() * 0.35})`;
+      const rng = mulberry32(seed);
+      const planks = 6;
+      const ph = h / planks;
+      for (let p = 0; p < planks; p++) {
+        const y = p * ph;
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(255,220,175,0.06)' : 'rgba(22,12,6,0.09)';
+        ctx.fillRect(0, y, w, ph);
+        ctx.strokeStyle = 'rgba(28,16,8,0.52)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.ellipse(rng() * w, rng() * h, 1 + rng() * 3, 1 + rng() * 2, rng() * Math.PI, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    },
-    { repeat: [2, 2], srgb: true },
-  );
-}
-
-function makeRockTexture(): THREE.CanvasTexture {
-  return canvasTexture(
-    256,
-    256,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#59646b';
-      ctx.fillRect(0, 0, w, h);
-      const rng = mulberry32(772);
-      for (let i = 0; i < 30; i++) {
-        const x = rng() * w;
-        const y = rng() * h;
-        const r = 14 + rng() * 40;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, rng() > 0.5 ? 'rgba(190,205,214,0.25)' : 'rgba(20,27,32,0.35)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(x - r, y - r, r * 2, r * 2);
-      }
-      ctx.strokeStyle = 'rgba(18,24,28,0.45)';
-      for (let i = 0; i < 10; i++) {
-        ctx.lineWidth = 1 + rng() * 2;
-        let x = rng() * w;
-        let y = rng() * h;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        for (let k = 0; k < 4; k++) {
-          x += (rng() - 0.5) * 70;
-          y += (rng() - 0.5) * 60;
-          ctx.lineTo(x, y);
-        }
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
         ctx.stroke();
-      }
-    },
-    { repeat: [3, 3], srgb: true },
-  );
-}
-
-function makeStencilTexture(text: string, color: string): THREE.CanvasTexture {
-  return canvasTexture(
-    512,
-    256,
-    (ctx, w, h) => {
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = color;
-      ctx.font = `900 ${text.length > 5 ? 148 : 205}px "Arial Black", Impact, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, w / 2, h / 2 + 6);
-      // stencil bridges
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillRect(0, h * 0.35, w, 10);
-      ctx.fillRect(0, h * 0.66, w, 10);
-      ctx.fillRect(w * 0.32, 0, 8, h);
-      ctx.fillRect(w * 0.68, 0, 8, h);
-      ctx.globalCompositeOperation = 'source-over';
-    },
-    { srgb: true, anisotropy: 4 },
-  );
-}
-
-function makeSignTexture(title: string, sub: string, accent: string): THREE.CanvasTexture {
-  return canvasTexture(
-    512,
-    160,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#101417';
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 6;
-      ctx.strokeRect(5, 5, w - 10, h - 10);
-      ctx.fillStyle = accent;
-      ctx.fillRect(18, 18, 12, h - 36);
-      ctx.fillStyle = accent;
-      ctx.font = '900 68px "Arial Black", Impact, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(title, 48, h * 0.42);
-      ctx.fillStyle = '#dfe8ee';
-      ctx.font = '700 26px "IBM Plex Mono", "Courier New", monospace';
-      ctx.fillText(sub, 50, h * 0.76);
-      // hazard ticks right
-      ctx.fillStyle = accent;
-      for (let i = 0; i < 4; i++) {
-        ctx.save();
-        ctx.translate(w - 54 - i * 22, h / 2);
-        ctx.rotate(-0.5);
-        ctx.fillRect(-4, -30, 8, 60);
-        ctx.restore();
-      }
-    },
-    { srgb: true, anisotropy: 4 },
-  );
-}
-
-function makeRouteTexture(color: string, label: string, kind: 'arrow' | 'hazard' | 'tech' | 'ring'): THREE.CanvasTexture {
-  return canvasTexture(
-    512,
-    512,
-    (ctx, w, h) => {
-      ctx.clearRect(0, 0, w, h);
-      if (kind === 'ring') {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 14;
-        ctx.beginPath();
-        ctx.arc(w / 2, h / 2, w * 0.44, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.lineWidth = 5;
-        ctx.setLineDash([26, 20]);
-        ctx.beginPath();
-        ctx.arc(w / 2, h / 2, w * 0.37, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        // crosshair ticks
-        for (let i = 0; i < 4; i++) {
-          ctx.save();
-          ctx.translate(w / 2, h / 2);
-          ctx.rotate((i * Math.PI) / 2);
-          ctx.fillStyle = color;
-          ctx.fillRect(-8, -w * 0.47, 16, w * 0.1);
-          ctx.restore();
-        }
-        ctx.fillStyle = color;
-        ctx.font = '900 46px "Arial Black", Impact, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, w / 2, h * 0.24);
-        ctx.font = '700 24px "Courier New", monospace';
-        ctx.fillText('COMBAT ZONE // 04', w / 2, h * 0.8);
-      } else if (kind === 'hazard') {
-        ctx.fillStyle = '#121619';
-        ctx.fillRect(0, h * 0.25, w, h * 0.5);
-        ctx.fillStyle = color;
-        for (let i = -160; i < w + 160; i += 110) {
+        for (let i = 0; i < 16; i++) {
+          ctx.strokeStyle = rng() > 0.5 ? 'rgba(255,226,188,0.08)' : 'rgba(24,14,8,0.16)';
+          ctx.lineWidth = 1;
+          const gy = y + rng() * ph;
           ctx.beginPath();
-          ctx.moveTo(i, h * 0.75);
-          ctx.lineTo(i + 48, h * 0.75);
-          ctx.lineTo(i + 48 + h * 0.5, h * 0.25);
-          ctx.lineTo(i + h * 0.5, h * 0.25);
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.fillStyle = color;
-        ctx.font = '900 44px "Arial Black", Impact, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, w / 2, h * 0.16);
-      } else if (kind === 'tech') {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 6;
-        for (let i = 0; i <= 8; i++) {
-          const p = (i / 8) * w;
-          ctx.globalAlpha = i % 2 === 0 ? 0.95 : 0.45;
-          ctx.beginPath();
-          ctx.moveTo(p, 0);
-          ctx.lineTo(p, h);
-          ctx.moveTo(0, p);
-          ctx.lineTo(w, p);
+          ctx.moveTo(0, gy);
+          ctx.lineTo(w, gy + (rng() - 0.5) * 4);
           ctx.stroke();
         }
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 12;
-        ctx.strokeRect(8, 8, w - 16, h - 16);
-        ctx.fillStyle = '#101619';
-        ctx.fillRect(44, 50, 250, 72);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 5;
-        ctx.strokeRect(44, 50, 250, 72);
-        ctx.fillStyle = color;
-        ctx.font = '900 44px "Arial Black", Impact, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(label, 60, 88);
-      } else {
-        // acid route lane edges, dash center and arrows
-        ctx.fillStyle = color;
-        ctx.fillRect(0, 14, w, 16);
-        ctx.fillRect(0, h - 30, w, 16);
-        for (let x = 0; x < w; x += 90) {
-          ctx.fillRect(x, h / 2 - 5, 48, 10);
-        }
-        for (let i = 0; i < 2; i++) {
-          const x = w * 0.5;
-          const y = i === 0 ? h * 0.25 : h * 0.75;
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(i === 0 ? -Math.PI / 2 : Math.PI / 2);
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.moveTo(0, -44);
-          ctx.lineTo(34, 10);
-          ctx.lineTo(12, 10);
-          ctx.lineTo(12, 42);
-          ctx.lineTo(-12, 42);
-          ctx.lineTo(-12, 10);
-          ctx.lineTo(-34, 10);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-        }
-        ctx.fillStyle = color;
-        ctx.font = '900 46px "Arial Black", Impact, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, w / 2, h * 0.42);
       }
+    },
+    { repeat: [1, 1], srgb: true, anisotropy: 4 },
+  );
+}
+
+function makeAwningTexture(stripeA: string, stripeB = '#eee2cc'): THREE.CanvasTexture | undefined {
+  if (!hasDom()) return undefined;
+  return canvasTexture(
+    256,
+    256,
+    (ctx, w, h) => {
+      const stripes = 8;
+      const sw = w / stripes;
+      for (let i = 0; i < stripes; i++) {
+        ctx.fillStyle = i % 2 === 0 ? stripeA : stripeB;
+        ctx.fillRect(i * sw, 0, sw, h);
+      }
+      // Subtle linen weave & scalloped bottom hem line
+      ctx.fillStyle = 'rgba(42,28,18,0.14)';
+      ctx.fillRect(0, h - 22, w, 6);
+      ctx.fillStyle = '#c99b44';
+      ctx.fillRect(0, h - 16, w, 10);
+    },
+    { repeat: [1, 1], srgb: true, anisotropy: 4 },
+  );
+}
+
+function makeBannerTexture(bg: string, emblem: string): THREE.CanvasTexture | undefined {
+  if (!hasDom()) return undefined;
+  return canvasTexture(
+    256,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      // Gold vertical borders
+      ctx.fillStyle = emblem;
+      ctx.fillRect(16, 0, 12, h);
+      ctx.fillRect(w - 28, 0, 12, h);
+      ctx.fillRect(16, 18, w - 32, 12);
+      ctx.fillRect(16, h - 56, w - 32, 12);
+      // Stylized Florentine fleur-de-lis (Giglio) crest
+      const cx = w / 2;
+      const cy = h * 0.44;
+      ctx.fillStyle = emblem;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 86);
+      ctx.quadraticCurveTo(cx + 28, cy - 34, cx + 10, cy + 28);
+      ctx.lineTo(cx - 10, cy + 28);
+      ctx.quadraticCurveTo(cx - 28, cy - 34, cx, cy - 86);
+      ctx.fill();
+      for (const s of [-1, 1] as const) {
+        ctx.beginPath();
+        ctx.moveTo(cx + s * 8, cy + 8);
+        ctx.quadraticCurveTo(cx + s * 64, cy - 42, cx + s * 46, cy + 36);
+        ctx.quadraticCurveTo(cx + s * 32, cy + 12, cx + s * 8, cy + 24);
+        ctx.fill();
+      }
+      ctx.fillRect(cx - 34, cy + 20, 68, 12);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + 68);
+      ctx.lineTo(cx + 20, cy + 32);
+      ctx.lineTo(cx - 20, cy + 32);
+      ctx.closePath();
+      ctx.fill();
     },
     { srgb: true, anisotropy: 4 },
   );
 }
 
-function chamferedBlockGeometry(w: number, h: number, d: number, cut = 0.28): THREE.BufferGeometry {
-  const c = Math.min(cut, w * 0.2, d * 0.2);
+function makeRuinBrickTexture(): THREE.CanvasTexture | undefined {
+  if (!hasDom()) return undefined;
+  return canvasTexture(
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#a3876e';
+      ctx.fillRect(0, 0, w, h);
+      const rng = mulberry32(612);
+      const rows = 12;
+      const rh = h / rows;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * 24;
+        for (let x = -24; x < w; x += 48) {
+          const v = (rng() - 0.5) * 26;
+          ctx.fillStyle = `rgb(${Math.round(166 + v)},${Math.round(120 + v * 0.7)},${Math.round(94 + v * 0.55)})`;
+          ctx.fillRect(x + off + 2, r * rh + 2, 44, rh - 4);
+        }
+      }
+    },
+    { repeat: [2, 2], srgb: true, anisotropy: 4 },
+  );
+}
+
+function makePitchedRoofGeometry(w: number, d: number, h: number, ridgeInset = 0.24): THREE.BufferGeometry {
   const hw = w / 2;
   const hd = d / 2;
-  const shape = new THREE.Shape();
-  shape.moveTo(-hw + c, -hd);
-  shape.lineTo(hw - c, -hd);
-  shape.lineTo(hw, -hd + c);
-  shape.lineTo(hw, hd - c);
-  shape.lineTo(hw - c, hd);
-  shape.lineTo(-hw + c, hd);
-  shape.lineTo(-hw, hd - c);
-  shape.lineTo(-hw, -hd + c);
-  shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, curveSegments: 1 });
-  geo.translate(0, 0, -h / 2);
-  geo.rotateX(-Math.PI / 2);
+  const rx = Math.max(0.08, hw * (1 - ridgeInset));
+  const rz = Math.max(0.08, hd * (1 - ridgeInset));
+  // Hipped roof pyramid/frustum with clean flat-shaded normals per face
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const pushTri = (a: number[], b: number[], c: number[], ua: number[], ub: number[], uc: number[]) => {
+    positions.push(...a, ...b, ...c);
+    uvs.push(...ua, ...ub, ...uc);
+  };
+  const b0 = [-hw, 0, -hd];
+  const b1 = [hw, 0, -hd];
+  const b2 = [hw, 0, hd];
+  const b3 = [-hw, 0, hd];
+  const t0 = [-rx, h, -rz];
+  const t1 = [rx, h, -rz];
+  const t2 = [rx, h, rz];
+  const t3 = [-rx, h, rz];
+  // North slope
+  pushTri(b0, b1, t1, [0, 0], [w * 0.35, 0], [w * 0.3, h * 0.5]);
+  pushTri(b0, t1, t0, [0, 0], [w * 0.3, h * 0.5], [w * 0.05, h * 0.5]);
+  // South slope
+  pushTri(b2, b3, t3, [0, 0], [w * 0.35, 0], [w * 0.3, h * 0.5]);
+  pushTri(b2, t3, t2, [0, 0], [w * 0.3, h * 0.5], [w * 0.05, h * 0.5]);
+  // East slope
+  pushTri(b1, b2, t2, [0, 0], [d * 0.35, 0], [d * 0.3, h * 0.5]);
+  pushTri(b1, t2, t1, [0, 0], [d * 0.3, h * 0.5], [d * 0.05, h * 0.5]);
+  // West slope
+  pushTri(b3, b0, t0, [0, 0], [d * 0.35, 0], [d * 0.3, h * 0.5]);
+  pushTri(b3, t0, t3, [0, 0], [d * 0.3, h * 0.5], [d * 0.05, h * 0.5]);
+  // Top ridge cap
+  pushTri(t0, t1, t2, [0, 0], [1, 0], [1, 1]);
+  pushTri(t0, t2, t3, [0, 0], [1, 1], [0, 1]);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.computeVertexNormals();
   return geo;
 }
 
-interface TownMats {
-  concrete: THREE.MeshStandardMaterial;
-  concreteDim: THREE.MeshStandardMaterial;
-  carbon: THREE.MeshStandardMaterial;
-  carbonMid: THREE.MeshStandardMaterial;
-  anodized: THREE.MeshStandardMaterial;
-  metalDark: THREE.MeshStandardMaterial;
-  grate: THREE.MeshStandardMaterial;
-  glass: THREE.MeshStandardMaterial;
-  rock: THREE.MeshStandardMaterial;
-  rockDark: THREE.MeshStandardMaterial;
-  moss: THREE.MeshStandardMaterial;
-  grass: THREE.MeshStandardMaterial;
-  hazardAcid: THREE.MeshStandardMaterial;
-  hazardOrange: THREE.MeshStandardMaterial;
-  paintAcid: THREE.MeshStandardMaterial;
-  paintMagenta: THREE.MeshStandardMaterial;
-  paintCyan: THREE.MeshStandardMaterial;
-  paintOrange: THREE.MeshStandardMaterial;
-  neonAcid: THREE.MeshStandardMaterial;
-  neonMagenta: THREE.MeshStandardMaterial;
-  neonCyan: THREE.MeshStandardMaterial;
-  neonOrange: THREE.MeshStandardMaterial;
-  water: THREE.MeshStandardMaterial;
+interface FlorenceMats {
+  floor: THREE.MeshToonMaterial;
+  piazza: THREE.MeshToonMaterial;
+  courtyardFloor: THREE.MeshToonMaterial;
+  loggiaFloor: THREE.MeshToonMaterial;
+  stuccoOchre: THREE.MeshToonMaterial;
+  stuccoSienna: THREE.MeshToonMaterial;
+  stuccoCream: THREE.MeshToonMaterial;
+  pietra: THREE.MeshToonMaterial;
+  pietraDark: THREE.MeshToonMaterial;
+  travertine: THREE.MeshToonMaterial;
+  serpentine: THREE.MeshToonMaterial;
+  ruinBrick: THREE.MeshToonMaterial;
+  terracotta: THREE.MeshToonMaterial;
+  terracottaDark: THREE.MeshToonMaterial;
+  timber: THREE.MeshToonMaterial;
+  timberLight: THREE.MeshToonMaterial;
+  shutterGreen: THREE.MeshToonMaterial;
+  iron: THREE.MeshToonMaterial;
+  bronze: THREE.MeshToonMaterial;
+  gold: THREE.MeshToonMaterial;
+  lanternGlow: THREE.MeshToonMaterial;
+  awningRed: THREE.MeshToonMaterial;
+  awningBlue: THREE.MeshToonMaterial;
+  bannerRed: THREE.MeshToonMaterial;
+  bannerBlue: THREE.MeshToonMaterial;
+  water: THREE.MeshToonMaterial;
+  cypress: THREE.MeshToonMaterial;
+  olive: THREE.MeshToonMaterial;
+  geranium: THREE.MeshToonMaterial;
+  hillNear: THREE.MeshToonMaterial;
+  hillFar: THREE.MeshToonMaterial;
 }
 
-function createTownMats(track: <T extends THREE.Material>(mat: T) => T): TownMats {
-  const concreteTex = makeConcreteTexture();
-  const concreteDimTex = makeConcreteTexture(COLORS.concreteDim, 'rgba(58,68,74,0.55)', 17);
-  const carbonTex = makeCarbonTexture();
-  const carbonMidTex = makeCarbonTexture(27);
-  const metalTex = makeMetalTexture();
-  const metalDarkTex = makeMetalTexture('#39434b', 37);
-  const grateTex = makeGratingTexture();
-  const rockTex = makeRockTexture();
-  const mossTex = makeMossTexture();
-  const grassTex = makeMossTexture('#606a58');
-  const std = (tex: THREE.Texture, color: string, roughness: number, metalness: number, env = 0.85) => {
-    const mat = track(
-      standardMaterial(color, {
-        map: tex,
-        roughness,
-        metalness,
-        envMapIntensity: env,
-        userData: { worldRealistic: true },
-      }),
-    ) as THREE.MeshStandardMaterial;
+function createFlorenceMats(
+  track: <T extends THREE.Material>(mat: T) => T,
+  lightUniform: { value: THREE.Texture },
+): FlorenceMats {
+  const dom = hasDom();
+  const pavingTex = dom ? limestone(true, false) : undefined;
+  const masonryTex = dom ? limestone(false, false) : undefined;
+
+  const makeToon = (
+    name: string,
+    color: string,
+    opts: Partial<THREE.MeshToonMaterialParameters> = {},
+    shaderKind?: TownShaderKind,
+  ): THREE.MeshToonMaterial => {
+    const params: THREE.MeshToonMaterialParameters = { color, ...opts };
+    if (params.map === undefined) delete params.map;
+    const mat = track(new THREE.MeshToonMaterial(params));
+    mat.name = name;
+    mat.shadowSide = THREE.FrontSide;
     mat.userData.worldRealistic = true;
+    if (shaderKind) paintTownMaterial(mat, shaderKind, lightUniform);
     return mat;
   };
-  const neon = (color: string, intensity = 2.4): THREE.MeshStandardMaterial => {
-    const mat = track(
-      new THREE.MeshStandardMaterial({
-        color: '#0d1216',
-        roughness: 0.28,
-        metalness: 0.2,
-        emissive: new THREE.Color(color),
-        emissiveIntensity: intensity,
-      }),
-    );
-    mat.userData.worldRealistic = true;
-    return mat;
-  };
-  const paint = (color: string, emissive = 0.25): THREE.MeshStandardMaterial => {
-    const mat = track(
-      new THREE.MeshStandardMaterial({
-        color,
-        roughness: 0.55,
-        metalness: 0.08,
-        emissive: new THREE.Color(color),
-        emissiveIntensity: emissive,
-      }),
-    );
-    mat.userData.worldRealistic = true;
-    return mat;
-  };
-  const hazardMap = (color: string) => {
-    const tex = makeHazardTexture(color);
-    const mat = track(
-      standardMaterial('#ffffff', {
-        map: tex,
-        roughness: 0.62,
-        metalness: 0.12,
-        envMapIntensity: 0.6,
-      }),
-    ) as THREE.MeshStandardMaterial;
-    mat.userData.worldRealistic = true;
-    return mat;
-  };
+
   return {
-    concrete: std(concreteTex, '#e4e5e1', 0.84, 0.04, 0.55),
-    concreteDim: std(concreteDimTex, '#c2c7c8', 0.86, 0.05, 0.5),
-    carbon: std(carbonTex, '#cdd1d3', 0.56, 0.38, 0.9),
-    carbonMid: std(carbonMidTex, '#dfe2e4', 0.52, 0.45, 1.0),
-    anodized: std(metalTex, '#d7dde2', 0.38, 0.78, 1.25),
-    metalDark: std(metalDarkTex, '#dfe3e6', 0.42, 0.72, 1.1),
-    grate: std(grateTex, '#eef1f2', 0.5, 0.65, 1.0),
-    glass: track(
-      new THREE.MeshStandardMaterial({
-        color: '#0b1319',
-        roughness: 0.08,
-        metalness: 0.55,
-        envMapIntensity: 1.7,
-        emissive: new THREE.Color('#0d2b36'),
-        emissiveIntensity: 0.35,
-      }),
+    floor: makeToon('FL_floor_street', '#dfd1b8', pavingTex ? { map: pavingTex } : {}, 'floor'),
+    piazza: makeToon('FL_floor_piazza', '#eee3cf', { map: makePiazzaRosetteTexture() }, 'floor'),
+    courtyardFloor: makeToon('FL_floor_courtyard', '#d6c8af', pavingTex ? { map: pavingTex } : {}, 'floor'),
+    loggiaFloor: makeToon('FL_floor_loggia', '#e6dac4', pavingTex ? { map: pavingTex } : {}, 'floor'),
+    stuccoOchre: makeToon(
+      'FL_stucco_ochre',
+      '#e3c38e',
+      { map: makeStuccoTexture(FLORENCE_COLORS.ochre, 'rgba(255,232,188,0.16)', 101) },
+      'stucco',
     ),
-    rock: std(rockTex, '#c4ccd1', 0.9, 0.04, 0.45),
-    rockDark: std(rockTex, '#8e979d', 0.94, 0.05, 0.4),
-    moss: std(mossTex, '#cfd4c8', 0.95, 0.0, 0.35),
-    grass: std(grassTex, '#c8cdc2', 0.95, 0.0, 0.35),
-    hazardAcid: hazardMap(COLORS.acid),
-    hazardOrange: hazardMap(COLORS.orange),
-    paintAcid: paint(COLORS.acid, 0.35),
-    paintMagenta: paint(COLORS.magenta, 0.35),
-    paintCyan: paint(COLORS.cyan, 0.3),
-    paintOrange: paint(COLORS.orange, 0.35),
-    neonAcid: neon(COLORS.acid, 2.5),
-    neonMagenta: neon(COLORS.magenta, 2.4),
-    neonCyan: neon(COLORS.cyan, 2.4),
-    neonOrange: neon(COLORS.orange, 2.5),
-    water: track(
-      new THREE.MeshStandardMaterial({
-        color: '#0a2730',
-        roughness: 0.12,
-        metalness: 0.25,
-        emissive: new THREE.Color('#00a9bb'),
-        emissiveIntensity: 0.8,
-        envMapIntensity: 1.4,
-      }),
-    ) as THREE.MeshStandardMaterial,
+    stuccoSienna: makeToon(
+      'FL_stucco_sienna',
+      '#d59a76',
+      { map: makeStuccoTexture(FLORENCE_COLORS.sienna, 'rgba(255,210,170,0.15)', 202) },
+      'stucco',
+    ),
+    stuccoCream: makeToon(
+      'FL_stucco_cream',
+      '#eadcc4',
+      { map: makeStuccoTexture(FLORENCE_COLORS.cream, 'rgba(255,248,230,0.18)', 303) },
+      'stucco',
+    ),
+    pietra: makeToon('FL_stone_pietra', '#9fa3a2', masonryTex ? { map: masonryTex } : {}, 'stone'),
+    pietraDark: makeToon('FL_stone_pietra_dark', '#747a7c', masonryTex ? { map: masonryTex } : {}, 'stone'),
+    travertine: makeToon('FL_stone_travertine', '#e5d8c2', masonryTex ? { map: masonryTex } : {}, 'stone'),
+    serpentine: makeToon('FL_stone_serpentine', '#4c5c50', masonryTex ? { map: masonryTex } : {}, 'stone'),
+    ruinBrick: makeToon('FL_stone_ruin', '#b79176', { map: makeRuinBrickTexture() }, 'stone'),
+    terracotta: makeToon(
+      'FL_roof_terracotta',
+      '#c66242',
+      { map: makeTerracottaTexture(FLORENCE_COLORS.terracotta, 404) },
+      'terracotta',
+    ),
+    terracottaDark: makeToon(
+      'FL_roof_terracotta_dark',
+      '#a64e34',
+      { map: makeTerracottaTexture(FLORENCE_COLORS.terracottaDark, 505) },
+      'terracotta',
+    ),
+    timber: makeToon('FL_wood_timber', '#705038', { map: makeTimberTexture(FLORENCE_COLORS.timber, 88) }, 'timber'),
+    timberLight: makeToon(
+      'FL_wood_crate',
+      '#9d734b',
+      { map: makeTimberTexture(FLORENCE_COLORS.timberLight, 119) },
+      'timber',
+    ),
+    shutterGreen: makeToon('FL_wood_shutter', FLORENCE_COLORS.shutterGreen, {}, 'timber'),
+    iron: makeToon('FL_iron_dark', FLORENCE_COLORS.iron),
+    bronze: makeToon('FL_bronze_trim', FLORENCE_COLORS.bronze),
+    gold: makeToon('FL_gold_trim', FLORENCE_COLORS.guildGold),
+    lanternGlow: makeToon('FL_emissive_lantern', '#fff0be', {
+      emissive: new THREE.Color('#ffbd58'),
+      emissiveIntensity: 1.35,
+    }),
+    awningRed: makeToon('FL_cloth_awning_red', '#ffffff', {
+      map: makeAwningTexture(FLORENCE_COLORS.florentineRed),
+      side: THREE.DoubleSide,
+    }),
+    awningBlue: makeToon('FL_cloth_awning_blue', '#ffffff', {
+      map: makeAwningTexture(FLORENCE_COLORS.guildBlue),
+      side: THREE.DoubleSide,
+    }),
+    bannerRed: makeToon(
+      'FL_banner_red',
+      '#ffffff',
+      { map: makeBannerTexture(FLORENCE_COLORS.florentineRed, '#e4ba5d'), side: THREE.DoubleSide },
+      'banner',
+    ),
+    bannerBlue: makeToon(
+      'FL_banner_blue',
+      '#ffffff',
+      { map: makeBannerTexture(FLORENCE_COLORS.guildBlue, '#e4ba5d'), side: THREE.DoubleSide },
+      'banner',
+    ),
+    water: makeToon('FL_water_arno', '#2e6a74', {}, 'water'),
+    cypress: makeToon('FL_foliage_cypress', FLORENCE_COLORS.cypress, {}, 'foliage'),
+    olive: makeToon('FL_foliage_olive', FLORENCE_COLORS.olive, {}, 'foliage'),
+    geranium: makeToon('FL_foliage_geranium', '#c83f38'),
+    hillNear: makeToon('FL_vista_hill_near', FLORENCE_COLORS.hillNear),
+    hillFar: makeToon('FL_vista_hill_far', FLORENCE_COLORS.hillFar),
   };
 }
 
@@ -630,62 +549,48 @@ export function buildItalianTown(
   lowSky = false,
 ): ItalianTownBuildResult {
   // -------------------------------------------------------------------------
-  // 1. Golden-hour afternoon daylight + restrained neon accent pools
+  // 1. Warm Tuscan afternoon daylight + hand-inked cloud sky (matches viewmodel sun [32,26,22])
   // -------------------------------------------------------------------------
-  scene.background = new THREE.Color('#eadfc6');
-  scene.fog = new THREE.Fog(0xeadfc6, 30, 120);
+  scene.background = new THREE.Color('#e8dcc2');
+  scene.fog = new THREE.Fog(0xe8dcc2, 42, 165);
 
-  scene.add(new THREE.AmbientLight('#c2d0dc', 0.36));
-  const hemi = new THREE.HemisphereLight('#dceaf5', '#4e4840', 0.92);
+  scene.add(new THREE.AmbientLight('#d2dbe3', 0.34));
+  const hemi = new THREE.HemisphereLight('#d6e9f8', '#6e5b46', 0.94);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight('#ffebd0', 2.35);
+  const sun = new THREE.DirectionalLight('#ffebd0', 2.25);
   sun.position.set(32, 26, 22);
   sun.target.position.set(0, 0, 0);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const cam = sun.shadow.camera;
-  cam.left = -42;
-  cam.right = 42;
+  cam.left = -44;
+  cam.right = 44;
   cam.top = 40;
   cam.bottom = -40;
   cam.near = 1;
-  cam.far = 130;
+  cam.far = 135;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
 
-  const fill = new THREE.DirectionalLight('#6c92b4', 0.18);
+  const fill = new THREE.DirectionalLight('#7ea4c8', 0.28);
   fill.position.set(-34, 20, -26);
   scene.add(fill);
-  const rim = new THREE.DirectionalLight('#c8dceb', 0.16);
-  rim.position.set(-20, 14, 32);
-  scene.add(rim);
-
-  // Neon signal lights placed around the site for readable color pools without washout.
-  const neonLight = (color: string, x: number, y: number, z: number, intensity: number, dist: number) => {
-    const light = new THREE.PointLight(new THREE.Color(color), intensity, dist, 2);
-    light.position.set(x, y, z);
-    scene.add(light);
-  };
-  neonLight(COLORS.acid, -17.5, 4.2, 18.2, 7.0, 16);
-  neonLight(COLORS.cyan, 3.6, 3.0, 0, 6.0, 15);
-  neonLight(COLORS.magenta, 21.0, 3.2, 5.2, 6.0, 14);
-  neonLight(COLORS.orange, 28.0, 4.0, 18.0, 4.5, 13);
 
   const skyMat = track(
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color('#6F9EC4') },
-        horizonColor: { value: new THREE.Color('#f1e4c6') },
-        lowColor: { value: new THREE.Color('#d8c7a6') },
+        topColor: { value: new THREE.Color('#5a91c4') },
+        horizonColor: { value: new THREE.Color('#efe1c4') },
+        lowColor: { value: new THREE.Color('#d9c7a4') },
         sunDir: { value: new THREE.Vector3(32, 26, 22).normalize() },
-        sunColor: { value: new THREE.Color('#ffdfa8') },
-        cloudAmount: { value: 0.78 },
+        sunColor: { value: new THREE.Color('#ffe0a8') },
+        cloudAmount: { value: 0.72 },
         cloudColor: { value: new THREE.Color('#fff8e8') },
-        cloudShade: { value: new THREE.Color('#d9c2a0') },
+        cloudShade: { value: new THREE.Color('#d7bfa0') },
         cloudInk: { value: new THREE.Color('#3B2E22') },
         lowSky: { value: lowSky ? 1 : 0 },
       },
@@ -822,46 +727,17 @@ export function buildItalianTown(
   sky.frustumCulled = false;
   scene.add(sky);
 
-  if (typeof document !== 'undefined') {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 128;
-    const ctx = c.getContext('2d');
-    if (ctx) {
-      const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-      grad.addColorStop(0, 'rgba(255, 240, 210, 0.55)');
-      grad.addColorStop(0.28, 'rgba(255, 218, 168, 0.24)');
-      grad.addColorStop(0.65, 'rgba(255, 200, 145, 0.06)');
-      grad.addColorStop(1, 'rgba(255, 200, 145, 0.0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 128, 128);
-      const glowTex = new THREE.CanvasTexture(c);
-      glowTex.colorSpace = THREE.SRGBColorSpace;
-      glowTex.userData.disposeWithWorld = true;
-      const glowMat = track(
-        new THREE.SpriteMaterial({
-          map: glowTex,
-          blending: THREE.AdditiveBlending,
-          transparent: true,
-          depthWrite: false,
-          fog: false,
-          opacity: 0.72,
-        }),
-      );
-      const glow = new THREE.Sprite(glowMat);
-      const sunDir = new THREE.Vector3(32, 26, 22).normalize();
-      glow.position.copy(sunDir).multiplyScalar(280);
-      glow.scale.set(160, 160, 1);
-      glow.renderOrder = -99;
-      glow.frustumCulled = false;
-      glow.userData.collisionType = 'VisualOnly';
-      scene.add(glow);
-    }
+  // Baked sunlight / sky AO / contact AO texture (streams in asynchronously).
+  const lightUniform: { value: THREE.Texture } = { value: createTownLightPlaceholder() };
+  if (hasDom()) {
+    void loadTownLight().then((tex) => {
+      lightUniform.value = tex;
+    });
   }
 
-  const m = createTownMats(track);
+  const m = createFlorenceMats(track, lightUniform);
 
-  const tagLayer = <T extends THREE.Object3D>(obj: T, layer: 'BulletHitbox' | 'VisualOnly' | 'OutOfBounds'): T => {
+  const tagLayer = <T extends THREE.Object3D>(obj: T, layer: CollisionLayer): T => {
     obj.userData.collisionType = layer;
     return obj;
   };
@@ -874,37 +750,22 @@ export function buildItalianTown(
     x: number,
     y: number,
     z: number,
-    layer: 'BulletHitbox' | 'VisualOnly' | 'OutOfBounds' = 'VisualOnly',
+    layer: CollisionLayer = 'VisualOnly',
     rx = 0,
     ry = 0,
     rz = 0,
-    shadow = true,
+    castShadow = true,
+    receiveShadow = true,
   ): THREE.Mesh => {
     const mesh = tagLayer(new THREE.Mesh(geo, mat), layer);
     mesh.position.set(x, y, z);
     mesh.rotation.set(rx, ry, rz);
-    mesh.castShadow = shadow;
-    mesh.receiveShadow = shadow;
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = receiveShadow;
     scene.add(mesh);
     return mesh;
   };
-  const bBlock = (
-    mat: THREE.Material,
-    w: number,
-    h: number,
-    d: number,
-    x: number,
-    y: number,
-    z: number,
-    layer: 'BulletHitbox' | 'VisualOnly' | 'OutOfBounds' = 'VisualOnly',
-    rotY = 0,
-    chamfer = 0.06,
-    rx = 0,
-    rz = 0,
-  ): THREE.Mesh => {
-    const geo = chamfer === 0 ? new THREE.BoxGeometry(w, h, d) : chamferedBlockGeometry(w, h, d, Math.min(chamfer, w * 0.2, d * 0.2));
-    return addMesh(geo, mat, x, y, z, layer, rx, rotY, rz);
-  };
+
   const bBox = (
     mat: THREE.Material,
     w: number,
@@ -913,333 +774,294 @@ export function buildItalianTown(
     x: number,
     y: number,
     z: number,
-    layer: 'BulletHitbox' | 'VisualOnly' | 'OutOfBounds' = 'VisualOnly',
+    layer: CollisionLayer = 'VisualOnly',
     rx = 0,
     ry = 0,
     rz = 0,
-    shadow = true,
-  ): THREE.Mesh => addMesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, layer, rx, ry, rz, shadow);
+    castShadow = true,
+  ): THREE.Mesh => addMesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, layer, rx, ry, rz, castShadow, true);
 
-  // Sign & stencil material caches
-  const signCache = new Map<string, THREE.MeshBasicMaterial>();
-  const getSignMat = (title: string, sub: string, accent: string): THREE.MeshBasicMaterial => {
-    const key = `${title}|${sub}|${accent}`;
-    let mat = signCache.get(key);
-    if (!mat) {
-      const tex = makeSignTexture(title, sub, accent);
-      mat = track(
-        new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: true }),
-      ) as THREE.MeshBasicMaterial;
-      mat.userData.worldRealistic = true;
-      signCache.set(key, mat);
+  const addCypress = (x: number, y: number, z: number, height = 5.4, radius = 0.65, castShadow = true) => {
+    addMesh(new THREE.CylinderGeometry(0.11, 0.16, height * 0.28, 7), m.timber, x, y + height * 0.14, z, 'VisualOnly', 0, 0, 0, castShadow, true);
+    const crownA = addMesh(new THREE.ConeGeometry(radius, height * 0.78, 8), m.cypress, x, y + height * 0.56, z, 'VisualOnly', 0, x * 0.7, 0, castShadow, true);
+    crownA.scale.set(1, 1, 0.94);
+    const crownB = addMesh(new THREE.ConeGeometry(radius * 0.72, height * 0.52, 8), m.olive, x + 0.06, y + height * 0.72, z - 0.05, 'VisualOnly', 0, z * 0.5, 0, castShadow, true);
+    crownB.scale.set(0.95, 1, 1);
+  };
+
+  const addHangingLantern = (x: number, y: number, z: number, bracketDir: 'n' | 's' | 'e' | 'w' | 'down' = 'down') => {
+    if (bracketDir !== 'down') {
+      const dx = bracketDir === 'e' ? 0.24 : bracketDir === 'w' ? -0.24 : 0;
+      const dz = bracketDir === 's' ? 0.24 : bracketDir === 'n' ? -0.24 : 0;
+      bBox(m.iron, Math.abs(dx) > 0 ? 0.52 : 0.06, 0.06, Math.abs(dz) > 0 ? 0.52 : 0.06, x - dx, y + 0.22, z - dz, 'VisualOnly', 0, 0, 0, false);
+    } else {
+      addMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), m.iron, x, y + 0.28, z, 'VisualOnly', 0, 0, 0, false, false);
     }
-    return mat;
-  };
-  const stencilCache = new Map<string, THREE.MeshBasicMaterial>();
-  const getStencilMat = (text: string, color: string): THREE.MeshBasicMaterial => {
-    const key = `${text}|${color}`;
-    let mat = stencilCache.get(key);
-    if (!mat) {
-      const tex = makeStencilTexture(text, color);
-      mat = track(
-        new THREE.MeshBasicMaterial({
-          map: tex,
-          transparent: true,
-          depthWrite: false,
-          polygonOffset: true,
-          polygonOffsetFactor: -2,
-          polygonOffsetUnits: -2,
-        }),
-      ) as THREE.MeshBasicMaterial;
-      mat.userData.worldRealistic = true;
-      stencilCache.set(key, mat);
-    }
-    return mat;
-  };
-  const groundCache = new Map<string, THREE.MeshStandardMaterial>();
-  const getGroundMat = (color: string, label: string, kind: 'arrow' | 'hazard' | 'tech' | 'ring'): THREE.MeshStandardMaterial => {
-    const key = `${color}|${label}|${kind}`;
-    let mat = groundCache.get(key);
-    if (!mat) {
-      const tex = makeRouteTexture(color, label, kind);
-      mat = track(
-        new THREE.MeshStandardMaterial({
-          map: tex,
-          transparent: true,
-          roughness: 0.6,
-          metalness: 0.08,
-          emissive: new THREE.Color(color),
-          emissiveIntensity: 0.28,
-          depthWrite: false,
-          polygonOffset: true,
-          polygonOffsetFactor: -3,
-          polygonOffsetUnits: -3,
-        }),
-      ) as THREE.MeshStandardMaterial;
-      mat.userData.worldRealistic = true;
-      groundCache.set(key, mat);
-    }
-    return mat;
-  };
-  const addFloorDecal = (
-    color: string,
-    label: string,
-    kind: 'arrow' | 'hazard' | 'tech' | 'ring',
-    w: number,
-    d: number,
-    x: number,
-    z: number,
-    y = 0.018,
-    rotY = 0,
-  ): void => {
-    const mat = getGroundMat(color, label, kind);
-    const mesh = tagLayer(new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat), 'VisualOnly');
-    mesh.rotation.set(-Math.PI / 2, 0, rotY);
-    mesh.position.set(x, y, z);
-    mesh.receiveShadow = false;
-    mesh.renderOrder = 1;
-    scene.add(mesh);
-  };
-  const addWallSign = (title: string, sub: string, accent: string, w: number, h: number, x: number, y: number, z: number, face: 'n' | 's' | 'e' | 'w'): void => {
-    const mat = getSignMat(title, sub, accent);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    const off = 0.025;
-    if (face === 's') { mesh.position.set(x, y, z + off); mesh.rotation.y = 0; }
-    else if (face === 'n') { mesh.position.set(x, y, z - off); mesh.rotation.y = Math.PI; }
-    else if (face === 'e') { mesh.position.set(x + off, y, z); mesh.rotation.y = Math.PI / 2; }
-    else { mesh.position.set(x - off, y, z); mesh.rotation.y = -Math.PI / 2; }
-    mesh.renderOrder = 3;
-    scene.add(mesh);
-  };
-  const addStencil = (text: string, color: string, w: number, h: number, x: number, y: number, z: number, face: 'n' | 's' | 'e' | 'w'): void => {
-    const mat = getStencilMat(text, color);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    const off = 0.03;
-    if (face === 's') { mesh.position.set(x, y, z + off); mesh.rotation.y = 0; }
-    else if (face === 'n') { mesh.position.set(x, y, z - off); mesh.rotation.y = Math.PI; }
-    else if (face === 'e') { mesh.position.set(x + off, y, z); mesh.rotation.y = Math.PI / 2; }
-    else { mesh.position.set(x - off, y, z); mesh.rotation.y = -Math.PI / 2; }
-    mesh.renderOrder = 3;
-    scene.add(mesh);
+    addMesh(new THREE.CylinderGeometry(0.14, 0.1, 0.28, 6), m.lanternGlow, x, y, z, 'VisualOnly', 0, 0, 0, false, false);
+    addMesh(new THREE.ConeGeometry(0.19, 0.14, 6), m.iron, x, y + 0.19, z, 'VisualOnly', 0, 0, 0, false, false);
+    addMesh(new THREE.CylinderGeometry(0.08, 0.03, 0.09, 6), m.iron, x, y - 0.17, z, 'VisualOnly', 0, 0, 0, false, false);
   };
 
   // -------------------------------------------------------------------------
-  // 2. Terrain, prefabricated concrete slab plaza, energy beacon basin, ramps
+  // 2. Street Paving, Piazza Marble Rosette, NE Palazzo Terrace, Loggia Terrace & Ramps
   // -------------------------------------------------------------------------
-  const snowGroundTex = canvasTexture(
-    512,
-    512,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#dfe7ec';
-      ctx.fillRect(0, 0, w, h);
-      const srng = mulberry32(3141);
-      for (let i = 0; i < 26; i++) {
-        const x = srng() * w;
-        const y = srng() * h;
-        const r = 30 + srng() * 90;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, srng() > 0.5 ? 'rgba(255,255,255,0.45)' : 'rgba(130,152,168,0.24)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(x - r, y - r, r * 2, r * 2);
-      }
-      for (let i = 0; i < 500; i++) {
-        ctx.fillStyle = srng() > 0.5 ? 'rgba(255,255,255,0.55)' : 'rgba(120,142,158,0.28)';
-        ctx.beginPath();
-        ctx.arc(srng() * w, srng() * h, 0.6 + srng() * 2.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.strokeStyle = 'rgba(145,166,182,0.24)';
-      for (let i = 0; i < 10; i++) {
-        ctx.lineWidth = 2 + srng() * 4;
-        const y = srng() * h;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.bezierCurveTo(w * 0.3, y + 18, w * 0.7, y - 16, w, y + 6);
-        ctx.stroke();
-      }
-    },
-    { repeat: [10, 10], srgb: true, anisotropy: 4 },
-  );
-  snowGroundTex.wrapS = THREE.RepeatWrapping;
-  snowGroundTex.wrapT = THREE.RepeatWrapping;
-  const outerTerrainMat = track(
-    standardMaterial('#dce5eb', { map: snowGroundTex, roughness: 0.94, metalness: 0.02, envMapIntensity: 0.45 }),
-  ) as THREE.MeshStandardMaterial;
-  outerTerrainMat.userData.worldRealistic = true;
-  const outerPlane = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), outerTerrainMat);
-  outerPlane.rotation.x = -Math.PI / 2;
-  outerPlane.position.y = -0.32;
-  outerPlane.receiveShadow = true;
-  scene.add(outerPlane);
-
-  // Site slab: clean precast concrete floor with expansion joints.
-  const slabTex = makeConcreteTexture('#c3c9ca', 'rgba(60,72,80,0.55)', 53);
-  const slabMat = track(
-    standardMaterial('#b9c1c3', {
-      map: slabTex,
-      roughness: 0.82,
-      metalness: 0.06,
-      envMapIntensity: 0.75,
-    }),
-  ) as THREE.MeshStandardMaterial;
-  slabMat.userData.worldRealistic = true;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ITALIAN_HALF_X * 2 + 4, ITALIAN_HALF_Z * 2 + 4), slabMat);
+  // Main Florentine Pietraforte stone street floor (tiled UVs in metres)
+  const floorGeo = new THREE.PlaneGeometry(ITALIAN_HALF_X * 2 + 4.4, ITALIAN_HALF_Z * 2 + 4.4);
+  const fUv = floorGeo.attributes.uv;
+  for (let i = 0; i < fUv.count; i++) {
+    fUv.setXY(i, fUv.getX(i) * 14, fUv.getY(i) * 10);
+  }
+  const floor = new THREE.Mesh(floorGeo, m.floor);
+  floor.name = 'FL_floor_street';
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
+  floor.castShadow = false;
   scene.add(floor);
 
-  // Dark carbon apron beyond site slab (visual transition to alien terrain).
-  const apron = new THREE.Mesh(new THREE.RingGeometry(0.1, 1, 4), m.carbon);
-  apron.visible = false;
-  scene.add(apron);
-
-  // Central plaza: graphic concrete + carbon target ring inlay.
+  // Central Piazza marble rosette medallion (replaces neon HOT ZONE decal)
   const piazzaDisc = addMesh(
-    new THREE.CylinderGeometry(ITALIAN_PIAZZA.radius + 0.2, ITALIAN_PIAZZA.radius + 0.28, 0.045, 48),
-    m.carbonMid,
+    new THREE.CylinderGeometry(ITALIAN_PIAZZA.radius + 0.25, ITALIAN_PIAZZA.radius + 0.35, 0.04, 48),
+    m.piazza,
     ITALIAN_PIAZZA.x,
-    0.012,
+    0.015,
     ITALIAN_PIAZZA.z,
+    'VisualOnly',
+    0,
+    0,
+    0,
+    false,
+    true,
   );
-  piazzaDisc.receiveShadow = true;
-  addFloorDecal(COLORS.magenta, 'HOT ZONE', 'ring', 14.4, 14.4, ITALIAN_PIAZZA.x, ITALIAN_PIAZZA.z, 0.045);
-  addFloorDecal(COLORS.cyan, 'C-04', 'tech', 4.0, 4.0, ITALIAN_PIAZZA.x, ITALIAN_PIAZZA.z, 0.048);
+  piazzaDisc.name = 'FL_floor_piazza';
 
-  // North ruins / castle courtyard low-saturation alien moss patches.
-  const ruinsPatch = new THREE.Mesh(new THREE.PlaneGeometry(25.2, 11.4), m.moss);
-  ruinsPatch.rotation.x = -Math.PI / 2;
-  ruinsPatch.position.set(1.8, 0.012, -18.0);
-  ruinsPatch.receiveShadow = true;
-  scene.add(ruinsPatch);
-
-  // NE elevated command terrace (y = 1.6) — retains collider footprint & height exactly.
+  // NE Palazzo elevated courtyard (y = 1.6m) — exact footprint & height
   const castleW = ITALIAN_HALF_X - CASTLE_MIN_X;
   const castleD = CASTLE_MAX_Z + ITALIAN_HALF_Z;
   const castleCx = (CASTLE_MIN_X + ITALIAN_HALF_X) / 2;
   const castleCz = (-ITALIAN_HALF_Z + CASTLE_MAX_Z) / 2;
-  const terrace = addMesh(
-    chamferedBlockGeometry(castleW, ITALIAN_CASTLE_HEIGHT, castleD, 0.32),
-    m.carbonMid,
+  bBox(m.pietra, castleW, ITALIAN_CASTLE_HEIGHT, castleD, castleCx, ITALIAN_CASTLE_HEIGHT / 2, castleCz, 'BulletHitbox');
+  // Carved Pietra Serena coping cornice along exposed West & South terrace edges
+  bBox(m.travertine, 0.34, 0.14, castleD + 0.12, CASTLE_MIN_X + 0.06, ITALIAN_CASTLE_HEIGHT - 0.06, castleCz);
+  bBox(m.travertine, castleW + 0.12, 0.14, 0.34, castleCx, ITALIAN_CASTLE_HEIGHT - 0.06, CASTLE_MAX_Z - 0.06);
+  const courtyardDeckGeo = new THREE.PlaneGeometry(castleW - 0.2, castleD - 0.2);
+  const cUv = courtyardDeckGeo.attributes.uv;
+  for (let i = 0; i < cUv.count; i++) cUv.setXY(i, cUv.getX(i) * 4, cUv.getY(i) * 3);
+  const courtyardDeck = addMesh(
+    courtyardDeckGeo,
+    m.courtyardFloor,
     castleCx,
-    ITALIAN_CASTLE_HEIGHT / 2,
+    ITALIAN_CASTLE_HEIGHT + 0.008,
     castleCz,
-    'BulletHitbox',
+    'VisualOnly',
+    -Math.PI / 2,
+    0,
+    0,
+    false,
+    true,
   );
-  terrace.receiveShadow = true;
-  // white concrete deck plate flush at y=1.6 (visual cap)
-  addMesh(new THREE.BoxGeometry(castleW - 0.5, 0.04, castleD - 0.5), m.concrete, castleCx, ITALIAN_CASTLE_HEIGHT - 0.02, castleCz);
-  const terraceMoss = new THREE.Mesh(new THREE.PlaneGeometry(castleW - 1.6, castleD - 1.6), m.moss);
-  terraceMoss.rotation.x = -Math.PI / 2;
-  terraceMoss.position.set(castleCx, ITALIAN_CASTLE_HEIGHT + 0.022, castleCz);
-  terraceMoss.receiveShadow = true;
-  scene.add(terraceMoss);
-  // Hazard edge strips around terrace lip.
-  bBox(m.hazardAcid, 0.28, 0.05, castleD - 0.3, CASTLE_MIN_X + 0.14, ITALIAN_CASTLE_HEIGHT + 0.03, castleCz);
-  bBox(m.hazardOrange, castleW - 0.3, 0.05, 0.28, castleCx, ITALIAN_CASTLE_HEIGHT + 0.03, CASTLE_MAX_Z - 0.14);
+  courtyardDeck.name = 'FL_floor_courtyard';
 
-  // Concrete ramps with hazard edge lines (same visible slope as gameplay ground height).
-  const addCastleRamp = (
+  // Reusable grand Florentine stone staircase builder (exact slope match for gameplay)
+  const addStoneStaircase = (
     minX: number,
     maxX: number,
     minZ: number,
     maxZ: number,
-    axis: 'x+' | 'z-',
-    accent: THREE.MeshStandardMaterial,
+    rise: number,
+    axis: 'x+' | 'x-' | 'z-',
   ) => {
     const cx = (minX + maxX) / 2;
     const cz = (minZ + maxZ) / 2;
     const spanX = maxX - minX;
     const spanZ = maxZ - minZ;
-    const width = axis === 'x+' ? spanZ : spanX;
-    const run = axis === 'x+' ? spanX : spanZ;
-    const geo = makeRampGeo(width, run, ITALIAN_CASTLE_HEIGHT, false);
-    const mesh = tagLayer(new THREE.Mesh(geo, m.concreteDim), 'VisualOnly');
-    mesh.position.set(cx, ITALIAN_CASTLE_HEIGHT / 2, cz);
+    const alongX = axis === 'x+' || axis === 'x-';
+    const width = alongX ? spanZ : spanX;
+    const run = alongX ? spanX : spanZ;
+    const geo = makeRampGeo(width, run, rise, false);
+    const mesh = tagLayer(new THREE.Mesh(geo, m.courtyardFloor), 'VisualOnly');
+    mesh.name = 'FL_floor_ramp';
+    mesh.position.set(cx, rise / 2, cz);
     if (axis === 'x+') mesh.rotation.y = -Math.PI / 2;
+    else if (axis === 'x-') mesh.rotation.y = Math.PI / 2;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     scene.add(mesh);
 
-    const slope = ITALIAN_CASTLE_HEIGHT / run;
+    // Visual carved travertine step nosings flush along slope
+    const slope = rise / run;
     const slopeAngle = Math.atan(slope);
     const normalY = 1 / Math.sqrt(1 + slope * slope);
     const normalZ = slope * normalY;
-    const stripes = 7;
-    for (let i = 0; i < stripes; i++) {
-      const t = (i + 0.5) / stripes;
+    const steps = Math.max(6, Math.round(rise / 0.22));
+    for (let i = 0; i < steps; i++) {
+      const t = (i + 0.5) / steps;
       const zLocal = run / 2 - t * run;
-      const off = 0.035 / 2 + 0.012;
-      const strip = new THREE.Mesh(
-        new THREE.BoxGeometry(width - 0.28, 0.02, 0.11),
-        i % 2 === 0 ? m.carbon : m.metalDark,
+      const off = 0.014;
+      const stepStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(width - 0.34, 0.022, 0.14),
+        i % 2 === 0 ? m.travertine : m.pietra,
       );
-      strip.rotation.x = slopeAngle;
-      strip.position.set(0, -slope * zLocal + normalY * off, zLocal + normalZ * off);
-      strip.receiveShadow = true;
-      mesh.add(strip);
-      // glowing edge markers
-      const dot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.14), accent);
-      dot.rotation.x = slopeAngle;
-      dot.position.set(width / 2 - 0.18, -slope * zLocal + normalY * (off + 0.01), zLocal + normalZ * (off + 0.01));
-      mesh.add(dot);
-      const dot2 = dot.clone();
-      dot2.position.x = -width / 2 + 0.18;
-      mesh.add(dot2);
+      stepStrip.rotation.x = slopeAngle;
+      stepStrip.position.set(0, -slope * zLocal + normalY * off, zLocal + normalZ * off);
+      stepStrip.receiveShadow = true;
+      mesh.add(stepStrip);
     }
+
+    // Carved Pietra Serena low stone cheek walls on both sides of the staircase
     for (const side of [-1, 1] as const) {
-      const curbGeo = makeRampGeo(0.26, run, ITALIAN_CASTLE_HEIGHT + 0.32, false);
-      const curb = new THREE.Mesh(curbGeo, m.carbon);
-      if (axis === 'x+') {
-        curb.position.set(cx, (ITALIAN_CASTLE_HEIGHT + 0.32) / 2, cz + side * (width / 2 - 0.13));
-        curb.rotation.y = -Math.PI / 2;
+      const curbGeo = makeRampGeo(0.24, run, rise + 0.34, false);
+      const curb = new THREE.Mesh(curbGeo, m.pietraDark);
+      if (alongX) {
+        curb.position.set(cx, (rise + 0.34) / 2, cz + side * (width / 2 - 0.12));
+        curb.rotation.y = axis === 'x+' ? -Math.PI / 2 : Math.PI / 2;
       } else {
-        curb.position.set(cx + side * (width / 2 - 0.13), (ITALIAN_CASTLE_HEIGHT + 0.32) / 2, cz);
+        curb.position.set(cx + side * (width / 2 - 0.12), (rise + 0.34) / 2, cz);
       }
       curb.castShadow = true;
+      curb.receiveShadow = true;
       scene.add(curb);
-      // hazard stripe cap along ramp curb
-      const stripe = new THREE.Mesh(
-        new THREE.BoxGeometry(axis === 'x+' ? run : 0.22, 0.04, axis === 'x+' ? 0.22 : run),
-        side > 0 ? m.hazardAcid : m.metalDark,
-      );
-      stripe.position.set(
-        curb.position.x + (axis === 'z-' ? side * (width / 2 - 0.13) : 0),
-        0.22,
-        curb.position.z + (axis === 'x+' ? side * (width / 2 - 0.13) : 0),
-      );
-      if (axis === 'x+') stripe.rotation.z = -slopeAngle;
-      else stripe.rotation.x = slopeAngle;
-      stripe.position.y = ITALIAN_CASTLE_HEIGHT / 2 + 0.16;
-      scene.add(stripe);
+
+      // Decorative low stone newel post at the foot of the stairs
+      const footX = axis === 'x+' ? minX + 0.18 : axis === 'x-' ? maxX - 0.18 : cx + side * (width / 2 - 0.12);
+      const footZ = alongX ? cz + side * (width / 2 - 0.12) : maxZ - 0.18;
+      bBox(m.travertine, 0.34, 0.62, 0.34, footX, 0.31, footZ);
+      addMesh(new THREE.SphereGeometry(0.14, 8, 6), m.bronze, footX, 0.72, footZ);
     }
   };
-  addCastleRamp(CASTLE_RAMPS.main.minX, CASTLE_RAMPS.main.maxX, CASTLE_RAMPS.main.minZ, CASTLE_RAMPS.main.maxZ, 'x+', m.neonAcid);
-  addCastleRamp(CASTLE_RAMPS.north.minX, CASTLE_RAMPS.north.maxX, CASTLE_RAMPS.north.minZ, CASTLE_RAMPS.north.maxZ, 'x+', m.neonCyan);
-  addCastleRamp(CASTLE_RAMPS.east.minX, CASTLE_RAMPS.east.maxX, CASTLE_RAMPS.east.minZ, CASTLE_RAMPS.east.maxZ, 'z-', m.neonOrange);
 
-  // Ground routing graphics: acid yellow evacuation lane, magenta hot zone, cyan tech routes, orange hazard.
-  // SW Harbor blue spawn / evacuation spine
-  addFloorDecal(COLORS.acid, 'A-01 EVAC', 'arrow', 4.0, 15.0, -17.6, 14.4, 0.02);
-  addFloorDecal(COLORS.acid, 'EVAC', 'arrow', 4.0, 18.5, -24.6, 10.5, 0.02);
-  addFloorDecal(COLORS.acid, 'A-02', 'tech', 4.4, 4.4, -22.0, 20.0, 0.02);
-  addFloorDecal(COLORS.magenta, 'DANGER', 'hazard', 4.2, 6.0, 9.8, 15.0, 0.021);
-  addFloorDecal(COLORS.cyan, 'LAB 03', 'tech', 4.4, 4.4, 20.8, 5.4, 0.02);
-  addFloorDecal(COLORS.magenta, 'HOT ZONE', 'hazard', 4.4, 9.0, 21.6, 5.4, 0.022, 0);
-  addFloorDecal(COLORS.cyan, 'C-04', 'arrow', 4.0, 14.0, 13.2, -4.2, 0.02);
-  addFloorDecal(COLORS.orange, 'CAUTION', 'hazard', 4.6, 12.0, 29.0, 18.4, 0.02);
-  addFloorDecal(COLORS.acid, 'EXTRACTION', 'arrow', 4.2, 20.0, -1.0, 20.8, 0.02);
-  addFloorDecal(COLORS.cyan, 'SECTOR 04', 'tech', 6.0, 6.0, 19.8, -17.2, 0.022, 0);
-  addFloorDecal(COLORS.acid, 'EVAC', 'arrow', 3.6, 7.0, -13.2, 16.2, 0.021, 0);
-  addFloorDecal(COLORS.acid, 'A-01', 'tech', 3.8, 3.8, -15.6, 20.8, 0.021, 0);
-  addFloorDecal(COLORS.cyan, 'TECH', 'tech', 3.6, 3.6, -4.4, 11.0, 0.021, 0);
-  addFloorDecal(COLORS.magenta, 'HOT', 'hazard', 3.8, 4.6, 6.4, 7.6, 0.021, 0);
-  addFloorDecal(COLORS.orange, 'CAUTION', 'hazard', 3.8, 4.2, 15.6, 10.0, 0.021, 0);
+  addStoneStaircase(CASTLE_RAMPS.main.minX, CASTLE_RAMPS.main.maxX, CASTLE_RAMPS.main.minZ, CASTLE_RAMPS.main.maxZ, ITALIAN_CASTLE_HEIGHT, 'x+');
+  addStoneStaircase(CASTLE_RAMPS.north.minX, CASTLE_RAMPS.north.maxX, CASTLE_RAMPS.north.minZ, CASTLE_RAMPS.north.maxZ, ITALIAN_CASTLE_HEIGHT, 'x+');
+  addStoneStaircase(CASTLE_RAMPS.east.minX, CASTLE_RAMPS.east.maxX, CASTLE_RAMPS.east.minZ, CASTLE_RAMPS.east.maxZ, ITALIAN_CASTLE_HEIGHT, 'z-');
 
   // -------------------------------------------------------------------------
-  // 3. Hollow modular portal arches (same collision as original)
+  // 2B. Climbable Florentine Loggia Terrace (Loggia dei Lanzi, South Piazza, y = 1.9m)
   // -------------------------------------------------------------------------
-  const addHollowArch = (
+  {
+    const lw = ITALIAN_LOGGIA.maxX - ITALIAN_LOGGIA.minX;
+    const ld = ITALIAN_LOGGIA.maxZ - ITALIAN_LOGGIA.minZ;
+    const lcx = (ITALIAN_LOGGIA.minX + ITALIAN_LOGGIA.maxX) / 2;
+    const lcz = (ITALIAN_LOGGIA.minZ + ITALIAN_LOGGIA.maxZ) / 2;
+    const deckY = ITALIAN_LOGGIA_HEIGHT;
+
+    // Solid rusticated Pietra Serena stone podium (0..1.9m)
+    bBox(m.pietra, lw, deckY, ld, lcx, deckY / 2, lcz, 'BulletHitbox');
+    bBox(m.pietraDark, lw + 0.16, 0.28, ld + 0.16, lcx, 0.14, lcz);
+    bBox(m.travertine, lw + 0.2, 0.16, ld + 0.2, lcx, deckY - 0.08, lcz);
+
+    // Blind recessed arches & bronze Florentine heraldic shields on North & South podium faces
+    for (const faceZ of [ITALIAN_LOGGIA.minZ - 0.03, ITALIAN_LOGGIA.maxZ + 0.03]) {
+      for (let i = 0; i < 3; i++) {
+        const ax = ITALIAN_LOGGIA.minX + (i + 0.5) * (lw / 3);
+        bBox(m.pietraDark, 1.55, 1.15, 0.08, ax, 0.85, faceZ);
+        bBox(m.travertine, 1.72, 0.12, 0.12, ax, 1.44, faceZ);
+        // Bronze shield medallion
+        addMesh(new THREE.CylinderGeometry(0.24, 0.2, 0.08, 6), m.bronze, ax, 0.92, faceZ + (faceZ < lcz ? -0.04 : 0.04), 'VisualOnly', Math.PI / 2, 0, 0);
+      }
+    }
+
+    // Elevated travertine marble terrace deck floor (receives baked lightmap!)
+    const loggiaDeckGeo = new THREE.PlaneGeometry(lw - 0.12, ld - 0.12);
+    const lUv = loggiaDeckGeo.attributes.uv;
+    for (let i = 0; i < lUv.count; i++) lUv.setXY(i, lUv.getX(i) * 3, lUv.getY(i) * 2);
+    const loggiaDeck = addMesh(loggiaDeckGeo, m.loggiaFloor, lcx, deckY + 0.01, lcz, 'VisualOnly', -Math.PI / 2, 0, 0, false, true);
+    loggiaDeck.name = 'FL_floor_loggia';
+
+    // Dual West & East grand stone staircases ascending onto the Loggia Terrace
+    addStoneStaircase(LOGGIA_RAMPS.west.minX, LOGGIA_RAMPS.west.maxX, LOGGIA_RAMPS.west.minZ, LOGGIA_RAMPS.west.maxZ, deckY, 'x+');
+    addStoneStaircase(LOGGIA_RAMPS.east.minX, LOGGIA_RAMPS.east.maxX, LOGGIA_RAMPS.east.minZ, LOGGIA_RAMPS.east.maxZ, deckY, 'x-');
+
+    // Four pairs of Florentine piers & three grand semicircular Pietra Serena arches overhead
+    const colXs = [
+      ITALIAN_LOGGIA.minX + 0.24,
+      ITALIAN_LOGGIA.minX + lw / 3,
+      ITALIAN_LOGGIA.minX + (2 * lw) / 3,
+      ITALIAN_LOGGIA.maxX - 0.24,
+    ];
+    const colH = 3.25;
+    const colTopY = deckY + colH;
+    for (const cz of [ITALIAN_LOGGIA.minZ + 0.22, ITALIAN_LOGGIA.maxZ - 0.22]) {
+      for (const cx of colXs) {
+        // Fluted square Florentine pier rising from the balustrade corners
+        bBox(m.travertine, 0.44, 0.22, 0.44, cx, deckY + 0.96, cz);
+        bBox(m.pietra, 0.34, colH - 0.95, 0.34, cx, deckY + 0.95 + (colH - 0.95) / 2, cz);
+        // Corinthian-inspired stone capital
+        bBox(m.travertine, 0.52, 0.2, 0.52, cx, colTopY - 0.08, cz);
+        bBox(m.pietraDark, 0.44, 0.12, 0.44, cx, colTopY - 0.22, cz);
+      }
+      // Three arched spandrels spanning between piers (above player head: y = 4.6..5.45)
+      for (let b = 0; b < 3; b++) {
+        const bx = (colXs[b] + colXs[b + 1]) / 2;
+        const bayW = colXs[b + 1] - colXs[b];
+        const archR = bayW * 0.42;
+        const archMesh = addMesh(
+          new THREE.TorusGeometry(archR, 0.14, 6, 12, Math.PI),
+          m.pietraDark,
+          bx,
+          colTopY - 0.24,
+          cz,
+          'VisualOnly',
+          0,
+          0,
+          0,
+        );
+        archMesh.scale.set(1, 0.62, 1.1);
+        // Keystone block at arch crown
+        bBox(m.travertine, 0.26, 0.36, 0.42, bx, colTopY + archR * 0.52, cz);
+      }
+      // Continuous upper stone entablature frieze above arches
+      bBox(m.stuccoCream, lw + 0.24, 0.64, 0.46, lcx, colTopY + 0.42, cz);
+      bBox(m.travertine, lw + 0.44, 0.16, 0.62, lcx, colTopY + 0.78, cz);
+    }
+
+    // End beams spanning West & East openings (headroom > 2.9m above deck!)
+    for (const ex of [ITALIAN_LOGGIA.minX + 0.24, ITALIAN_LOGGIA.maxX - 0.24]) {
+      bBox(m.stuccoCream, 0.44, 0.64, ld - 0.1, ex, colTopY + 0.42, lcz);
+      bBox(m.travertine, 0.62, 0.16, ld + 0.24, ex, colTopY + 0.78, lcz);
+    }
+
+    // Coffered timber ceiling & pitched terracotta roof crowning the Loggia
+    bBox(m.timber, lw - 0.2, 0.16, ld - 0.2, lcx, colTopY + 0.66, lcz);
+    const roofH = 1.45;
+    addMesh(
+      makePitchedRoofGeometry(lw + 0.72, ld + 0.72, roofH, 0.26),
+      m.terracotta,
+      lcx,
+      colTopY + 0.84,
+      lcz,
+    );
+    // Bullet ray-blocker for the Loggia overhead frieze & roof (does NOT block walking!)
+    raySolids.push({
+      box: makeBox(ITALIAN_LOGGIA.minX, ITALIAN_LOGGIA.maxX, colTopY + 0.1, colTopY + 0.84 + roofH, ITALIAN_LOGGIA.minZ, ITALIAN_LOGGIA.maxZ),
+      kind: 'wall',
+    });
+
+    // Hanging wrought-iron lanterns & Florentine crimson banners along the Piazza-facing arches
+    for (let b = 0; b < 3; b++) {
+      const bx = (colXs[b] + colXs[b + 1]) / 2;
+      addHangingLantern(bx, colTopY - 0.35, lcz, 'down');
+    }
+    for (const bx of [colXs[1], colXs[2]]) {
+      const banner = addMesh(
+        new THREE.PlaneGeometry(0.68, 1.55, 2, 6),
+        m.bannerRed,
+        bx,
+        colTopY - 0.28,
+        ITALIAN_LOGGIA.minZ - 0.12,
+        'VisualOnly',
+        0,
+        Math.PI,
+        0,
+        false,
+        false,
+      );
+      banner.name = 'FL_banner_loggia';
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 3. Semicircular Pietra Serena Stone Portal Arches (exact original clearance)
+  // -------------------------------------------------------------------------
+  const addFlorentineArch = (
     cx: number,
     baseY: number,
     cz: number,
@@ -1249,7 +1071,7 @@ export function buildItalianTown(
     depth: number,
     lintelH: number,
     axis: 'x' | 'z',
-    accent: THREE.MeshStandardMaterial,
+    bannerMat: THREE.Material,
   ) => {
     const offset = clearWidth / 2 + pillarW / 2;
     for (const s of [-1, 1] as const) {
@@ -1257,15 +1079,9 @@ export function buildItalianTown(
       const pz = axis === 'x' ? cz : cz + s * offset;
       const pw = axis === 'x' ? pillarW : depth;
       const pd = axis === 'x' ? depth : pillarW;
-      const pillar = bBlock(m.concrete, pw, clearHeight, pd, px, baseY + clearHeight / 2, pz, 'BulletHitbox', 0, 0.1);
-      pillar.receiveShadow = true;
-      // carbon base / top collars + neon edge strip facing passage
-      bBox(m.carbon, pw + 0.1, 0.32, pd + 0.1, px, baseY + 0.16, pz);
-      bBox(m.carbon, pw + 0.16, 0.2, pd + 0.16, px, baseY + clearHeight - 0.1, pz);
-      bBox(m.hazardAcid, pw + 0.14, 0.1, pd + 0.14, px, baseY + 0.42, pz);
-      const nx = axis === 'x' ? (s > 0 ? -1 : 1) : 0;
-      const nz = axis === 'z' ? (s > 0 ? -1 : 1) : 0;
-      bBox(accent, 0.045, clearHeight * 0.62, 0.045, px + nx * (pw / 2 + 0.035), baseY + clearHeight * 0.55, pz + nz * (pd / 2 + 0.035));
+      bBox(m.pietra, pw, clearHeight, pd, px, baseY + clearHeight / 2, pz, 'BulletHitbox');
+      bBox(m.pietraDark, pw + 0.14, 0.38, pd + 0.14, px, baseY + 0.19, pz);
+      bBox(m.travertine, pw + 0.18, 0.2, pd + 0.18, px, baseY + clearHeight - 0.1, pz);
       const pBox = centeredBox(px, baseY, pz, pw, clearHeight, pd);
       interiorBoxes.push(pBox);
       raySolids.push({ box: pBox, kind: 'wall' });
@@ -1273,21 +1089,204 @@ export function buildItalianTown(
     const totalSpan = clearWidth + pillarW * 2;
     const lw = axis === 'x' ? totalSpan : depth;
     const ld = axis === 'x' ? depth : totalSpan;
-    const lintel = bBlock(m.carbonMid, lw, lintelH, ld, cx, baseY + clearHeight + lintelH / 2, cz, 'BulletHitbox', 0, 0.12);
-    lintel.receiveShadow = true;
-    // white top beam + accent line
-    bBox(m.concrete, lw + 0.3, 0.16, ld + 0.3, cx, baseY + clearHeight + lintelH + 0.06, cz);
-    bBox(accent, axis === 'x' ? lw - 0.5 : 0.06, 0.07, axis === 'x' ? 0.06 : ld - 0.5, cx, baseY + clearHeight + 0.08, cz);
+    bBox(m.pietra, lw, lintelH, ld, cx, baseY + clearHeight + lintelH / 2, cz, 'BulletHitbox');
+    bBox(m.travertine, lw + 0.28, 0.2, ld + 0.28, cx, baseY + clearHeight + lintelH + 0.08, cz);
+    // Decorative terracotta rooflet cap over the stone portal
+    addMesh(makePitchedRoofGeometry(lw + 0.42, ld + 0.42, 0.55, 0.25), m.terracottaDark, cx, baseY + clearHeight + lintelH + 0.18, cz);
+
+    // Semicircular stone voussoir arch ring & keystone framing the opening
+    const archR = clearWidth * 0.5;
+    const archRing = addMesh(
+      new THREE.TorusGeometry(archR, 0.16, 6, 14, Math.PI),
+      m.travertine,
+      cx,
+      baseY + clearHeight - archR * 0.36,
+      cz,
+      'VisualOnly',
+      0,
+      axis === 'z' ? Math.PI / 2 : 0,
+      0,
+    );
+    archRing.scale.set(1, 0.38, depth * 0.58);
+    bBox(m.travertine, axis === 'x' ? 0.34 : depth + 0.18, 0.44, axis === 'x' ? depth + 0.18 : 0.34, cx, baseY + clearHeight + 0.14, cz);
+
+    // Hanging iron lantern under archway + heraldic pennant
+    addHangingLantern(cx, baseY + clearHeight - 0.34, cz, 'down');
+    const bOff = depth / 2 + 0.08;
+    addMesh(
+      new THREE.PlaneGeometry(0.72, 1.35, 2, 6),
+      bannerMat,
+      axis === 'z' ? cx - bOff : cx,
+      baseY + clearHeight + lintelH * 0.35,
+      axis === 'x' ? cz + bOff : cz,
+      'VisualOnly',
+      0,
+      axis === 'z' ? -Math.PI / 2 : 0,
+      0,
+      false,
+      false,
+    );
     raySolids.push({ box: centeredBox(cx, baseY + clearHeight, cz, lw, lintelH, ld), kind: 'wall' });
   };
-  addHollowArch(15.6, ITALIAN_CASTLE_HEIGHT, -11.88, 4.08, 3.0, 0.9, 1.8, 1.1, 'z', m.neonAcid);
-  addHollowArch(-16.8, 0, -13.68, 4.08, 2.9, 0.84, 1.08, 0.95, 'x', m.neonCyan);
+
+  addFlorentineArch(15.6, ITALIAN_CASTLE_HEIGHT, -11.88, 4.08, 3.0, 0.9, 1.8, 1.1, 'z', m.bannerRed);
+  addFlorentineArch(-16.8, 0, -13.68, 4.08, 2.9, 0.84, 1.08, 0.95, 'x', m.bannerBlue);
 
   // -------------------------------------------------------------------------
-  // 4. Solids — neo-brutalist modules, 1:1 collider alignment
+  // 4. Medieval Florentine Solids (1:1 collider alignment)
   // -------------------------------------------------------------------------
   let fountainWater: THREE.Mesh | null = null;
   let houseIndex = 0;
+
+  const stuccoVariants = [m.stuccoOchre, m.stuccoSienna, m.stuccoCream];
+
+  const addWindowWithShutters = (
+    fx: number,
+    fy: number,
+    fz: number,
+    alongX: boolean,
+    sign: 1 | -1,
+    ww: number,
+    wh: number,
+    addFlowers: boolean,
+  ) => {
+    const nx = alongX ? 0 : sign;
+    const nz = alongX ? sign : 0;
+    // Pietra Serena stone window sill & surround
+    bBox(m.pietra, alongX ? ww + 0.22 : 0.1, wh + 0.22, alongX ? 0.1 : ww + 0.22, fx, fy, fz, 'VisualOnly', 0, 0, 0, false);
+    bBox(m.travertine, alongX ? ww + 0.34 : 0.16, 0.1, alongX ? 0.16 : ww + 0.34, fx + nx * 0.04, fy - wh / 2 - 0.1, fz + nz * 0.04, 'VisualOnly', 0, 0, 0, false);
+    // Dark recessed interior glass pane
+    bBox(m.iron, alongX ? ww : 0.08, wh, alongX ? 0.08 : ww, fx + nx * 0.02, fy, fz + nz * 0.02, 'VisualOnly', 0, 0, 0, false);
+    // Wooden cross mullion
+    bBox(m.timber, alongX ? 0.06 : 0.1, wh, alongX ? 0.1 : 0.06, fx + nx * 0.035, fy, fz + nz * 0.035, 'VisualOnly', 0, 0, 0, false);
+    // Paired Florentine green louvered shutters (persiane) hinged open on both sides
+    const sw = ww * 0.44;
+    for (const s of [-1, 1] as const) {
+      const off = s * (ww / 2 + sw / 2 + 0.04);
+      bBox(
+        m.shutterGreen,
+        alongX ? sw : 0.06,
+        wh + 0.06,
+        alongX ? 0.06 : sw,
+        alongX ? fx + off : fx + nx * 0.045,
+        fy,
+        alongX ? fz + nz * 0.045 : fz + off,
+        'VisualOnly',
+        0,
+        0,
+        0,
+        false,
+      );
+    }
+    if (addFlowers) {
+      // Terracotta flower box with crimson geraniums
+      bBox(m.terracotta, alongX ? ww * 0.85 : 0.2, 0.16, alongX ? 0.2 : ww * 0.85, fx + nx * 0.12, fy - wh / 2 - 0.02, fz + nz * 0.12, 'VisualOnly', 0, 0, 0, false);
+      for (const f of [-0.26, 0, 0.26]) {
+        const bx = alongX ? fx + f * ww : fx + nx * 0.14;
+        const bz = alongX ? fz + nz * 0.14 : fz + f * ww;
+        addMesh(new THREE.DodecahedronGeometry(0.11, 0), m.olive, bx, fy - wh / 2 + 0.11, bz, 'VisualOnly', 0, f * 3, 0, false, false);
+        addMesh(new THREE.DodecahedronGeometry(0.065, 0), m.geranium, bx + nx * 0.04, fy - wh / 2 + 0.16, bz + nz * 0.04, 'VisualOnly', 0, 0, 0, false, false);
+      }
+    }
+  };
+
+  const addTownhouseSegment = (
+    cx: number,
+    baseY: number,
+    cz: number,
+    w: number,
+    d: number,
+    h: number,
+    variant: number,
+    idx: number,
+    awning?: 'n' | 's' | 'e' | 'w',
+  ) => {
+    const wallMat = stuccoVariants[variant % 3];
+    const roofMat = variant % 2 === 0 ? m.terracotta : m.terracottaDark;
+
+    // Main stucco palazzo mass
+    bBox(wallMat, w, h, d, cx, baseY + h / 2, cz, 'BulletHitbox');
+    // Rusticated Pietra Serena ground-floor plinth (0..1.35m)
+    bBox(m.pietra, w + 0.06, 1.35, d + 0.06, cx, baseY + 0.675, cz);
+    bBox(m.travertine, w + 0.12, 0.14, d + 0.12, cx, baseY + 1.38, cz);
+    // Horizontal marcapiano stone stringcourse & top cornice eaves
+    bBox(m.travertine, w + 0.12, 0.14, d + 0.12, cx, baseY + h * 0.56, cz);
+    bBox(m.timber, w + 0.34, 0.18, d + 0.34, cx, baseY + h - 0.04, cz);
+
+    // Corner Pietra Serena quoins
+    for (const sx of [-1, 1] as const) {
+      for (const sz of [-1, 1] as const) {
+        bBox(m.pietraDark, 0.24, h - 0.2, 0.24, cx + sx * (w / 2 - 0.04), baseY + h / 2, cz + sz * (d / 2 - 0.04));
+      }
+    }
+
+    // Pitched terracotta hip roof + brick Tuscan chimney
+    const roofH = Math.min(2.1, Math.max(1.15, Math.min(w, d) * 0.28));
+    addMesh(makePitchedRoofGeometry(w + 0.56, d + 0.56, roofH, 0.26), roofMat, cx, baseY + h + 0.02, cz);
+    // Brick chimney with terracotta cap
+    const chX = cx + (idx % 2 === 0 ? w * 0.2 : -w * 0.2);
+    const chZ = cz + (variant % 2 === 0 ? -d * 0.16 : d * 0.16);
+    bBox(m.stuccoSienna, 0.52, 1.25, 0.52, chX, baseY + h + roofH * 0.62, chZ);
+    bBox(m.terracottaDark, 0.68, 0.1, 0.68, chX, baseY + h + roofH * 0.62 + 0.68, chZ);
+
+    // Upper-floor shuttered Florentine windows on all 4 facades
+    const faces: Array<'n' | 's' | 'e' | 'w'> = ['n', 's', 'e', 'w'];
+    for (const face of faces) {
+      const alongX = face === 'n' || face === 's';
+      const faceLen = alongX ? w : d;
+      const sign: 1 | -1 = face === 's' || face === 'e' ? 1 : -1;
+      const count = Math.max(1, Math.floor(faceLen / 2.9));
+      for (let i = 0; i < count; i++) {
+        const along = (alongX ? cx : cz) - faceLen / 2 + ((i + 0.5) * faceLen) / count;
+        const fx = alongX ? along : cx + sign * (w / 2 + 0.03);
+        const fz = alongX ? cz + sign * (d / 2 + 0.03) : along;
+        const wy = baseY + h * 0.74;
+        addWindowWithShutters(fx, wy, fz, alongX, sign, Math.min(0.86, faceLen / count - 0.9), 1.15, (i + idx) % 2 === 0);
+        // Optional lower second-tier window if tall enough
+        if (h >= 5.6 && (i + variant) % 2 === 0) {
+          addWindowWithShutters(fx, baseY + h * 0.39, fz, alongX, sign, Math.min(0.78, faceLen / count - 1.0), 0.92, false);
+        }
+      }
+    }
+
+    // Street-facing arched bottega doorway, striped cloth market awning & wrought-iron wall lantern
+    if (awning) {
+      const alongX = awning === 'n' || awning === 's';
+      const sign: 1 | -1 = awning === 's' || awning === 'e' ? 1 : -1;
+      const fx = alongX ? cx : cx + sign * (w / 2 + 0.03);
+      const fz = alongX ? cz + sign * (d / 2 + 0.03) : cz;
+      const doorW = 1.32;
+      const doorH = 2.22;
+      // Pietra Serena arched portal frame & heavy timber double door
+      bBox(m.pietraDark, alongX ? doorW + 0.3 : 0.14, doorH + 0.24, alongX ? 0.14 : doorW + 0.3, fx, baseY + (doorH + 0.24) / 2, fz);
+      bBox(m.timber, alongX ? doorW : 0.12, doorH, alongX ? 0.12 : doorW, fx + (alongX ? 0 : sign * 0.02), baseY + doorH / 2, fz + (alongX ? sign * 0.02 : 0));
+      bBox(m.iron, alongX ? 0.05 : 0.14, doorH - 0.1, alongX ? 0.14 : 0.05, fx + (alongX ? 0 : sign * 0.03), baseY + doorH / 2, fz + (alongX ? sign * 0.03 : 0), 'VisualOnly', 0, 0, 0, false);
+
+      // Sloped striped Renaissance canvas awning on timber brackets
+      const awnMat = variant % 2 === 0 ? m.awningRed : m.awningBlue;
+      const awnSpan = Math.min(3.4, (alongX ? w : d) * 0.68);
+      const awnProj = 1.05;
+      const awnY = baseY + doorH + 0.56;
+      const tilt = 0.36;
+      if (alongX) {
+        addMesh(new THREE.PlaneGeometry(awnSpan, awnProj), awnMat, fx, awnY, fz + sign * (awnProj * 0.45), 'VisualOnly', -Math.PI / 2 + sign * tilt, 0, 0);
+        for (const s of [-1, 1] as const) {
+          bBox(m.timber, 0.08, 0.08, awnProj, fx + s * (awnSpan * 0.46), awnY - 0.16, fz + sign * (awnProj * 0.44), 'VisualOnly', 0, 0, 0, false);
+        }
+      } else {
+        addMesh(new THREE.PlaneGeometry(awnProj, awnSpan), awnMat, fx + sign * (awnProj * 0.45), awnY, fz, 'VisualOnly', -Math.PI / 2, 0, -sign * tilt);
+        for (const s of [-1, 1] as const) {
+          bBox(m.timber, awnProj, 0.08, 0.08, fx + sign * (awnProj * 0.44), awnY - 0.16, fz + s * (awnSpan * 0.46), 'VisualOnly', 0, 0, 0, false);
+        }
+      }
+      addHangingLantern(
+        alongX ? fx + doorW * 0.72 : fx + sign * 0.36,
+        baseY + doorH + 0.05,
+        alongX ? fz + sign * 0.36 : fz + doorW * 0.72,
+        awning,
+      );
+    }
+  };
 
   const addSolid = (def: TownSolidDef) => {
     const baseY = def.baseY ?? 0;
@@ -1302,16 +1301,15 @@ export function buildItalianTown(
         const r = 0.34;
         const bx = def.x + ox;
         const bz = def.z + oz;
-        const barrel = addMesh(new THREE.CylinderGeometry(r, r, def.h, 16), m.carbonMid, bx, baseY + def.h / 2, bz, 'BulletHitbox');
-        barrel.receiveShadow = true;
+        // Bulging oak Chianti wine cask with wrought-iron hoops
+        addMesh(new THREE.CylinderGeometry(r * 0.9, r * 0.92, def.h, 12), m.timber, bx, baseY + def.h / 2, bz, 'BulletHitbox');
+        addMesh(new THREE.CylinderGeometry(r * 0.98, r * 0.98, def.h * 0.44, 12), m.timber, bx, baseY + def.h / 2, bz);
+        for (const hy of [0.16, def.h * 0.48, def.h - 0.15]) {
+          addMesh(new THREE.CylinderGeometry(r * 1.0, r * 1.0, 0.055, 12), m.iron, bx, baseY + hy, bz);
+        }
         const bBoxCol = centeredBox(bx, baseY, bz, r * 1.9, def.h, r * 1.9);
         interiorBoxes.push(bBoxCol);
         raySolids.push({ box: bBoxCol, kind: 'crate' });
-        // rim bands + hazard stripe
-        for (const by of [0.14, def.h - 0.12]) {
-          addMesh(new THREE.CylinderGeometry(r + 0.02, r + 0.02, 0.06, 16), m.anodized, bx, baseY + by, bz);
-        }
-        addMesh(new THREE.CylinderGeometry(r + 0.025, r + 0.025, 0.16, 16), m.hazardAcid, bx, baseY + def.h * 0.55, bz);
       }
       return;
     }
@@ -1319,587 +1317,519 @@ export function buildItalianTown(
     const box = centeredBox(def.x, baseY, def.z, def.w, def.h, def.d);
     interiorBoxes.push(box);
 
+    if (def.kind === 'wall') {
+      // Carved Pietra Serena balustrade (used along the Loggia Terrace North & South rims)
+      raySolids.push({ box, kind: 'wall' });
+      // Base plinth & top coping rail
+      bBox(m.pietraDark, def.w, 0.2, def.d, def.x, baseY + 0.1, def.z, 'BulletHitbox');
+      bBox(m.travertine, def.w + 0.08, 0.14, def.d + 0.08, def.x, baseY + def.h - 0.07, def.z, 'BulletHitbox');
+      // Turned stone balusters along the span
+      const alongX = def.w >= def.d;
+      const span = alongX ? def.w : def.d;
+      const count = Math.max(4, Math.floor(span / 0.48));
+      for (let i = 0; i < count; i++) {
+        const along = (alongX ? def.x : def.z) - span / 2 + ((i + 0.5) * span) / count;
+        const bx = alongX ? along : def.x;
+        const bz = alongX ? def.z : along;
+        addMesh(new THREE.CylinderGeometry(0.07, 0.095, def.h - 0.26, 7), m.pietra, bx, baseY + def.h / 2, bz);
+      }
+      return;
+    }
+
     if (def.kind === 'house') {
       raySolids.push({ box, kind: 'wall' });
       const idx = houseIndex++;
       const v = (def.variant ?? 0) % 3;
-      const bodyMat = v === 0 ? m.concrete : v === 1 ? m.carbon : m.concreteDim;
-      const bandMat = v === 0 ? m.carbon : v === 1 ? m.concrete : m.carbonMid;
-      const accent = v === 0 ? m.neonAcid : v === 1 ? m.neonCyan : m.neonMagenta;
-      const paintAccent = v === 0 ? m.paintAcid : v === 1 ? m.paintCyan : m.paintMagenta;
-      const cut = Math.min(0.34, Math.min(def.w, def.d) * 0.14);
 
-      // Main chamfered modular mass — exact footprint & height for 1:1 collision.
-      const body = bBlock(bodyMat, def.w, def.h, def.d, def.x, baseY + def.h / 2, def.z, 'BulletHitbox', 0, cut);
-      body.receiveShadow = true;
-
-      // Carbon plinth + contrasting color belt.
-      bBox(bandMat, def.w + 0.045, 0.46, def.d + 0.045, def.x, baseY + 0.23, def.z);
-      bBox(paintAccent, def.w + 0.055, 0.14, def.d + 0.055, def.x, baseY + def.h * 0.72, def.z);
-      // Roof parapet + dark roof slab (visual only above collider).
-      bBox(m.carbon, def.w - 0.34, 0.16, def.d - 0.34, def.x, baseY + def.h + 0.02, def.z);
-      const paraH = 0.4;
-      bBox(bodyMat, def.w + 0.04, paraH, 0.26, def.x, baseY + def.h + paraH / 2, def.z - def.d / 2 + 0.13);
-      bBox(bodyMat, def.w + 0.04, paraH, 0.26, def.x, baseY + def.h + paraH / 2, def.z + def.d / 2 - 0.13);
-      bBox(bodyMat, 0.26, paraH, def.d - 0.2, def.x - def.w / 2 + 0.13, baseY + def.h + paraH / 2, def.z);
-      bBox(bodyMat, 0.26, paraH, def.d - 0.2, def.x + def.w / 2 - 0.13, baseY + def.h + paraH / 2, def.z);
-
-      // Rooftop mechanical / ventilation units + beacon.
-      const roofY = baseY + def.h + 0.02;
-      const hvacX = def.x + (idx % 2 === 0 ? -def.w * 0.18 : def.w * 0.18);
-      const hvacZ = def.z + (v === 1 ? def.d * 0.12 : -def.d * 0.14);
-      bBlock(m.anodized, Math.min(1.6, def.w * 0.32), 0.7, Math.min(1.2, def.d * 0.28), hvacX, roofY + 0.35, hvacZ, 'VisualOnly', 0, 0.08);
-      bBox(m.carbon, Math.min(1.3, def.w * 0.26), 0.06, Math.min(0.9, def.d * 0.22), hvacX, roofY + 0.73, hvacZ);
-      for (let i = 0; i < 3; i++) bBox(m.carbon, 0.88, 0.045, 0.06, hvacX, roofY + 0.2 + i * 0.14, hvacZ + (def.d > 0 ? 0.59 : 0.59));
-      // small roof antenna / mast
-      if (def.w > 4.2 && !def.bellTower) {
-        bBox(m.carbon, 0.09, 2.2, 0.09, def.x - def.w * 0.28, roofY + 1.1, def.z - def.d * 0.24);
-        addMesh(new THREE.SphereGeometry(0.13, 10, 8), accent, def.x - def.w * 0.28, roofY + 2.25, def.z - def.d * 0.24, 'VisualOnly', 0, 0, 0, false);
-        bBox(m.hazardOrange, 0.16, 0.16, 0.16, def.x - def.w * 0.28, roofY + 0.35, def.z - def.d * 0.24);
-      }
-
-      // Exposed steel truss / outrigger frame on one facade + roof catwalk grating.
-      const trussSide = (idx % 2 === 0 ? -1 : 1) as 1 | -1;
-      const tx = def.x + trussSide * (def.w / 2 + 0.05);
-      for (const dz of [-def.d * 0.3, def.d * 0.3]) {
-        bBox(m.anodized, 0.1, def.h + 0.5, 0.12, tx, baseY + (def.h + 0.5) / 2, def.z + dz);
-      }
-      for (let i = 0; i < 2; i++) {
-        const y0 = baseY + def.h * (0.25 + i * 0.45);
-        bBox(m.anodized, 0.09, 0.11, def.d * 0.6, tx, y0, def.z);
-        bBox(m.anodized, 0.08, 0.1, Math.hypot(def.h * 0.45, def.d * 0.6) * 0.78, tx, y0 + def.h * 0.21, def.z, 'VisualOnly', 0.76 * (i === 0 ? 1 : -1), 0, 0);
-      }
-      // Catwalk strip on roof side (grate + railing posts).
-      const catX = def.x + trussSide * (def.w * 0.5 - 0.42);
-      bBox(m.grate, 0.72, 0.05, def.d - 0.9, catX, roofY + 0.16, def.z);
-      bBox(m.anodized, 0.06, 0.84, 0.06, catX + trussSide * 0.3, roofY + 0.58, def.z - def.d * 0.36);
-      bBox(m.anodized, 0.06, 0.84, 0.06, catX + trussSide * 0.3, roofY + 0.58, def.z + def.d * 0.36);
-      bBox(m.anodized, 0.05, 0.05, def.d - 0.7, catX + trussSide * 0.3, roofY + 1.0, def.z);
-
-      // Heavy industrial pipes with brackets along another corner.
-      const pipeX = def.x - trussSide * (def.w / 2 - 0.38);
-      for (let i = 0; i < 2; i++) {
-        const off = i * 0.3 - 0.15;
-        const pipe = addMesh(new THREE.CylinderGeometry(0.065, 0.065, def.h - 0.4, 12), i === 0 ? m.anodized : m.metalDark, pipeX + off, baseY + def.h / 2 + 0.1, def.z + def.d / 2 + 0.045);
-        pipe.castShadow = true;
-        // elbow to roof
-        bBox(m.anodized, 0.15, 0.15, 0.07, pipeX + off, baseY + 0.55, def.z + def.d / 2 + 0.035);
-      }
-      for (let i = 0; i < 3; i++) {
-        bBox(m.carbon, 0.54, 0.09, 0.07, pipeX, baseY + 1.2 + i * 1.55, def.z + def.d / 2 + 0.035);
-      }
-      // Horizontal roof-edge pipe.
-      addMesh(new THREE.CylinderGeometry(0.08, 0.08, def.d + 0.1, 12), m.metalDark, def.x - trussSide * (def.w / 2 - 0.35), baseY + def.h + 0.24, def.z, 'VisualOnly', Math.PI / 2, 0, 0);
-
-      // Ribbon windows / glowing slit panels on facades.
-      const faces: Array<'n' | 's' | 'e' | 'w'> = ['n', 's', 'e', 'w'];
-      for (const face of faces) {
-        const alongX = face === 'n' || face === 's';
-        const faceLen = alongX ? def.w : def.d;
-        const count = Math.max(1, Math.floor(faceLen / 3.1));
-        for (let i = 0; i < count; i++) {
-          if ((i + idx + (face === 'n' ? 1 : face === 'e' ? 2 : 0)) % 3 === 0) continue; // keep walls graphic & sparse
-          const along = (alongX ? def.x : def.z) - faceLen / 2 + ((i + 0.5) * faceLen) / count;
-          const y = baseY + def.h * 0.56;
-          const sign = face === 's' || face === 'e' ? 1 : -1;
-          const nx = alongX ? 0 : sign;
-          const nz = alongX ? sign : 0;
-          const ww = Math.min(1.65, faceLen / count - 0.55);
-          const wh = 0.56;
-          const fx = alongX ? along : def.x + nx * (def.w / 2 + 0.02);
-          const fz = alongX ? def.z + nz * (def.d / 2 + 0.02) : along;
-          // dark steel frame
-          bBox(m.anodized, alongX ? ww + 0.12 : 0.08, wh + 0.12, alongX ? 0.08 : ww + 0.12, fx, y, fz);
-          // glass pane
-          bBox(m.glass, alongX ? ww : 0.07, wh, alongX ? 0.07 : ww, alongX ? along : fx + nx * 0.03, y, alongX ? fz + nz * 0.03 : along);
-          // LED indicator line on some panes
-          if ((i + idx) % 2 === 0) {
-            bBox((i + idx) % 4 === 0 ? m.neonCyan : m.neonAcid, alongX ? ww * 0.72 : 0.04, 0.045, alongX ? 0.04 : ww * 0.72, alongX ? along : fx + nx * 0.075, y + wh * 0.3, alongX ? fz + nz * 0.075 : along, 'VisualOnly', 0, 0, 0, false);
-          }
-        }
-      }
-
-      // Industrial airlock door + graphic canopy on the awning-facing facade.
-      if (def.awning) {
-        const face = def.awning;
-        const alongX = face === 'n' || face === 's';
-        const sign = face === 's' || face === 'e' ? 1 : -1;
-        const doorW = 1.28;
-        const doorH = 2.2;
-        const fx = alongX ? def.x : def.x + sign * (def.w / 2 + 0.035);
-        const fz = alongX ? def.z + sign * (def.d / 2 + 0.035) : def.z;
-        // dark carbon door slab
-        bBox(m.carbon, alongX ? doorW : 0.09, doorH, alongX ? 0.09 : doorW, fx, baseY + doorH / 2, fz, 'VisualOnly');
-        // white/steel door leaves seams
-        bBox(m.anodized, alongX ? 0.06 : 0.11, doorH - 0.14, alongX ? 0.11 : 0.06, fx, baseY + doorH / 2, fz, 'VisualOnly');
-        // glowing airlock frame (neon accent)
-        const nOff = 0.055;
-        for (const s of [-1, 1] as const) {
-          bBox(accent, alongX ? 0.065 : 0.12, doorH + 0.16, alongX ? 0.12 : 0.065, alongX ? fx + s * (doorW / 2 + 0.05) : fx + sign * nOff, baseY + doorH / 2, alongX ? fz + sign * nOff : fz + s * (doorW / 2 + 0.05), 'VisualOnly', 0, 0, 0, false);
-        }
-        bBox(accent, alongX ? doorW + 0.16 : 0.12, 0.065, alongX ? 0.12 : doorW + 0.16, alongX ? fx : fx + sign * nOff, baseY + doorH + 0.06, alongX ? fz + sign * nOff : fz, 'VisualOnly', 0, 0, 0, false);
-        // steel canopy over door
-        const canY = baseY + doorH + 0.95;
-        const cw = alongX ? 2.3 : 1.15;
-        bBox(m.grate, cw, 0.07, 0.78, alongX ? fx : fx + sign * 0.38, canY, alongX ? fz + sign * 0.38 : fz);
-        bBox(m.carbon, alongX ? 2.0 : 0.06, 0.07, alongX ? 0.06 : 2.0, alongX ? fx : fx + sign * 0.03, canY - 0.01, alongX ? fz + sign * 0.03 : fz);
-        // threshold hazard mat
-        const matMesh = tagLayer(new THREE.Mesh(new THREE.PlaneGeometry(alongX ? 1.9 : 0.7, alongX ? 0.7 : 1.9), m.hazardOrange), 'VisualOnly');
-        matMesh.rotation.x = -Math.PI / 2;
-        matMesh.position.set(alongX ? fx : fx + sign * 0.6, baseY + 0.022, alongX ? fz + sign * 0.6 : fz);
-        scene.add(matMesh);
-        // door label sign
-        addWallSign(`LAB ${String((idx % 9) + 1).padStart(2, '0')}`, 'AUTHORIZED PERSONNEL', v === 1 ? COLORS.cyan : v === 2 ? COLORS.magenta : COLORS.acid, 1.2, 0.38, alongX ? fx : fx + sign * 0.05, baseY + doorH + 0.25, alongX ? fz + sign * 0.05 : fz, face);
-      }
-
-      // Giant stencil number / sector callout + hazard base stripe on street-facing sides.
-      const num = String(((idx % 12) + 1)).padStart(2, '0');
-      const sFace: 'n' | 's' | 'e' | 'w' = def.awning && (def.awning === 's' || def.awning === 'n') ? (def.awning === 's' ? 's' : 'n') : idx % 2 === 0 ? 's' : 'e';
-      if (sFace === 's' || sFace === 'n') {
-        const sg = sFace === 's' ? 1 : -1;
-        addStencil(num, v === 1 ? COLORS.cyan : v === 2 ? COLORS.magenta : COLORS.acid, 1.8, 0.9, def.x + (idx % 2 === 0 ? def.w * 0.2 : -def.w * 0.2), baseY + def.h * 0.38, def.z + sg * (def.d / 2 + 0.03), sFace);
-        bBox(v === 1 ? m.hazardOrange : m.hazardAcid, def.w * 0.44, 0.26, 0.04, def.x - def.w * 0.22, baseY + 0.62, def.z + sg * (def.d / 2 + 0.035));
+      // Subdivide long street blocks visually into adjoining Florentine townhouses for authentic silhouette!
+      if (!def.bellTower && def.d >= 11.5) {
+        const segD = def.d / 2;
+        addTownhouseSegment(def.x, baseY, def.z - segD / 2, def.w, segD - 0.04, def.h + 0.35, v, idx, def.awning);
+        addTownhouseSegment(def.x, baseY, def.z + segD / 2, def.w, segD - 0.04, def.h - 0.25, (v + 1) % 3, idx + 7, def.awning);
+      } else if (!def.bellTower && def.w >= 9.6) {
+        const segW = def.w / 2;
+        addTownhouseSegment(def.x - segW / 2, baseY, def.z, segW - 0.04, def.d, def.h + 0.3, v, idx, def.awning);
+        addTownhouseSegment(def.x + segW / 2, baseY, def.z, segW - 0.04, def.d, def.h - 0.3, (v + 2) % 3, idx + 11, def.awning);
       } else {
-        const sg = sFace === 'e' ? 1 : -1;
-        addStencil(num, v === 1 ? COLORS.cyan : v === 2 ? COLORS.magenta : COLORS.acid, 1.8, 0.9, def.x + sg * (def.w / 2 + 0.03), baseY + def.h * 0.38, def.z + (idx % 2 === 0 ? def.d * 0.2 : -def.d * 0.2), sFace);
-        bBox(v === 1 ? m.hazardOrange : m.hazardAcid, 0.04, 0.26, def.d * 0.44, def.x + sg * (def.w / 2 + 0.035), baseY + 0.62, def.z - def.d * 0.22);
+        addTownhouseSegment(def.x, baseY, def.z, def.w, def.d, def.h, v, idx, def.awning);
       }
 
-      // Bell tower landmark → brutalist comms / command tower.
+      // NE Landmark: Giotto's Campanile / Palazzo Vecchio Florentine Bell Tower
       if (def.bellTower) {
-        const towerH = 6.4;
+        const towerH = 9.4;
+        const towerW = 3.1;
         const towerX = def.x - def.w * 0.26;
         const towerZ = def.z + def.d * 0.12;
         const towerBottom = baseY + def.h;
         const towerTop = towerBottom + towerH;
-        bBlock(m.carbonMid, 2.6, towerH, 2.6, towerX, towerBottom + towerH / 2, towerZ, 'VisualOnly', 0, 0.28);
-        bBox(m.concrete, 2.9, 0.32, 2.9, towerX, towerTop + 0.16, towerZ);
-        bBox(m.anodized, 2.2, 0.55, 2.2, towerX, towerTop + 0.6, towerZ);
-        // cyan corner LED strips
-        for (const sx of [-1, 1] as const) {
-          for (const sz of [-1, 1] as const) {
-            bBox(m.neonCyan, 0.06, towerH * 0.72, 0.06, towerX + sx * 1.34, towerBottom + towerH * 0.48, towerZ + sz * 1.34, 'VisualOnly', 0, 0, 0, false);
-          }
+
+        // Marble & Prato serpentine striped tower shaft
+        bBox(m.travertine, towerW, towerH, towerW, towerX, towerBottom + towerH / 2, towerZ);
+        for (let b = 0; b < 5; b++) {
+          const by = towerBottom + 0.9 + b * 1.65;
+          bBox(m.serpentine, towerW + 0.08, 0.22, towerW + 0.08, towerX, by, towerZ);
         }
-        // louver slats
-        for (let i = 0; i < 4; i++) {
-          bBox(m.carbon, 1.6, 0.16, 0.05, towerX, towerBottom + 1.2 + i * 0.42, towerZ - 1.32);
-          bBox(m.carbon, 1.6, 0.16, 0.05, towerX, towerBottom + 1.2 + i * 0.42, towerZ + 1.32);
+        // Dark Gothic bifora belfry openings on all 4 sides + hanging bronze bell
+        const belfryY = towerTop - 1.75;
+        for (const s of [-1, 1] as const) {
+          bBox(m.iron, 1.35, 1.7, 0.12, towerX, belfryY, towerZ + s * (towerW / 2 + 0.02), 'VisualOnly', 0, 0, 0, false);
+          bBox(m.travertine, 0.14, 1.72, 0.18, towerX, belfryY, towerZ + s * (towerW / 2 + 0.04));
+          bBox(m.iron, 0.12, 1.7, 1.35, towerX + s * (towerW / 2 + 0.02), belfryY, towerZ, 'VisualOnly', 0, 0, 0, false);
+          bBox(m.travertine, 0.18, 1.72, 0.14, towerX + s * (towerW / 2 + 0.04), belfryY, towerZ);
         }
-        addWallSign('SECTOR 04', 'RESEARCH CAMPUS // LOCKDOWN', COLORS.cyan, 2.1, 0.66, towerX, towerBottom + towerH * 0.72, towerZ - 1.34, 'n');
-        // antenna mast + acid beacon
-        bBox(m.anodized, 0.14, 3.2, 0.14, towerX, towerTop + 2.4, towerZ);
-        addMesh(new THREE.SphereGeometry(0.2, 12, 10), m.neonAcid, towerX, towerTop + 4.1, towerZ, 'VisualOnly', 0, 0, 0, false);
-        bBox(m.anodized, 1.2, 0.08, 0.08, towerX, towerTop + 3.3, towerZ);
+        addMesh(new THREE.ConeGeometry(0.42, 0.72, 10), m.bronze, towerX, belfryY + 0.05, towerZ);
+
+        // Corbelled stone gallery parapet & terracotta pyramidal spire
+        bBox(m.pietra, towerW + 0.45, 0.44, towerW + 0.45, towerX, towerTop + 0.12, towerZ);
+        bBox(m.travertine, towerW + 0.56, 0.28, towerW + 0.56, towerX, towerTop + 0.48, towerZ);
+        addMesh(new THREE.ConeGeometry(towerW * 0.76, 3.2, 4), m.terracotta, towerX, towerTop + 2.15, towerZ, 'VisualOnly', 0, Math.PI / 4, 0);
+        // Spire finial pole + fluttering Florentine crimson pennant
+        addMesh(new THREE.CylinderGeometry(0.05, 0.07, 2.3, 6), m.gold, towerX, towerTop + 4.4, towerZ);
+        addMesh(new THREE.PlaneGeometry(1.7, 0.82, 4, 2), m.bannerRed, towerX + 0.85, towerTop + 4.85, towerZ, 'VisualOnly', 0, 0, 0, false, false);
       }
       return;
     }
 
     if (def.kind === 'castle') {
       raySolids.push({ box, kind: 'wall' });
-      const wall = bBlock(m.concrete, def.w, def.h, def.d, def.x, baseY + def.h / 2, def.z, 'BulletHitbox', 0, 0.2);
-      wall.receiveShadow = true;
+      // Florentine ashlar courtyard curtain wall with Guelf merlons & stone machicolation cornice
+      bBox(m.pietra, def.w, def.h, def.d, def.x, baseY + def.h / 2, def.z, 'BulletHitbox');
       const topY = baseY + def.h;
-      // carbon cap + angular parapet blocks + cyan/red signal band
-      bBox(m.carbon, def.w + 0.12, 0.24, def.d + 0.12, def.x, topY - 0.16, def.z);
-      bBox(m.neonCyan, def.w + 0.14, 0.055, def.d + 0.14, def.x, topY - 0.36, def.z, 'VisualOnly', 0, 0, 0, false);
-      const countX = Math.max(1, Math.round(def.w / 1.8));
-      const countZ = Math.max(1, Math.round(def.d / 1.8));
-      for (const sz of [-1, 1] as const) {
-        for (let i = 0; i < countX; i += 2) {
-          const mx = def.x - def.w / 2 + ((i + 0.5) * def.w) / countX;
-          bBlock(m.concreteDim, Math.min(0.95, def.w / countX - 0.12), 0.5, 0.42, mx, topY + 0.25, def.z + sz * (def.d / 2 - 0.21), 'VisualOnly', 0, 0.1);
-          if ((i + (sz > 0 ? 1 : 0)) % 4 === 0) {
-            bBox(m.neonOrange, 0.12, 0.08, 0.46, mx, topY + 0.53, def.z + sz * (def.d / 2 - 0.21), 'VisualOnly', 0, 0, 0, false);
-          }
-        }
+      bBox(m.pietraDark, def.w + 0.14, 0.34, def.d + 0.14, def.x, baseY + 0.17, def.z);
+      bBox(m.travertine, def.w + 0.22, 0.22, def.d + 0.22, def.x, topY - 0.14, def.z);
+
+      // Crenellations (merli) along wall crown
+      const alongX = def.w >= def.d;
+      const span = alongX ? def.w : def.d;
+      const count = Math.max(2, Math.round(span / 1.55));
+      for (let i = 0; i < count; i++) {
+        const along = (alongX ? def.x : def.z) - span / 2 + ((i + 0.5) * span) / count;
+        const mw = alongX ? Math.min(0.86, span / count - 0.32) : def.w * 0.42;
+        const md = alongX ? def.d * 0.42 : Math.min(0.86, span / count - 0.32);
+        const mx = alongX ? along : def.x;
+        const mz = alongX ? def.z : along;
+        bBox(m.pietra, mw, 0.62, md, mx, topY + 0.31, mz);
+        bBox(m.terracottaDark, mw + 0.08, 0.1, md + 0.08, mx, topY + 0.66, mz);
       }
-      for (const sx of [-1, 1] as const) {
-        for (let i = 0; i < countZ; i += 2) {
-          const mz = def.z - def.d / 2 + ((i + 0.5) * def.d) / countZ;
-          bBlock(m.concreteDim, 0.42, 0.5, Math.min(0.95, def.d / countZ - 0.12), def.x + sx * (def.w / 2 - 0.21), topY + 0.25, mz, 'VisualOnly', 0, 0.1);
-        }
-      }
-      // dark recessed wall slots + hazard base band + steel buttresses
-      const slitCountX = Math.max(1, Math.floor(def.w / 3.4));
-      for (let i = 0; i < slitCountX; i++) {
-        const mx = def.x - def.w / 2 + ((i + 0.5) * def.w) / slitCountX;
-        for (const sz of [-1, 1] as const) {
-          bBox(m.carbon, 0.9, 0.28, 0.05, mx, topY - def.h * 0.42, def.z + sz * (def.d / 2 + 0.02));
-          if (i === 0) bBox(m.neonCyan, 0.55, 0.06, 0.06, mx, topY - def.h * 0.42, def.z + sz * (def.d / 2 + 0.05), 'VisualOnly', 0, 0, 0, false);
-        }
-      }
-      bBox(m.hazardOrange, def.w + 0.06, 0.2, def.d + 0.06, def.x, baseY + 0.2, def.z);
       return;
     }
 
     if (def.kind === 'ruin') {
       raySolids.push({ box, kind: 'wall' });
-      // Fractured cold alien basalt block with stepped slabs, exposed rebar and moss.
-      const wall = bBlock(m.rockDark, def.w, def.h, def.d, def.x, baseY + def.h / 2, def.z, 'BulletHitbox', 0, 0.22);
-      wall.receiveShadow = true;
-      const moss = addMesh(new THREE.BoxGeometry(def.w * 0.72, 0.13, def.d + 0.05), m.moss, def.x - def.w * 0.05, baseY + def.h + 0.065, def.z);
-      moss.receiveShadow = true;
-      // stepped rock/concrete fragments
-      bBlock(m.rock, def.w * 0.34, 0.36, def.d * 0.6, def.x + def.w * 0.24, baseY + def.h + 0.18, def.z + def.d * 0.12, 'VisualOnly', 0.28, 0.12, 0, 0.18);
-      bBlock(m.rockDark, def.w * 0.2, 0.28, def.d * 0.44, def.x - def.w * 0.26, baseY + def.h + 0.14, def.z - def.d * 0.14, 'VisualOnly', -0.35, 0.1, 0, 0.12);
-      // exposed rebar rods
-      for (let i = 0; i < 4; i++) {
-        const rx = def.x - def.w * 0.32 + i * (def.w * 0.18);
-        addMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.72 + (i % 2) * 0.22, 6), m.metalDark, rx, baseY + def.h + 0.32, def.z - def.d * 0.15, 'VisualOnly', 0.35 + i * 0.12, 0, i * 0.22 - 0.3);
-      }
+      // Weathered Roman/Florentine brick & travertine ruin wall with broken column stubs
+      bBox(m.ruinBrick, def.w, def.h, def.d, def.x, baseY + def.h / 2, def.z, 'BulletHitbox');
+      bBox(m.pietra, def.w + 0.08, 0.36, def.d + 0.08, def.x, baseY + 0.18, def.z);
+      // Stepped weathered masonry crown + mossy stone blocks
+      bBox(m.travertine, def.w * 0.42, 0.34, def.d * 0.85, def.x - def.w * 0.2, baseY + def.h + 0.17, def.z);
+      bBox(m.ruinBrick, def.w * 0.26, 0.24, def.d * 0.72, def.x + def.w * 0.24, baseY + def.h + 0.12, def.z);
+      addMesh(new THREE.CylinderGeometry(0.24, 0.28, 0.68, 10), m.travertine, def.x + def.w * 0.32, baseY + def.h + 0.34, def.z);
       return;
     }
 
     if (def.kind === 'fountain') {
       raySolids.push({ box, kind: 'wall' });
       raySolids.push({ box: centeredBox(def.x, def.h, def.z, 0.7, 1.05, 0.7), kind: 'wall' });
-      // 1:1 half-cover basin (octagonal, exactly h=0.92m), energy pool and holographic beacon.
-      const basin = addMesh(new THREE.CylinderGeometry(1.52, 1.6, def.h, 8), m.carbonMid, def.x, def.h / 2, def.z, 'BulletHitbox');
-      basin.receiveShadow = true;
-      // white concrete rim + hazard ticks
-      const rim = addMesh(new THREE.TorusGeometry(1.5, 0.12, 6, 8), m.concrete, def.x, def.h - 0.02, def.z, 'VisualOnly', Math.PI / 2, Math.PI / 8, 0);
-      rim.castShadow = true;
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-        bBox(i % 2 === 0 ? m.neonCyan : m.neonMagenta, 0.28, 0.06, 0.1, def.x + Math.sin(a) * 1.48, def.h + 0.06, def.z + Math.cos(a) * 1.48, 'VisualOnly', 0, a, 0, false);
-      }
-      const water = addMesh(new THREE.CylinderGeometry(1.32, 1.32, 0.09, 24), m.water, def.x, 0.79, def.z, 'VisualOnly');
-      water.receiveShadow = false;
+      // Octagonal Carrara marble Florentine Piazza Fountain (1:1 half-cover h = 0.92m)
+      addMesh(new THREE.CylinderGeometry(1.56, 1.66, def.h, 8), m.travertine, def.x, def.h / 2, def.z, 'BulletHitbox');
+      addMesh(new THREE.CylinderGeometry(1.74, 1.82, 0.2, 8), m.pietra, def.x, 0.1, def.z);
+      addMesh(new THREE.TorusGeometry(1.54, 0.13, 6, 8), m.pietra, def.x, def.h - 0.03, def.z, 'VisualOnly', Math.PI / 2, Math.PI / 8, 0);
+
+      // Animated turquoise fountain basin water (preserved in dynamicExclude for World.update bob)
+      const water = addMesh(new THREE.CylinderGeometry(1.36, 1.36, 0.08, 24), m.water, def.x, 0.79, def.z, 'VisualOnly', 0, 0, 0, false, false);
+      water.name = 'FL_water_fountain';
       fountainWater = water;
 
-      // central emitter pylon (matches the extra 0.7x0.7x1.05 collider)
-      addMesh(new THREE.CylinderGeometry(0.28, 0.38, 1.05, 8), m.carbon, def.x, def.h + 0.525, def.z, 'BulletHitbox');
-      bBox(m.concrete, 0.62, 0.16, 0.62, def.x, def.h + 1.03, def.z, 'VisualOnly', 0, 0, 0, false);
-      addMesh(new THREE.CylinderGeometry(0.1, 0.14, 0.55, 10), m.anodized, def.x, def.h + 1.35, def.z);
-      addMesh(new THREE.TorusGeometry(0.42, 0.035, 6, 24), m.neonCyan, def.x, def.h + 0.48, def.z, 'VisualOnly', Math.PI / 2, 0, 0, false);
-      addMesh(new THREE.TorusGeometry(0.3, 0.028, 6, 20), m.neonAcid, def.x, def.h + 0.52, def.z, 'VisualOnly', Math.PI / 2, 0, 0.4, false);
-      // holographic diamond head
-      const holo = addMesh(new THREE.OctahedronGeometry(0.32, 0), m.neonCyan, def.x, def.h + 1.95, def.z, 'VisualOnly', 0, 0.3, 0, false);
-      holo.scale.set(1, 1.3, 1);
-      const holo2 = addMesh(new THREE.OctahedronGeometry(0.2, 0), m.neonAcid, def.x, def.h + 1.95, def.z, 'VisualOnly', 0, -0.4, 0, false);
-      holo2.scale.set(1, 1.2, 1);
+      // Sculpted Renaissance double-bowl pedestal + bronze Florentine finial
+      addMesh(new THREE.CylinderGeometry(0.26, 0.38, 1.05, 8), m.travertine, def.x, def.h + 0.525, def.z, 'BulletHitbox');
+      addMesh(new THREE.CylinderGeometry(0.76, 0.32, 0.22, 10), m.travertine, def.x, def.h + 0.98, def.z);
+      addMesh(new THREE.CylinderGeometry(0.16, 0.22, 0.62, 8), m.travertine, def.x, def.h + 1.38, def.z);
+      addMesh(new THREE.CylinderGeometry(0.46, 0.18, 0.16, 10), m.travertine, def.x, def.h + 1.68, def.z);
+      addMesh(new THREE.OctahedronGeometry(0.24, 0), m.bronze, def.x, def.h + 2.02, def.z, 'VisualOnly', 0, Math.PI / 4, 0);
+      addMesh(new THREE.ConeGeometry(0.14, 0.42, 6), m.gold, def.x, def.h + 2.34, def.z);
       return;
     }
 
     if (def.kind === 'barricade') {
       raySolids.push({ box, kind: 'wall' });
-      const baseH = def.h * 0.55;
-      const base = bBlock(m.concreteDim, def.w, baseH, def.d, def.x, baseY + baseH / 2, def.z, 'BulletHitbox', 0, 0.16);
-      base.receiveShadow = true;
-      // carbon steel reinforcement plates
-      bBox(m.carbon, def.w + 0.06, 0.26, def.d + 0.06, def.x, baseY + baseH - 0.14, def.z);
-      bBox(m.hazardOrange, def.w + 0.08, 0.16, def.d + 0.08, def.x, baseY + baseH * 0.45, def.z);
+      // Overturned medieval Tuscan merchant wagon + stacked ashlar stone & iron spikes (>= 2.7m)
+      const baseH = def.h * 0.48;
+      bBox(m.pietra, def.w, baseH, def.d, def.x, baseY + baseH / 2, def.z, 'BulletHitbox');
       const upperH = def.h - baseH;
-      const upper = bBlock(m.carbonMid, def.w * 0.9, upperH, def.d * 0.78, def.x, baseY + baseH + upperH / 2, def.z, 'BulletHitbox', 0, 0.12);
-      upper.receiveShadow = true;
-      for (let i = 0; i < 3; i++) {
-        bBox(m.anodized, def.w * 0.82, 0.12, 0.05, def.x, baseY + baseH + 0.16 + i * (upperH * 0.28), def.z - def.d * 0.4);
+      bBox(m.timber, def.w * 0.92, upperH, def.d * 0.74, def.x, baseY + baseH + upperH / 2, def.z, 'BulletHitbox');
+      // Timber crossbeams & iron-banded spoked wagon wheels
+      bBox(m.timberLight, def.w * 0.96, 0.16, def.d * 0.82, def.x, baseY + baseH + upperH * 0.3, def.z);
+      bBox(m.timberLight, def.w * 0.96, 0.16, def.d * 0.82, def.x, baseY + def.h - 0.14, def.z);
+      const alongX = def.w >= def.d;
+      for (const s of [-0.28, 0.28]) {
+        const wx = alongX ? def.x + def.w * s : def.x + def.w * 0.44;
+        const wz = alongX ? def.z + def.d * 0.44 : def.z + def.d * s;
+        addMesh(
+          new THREE.TorusGeometry(0.58, 0.08, 6, 12),
+          m.timber,
+          wx,
+          baseY + 0.92,
+          wz,
+          'VisualOnly',
+          0,
+          alongX ? 0 : Math.PI / 2,
+          0,
+        );
+        addMesh(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 8), m.iron, wx, baseY + 0.92, wz, 'VisualOnly', alongX ? Math.PI / 2 : 0, 0, alongX ? 0 : Math.PI / 2);
       }
-      bBox(m.neonOrange, def.w * 0.82, 0.06, 0.06, def.x, baseY + baseH + upperH - 0.08, def.z - def.d * 0.41, 'VisualOnly', 0, 0, 0, false);
-      addStencil('X', COLORS.orange, 0.7, 0.7, def.x, baseY + def.h * 0.78, def.z - def.d * 0.4, 'n');
       return;
     }
 
-    // Default: industrial deployable cover crate (half-cover, exact footprint).
+    // Default: medieval iron-bound merchant supply crate (half-cover 0.95–1.0m)
     raySolids.push({ box, kind: 'crate' });
-    const crateMat = houseIndex % 3 === 0 ? m.carbonMid : m.concreteDim;
-    const accent = houseIndex % 3 === 0 ? m.neonCyan : houseIndex % 3 === 1 ? m.neonAcid : m.neonMagenta;
-    houseIndex++;
-    const crate = bBlock(crateMat, def.w, def.h, def.d, def.x, baseY + def.h / 2, def.z, 'BulletHitbox', 0, 0.12);
-    crate.receiveShadow = true;
-    // dark frame bands, hazard base, neon accent
-    bBox(m.carbon, def.w + 0.035, 0.12, def.d + 0.035, def.x, baseY + 0.1, def.z);
-    bBox(m.carbon, def.w + 0.035, 0.14, def.d + 0.035, def.x, baseY + def.h - 0.08, def.z);
-    bBox(accent, def.w * 0.56, 0.055, def.d * 0.62, def.x, baseY + def.h + 0.025, def.z, 'VisualOnly', 0, 0, 0, false);
-    addStencil('C-04', COLORS.acid, Math.min(1.1, def.w * 0.65), Math.min(0.42, def.h * 0.42), def.x, baseY + def.h * 0.5, def.z + def.d / 2 + 0.03, 's');
-    bBox(m.hazardOrange, def.w * 0.5, 0.16, 0.04, def.x - def.w * 0.2, baseY + 0.28, def.z - def.d / 2 - 0.03);
+    const crateIdx = houseIndex++;
+    const crateMat = crateIdx % 2 === 0 ? m.timberLight : m.timber;
+    bBox(crateMat, def.w, def.h, def.d, def.x, baseY + def.h / 2, def.z, 'BulletHitbox');
+    // Corner iron straps & top cross battens
+    bBox(m.iron, def.w + 0.04, 0.09, def.d + 0.04, def.x, baseY + 0.12, def.z);
+    bBox(m.iron, def.w + 0.04, 0.09, def.d + 0.04, def.x, baseY + def.h - 0.1, def.z);
+    // Draped colored Florentine merchant cloth over half the crate
+    bBox(
+      crateIdx % 3 === 0 ? m.awningRed : crateIdx % 3 === 1 ? m.awningBlue : m.travertine,
+      def.w * 0.52,
+      0.04,
+      def.d + 0.06,
+      def.x + def.w * 0.14,
+      baseY + def.h + 0.02,
+      def.z,
+      'VisualOnly',
+      0,
+      0,
+      0,
+      false,
+    );
   };
 
   for (const solid of ITALIAN_SOLIDS) addSolid(solid);
 
   // -------------------------------------------------------------------------
-  // 5. Perimeter concrete barrier, brutalist signal pylons, alien terrain edges
+  // 4B. Street Dressing: Cypresses, Olive Planters, Riverbank Bollards, Market Stalls (VisualOnly)
+  // -------------------------------------------------------------------------
+  // Tall Tuscan cypresses behind North Ruins & NE Palazzo Courtyard
+  const cypressSpots: Array<[number, number, number, number]> = [
+    [-14.2, 0, -22.2, 6.2],
+    [-1.2, 0, -22.4, 5.8],
+    [8.2, 0, -22.5, 6.4],
+    [33.8, ITALIAN_CASTLE_HEIGHT, -22.2, 5.6],
+    [34.2, ITALIAN_CASTLE_HEIGHT, -12.6, 5.2],
+    [-33.6, 0, -21.8, 6.0],
+    [-33.6, 0, 14.5, 5.5],
+  ];
+  for (const [cx, cy, cz, ch] of cypressSpots) addCypress(cx, cy, cz, ch, 0.68);
+
+  // Overhead medieval guild pennants strung across East Alley & West Port Passage (high above eye level!)
+  const addStreetGarland = (x1: number, z1: number, x2: number, z2: number, y: number, count: number) => {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const yaw = Math.atan2(dx, dz);
+    addMesh(
+      new THREE.CylinderGeometry(0.02, 0.02, len, 5),
+      m.iron,
+      (x1 + x2) / 2,
+      y,
+      (z1 + z2) / 2,
+      'VisualOnly',
+      Math.PI / 2,
+      yaw,
+      0,
+      false,
+      false,
+    );
+    for (let i = 1; i <= count; i++) {
+      const t = i / (count + 1);
+      const sag = Math.sin(t * Math.PI) * 0.32;
+      addMesh(
+        new THREE.ConeGeometry(0.24, 0.52, 3),
+        i % 2 === 0 ? m.awningRed : m.awningBlue,
+        x1 + dx * t,
+        y - sag - 0.26,
+        z1 + dz * t,
+        'VisualOnly',
+        Math.PI,
+        yaw,
+        0,
+        false,
+        false,
+      );
+    }
+  };
+  addStreetGarland(16.4, 2.5, 28.6, 2.5, 5.1, 7);
+  addStreetGarland(16.4, 6.2, 28.6, 6.2, 5.1, 7);
+  addStreetGarland(-30.4, 2.8, -23.3, 2.8, 4.9, 5);
+  addStreetGarland(-17.5, -6.5, -8.8, -6.5, 5.0, 5);
+
+  // Subtle heraldic spawn markers (stone inlay discs, no neon rings)
+  for (const s of ITALIAN_TEAM_SPAWNS.blue) {
+    addMesh(new THREE.RingGeometry(0.42, 0.56, 16), m.awningBlue, s.x, 0.02, s.z, 'VisualOnly', -Math.PI / 2, 0, 0, false, false);
+  }
+  for (const s of ITALIAN_TEAM_SPAWNS.red) {
+    addMesh(new THREE.RingGeometry(0.42, 0.56, 16), m.awningRed, s.x, ITALIAN_CASTLE_HEIGHT + 0.025, s.z, 'VisualOnly', -Math.PI / 2, 0, 0, false, false);
+  }
+
+  // -------------------------------------------------------------------------
+  // 5. Open Perimeter Seawalls & Low Florentine City Wall (No Concrete Box!)
   // -------------------------------------------------------------------------
   const t = WALL_THICKNESS;
   const fullW = ITALIAN_HALF_X * 2 + t * 2;
   const fullD = ITALIAN_HALF_Z * 2 + t * 2;
-  const addPerimeterBarrier = (x: number, z: number, w: number, d: number, h: number, mat: THREE.Material) => {
-    const mmat = tagLayer(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), 'OutOfBounds');
-    mmat.position.set(x, h / 2, z);
-    mmat.castShadow = true;
-    mmat.receiveShadow = true;
-    scene.add(mmat);
+
+  const addBoundaryCollider = (x: number, z: number, w: number, d: number, h: number) => {
     const bBoxCol = centeredBox(x, 0, z, w, h, d);
     boundaryBoxes.push(bBoxCol);
     raySolids.push({ box: bBoxCol, kind: 'wall' });
   };
-  // North & East tall clean precast walls + carbon caps + cyan safety band
-  addPerimeterBarrier(0, -ITALIAN_HALF_Z - t / 2, fullW, t, 5.2, m.concrete);
-  addPerimeterBarrier(ITALIAN_HALF_X + t / 2, 0, t, fullD, 5.2, m.concrete);
-  // West & South 1.65m low carbon/concrete seawall barriers
-  addPerimeterBarrier(-ITALIAN_HALF_X - t / 2, 0, t, fullD, 1.65, m.carbonMid);
-  addPerimeterBarrier(0, ITALIAN_HALF_Z + t / 2, fullW, t, 1.65, m.carbonMid);
 
-  // wall caps & hazard stripes on top (visual only)
-  bBox(m.carbon, fullW, 0.24, t + 0.14, 0, 5.14, -ITALIAN_HALF_Z - t / 2);
-  bBox(m.neonCyan, fullW - 0.8, 0.06, 0.1, 0, 4.72, -ITALIAN_HALF_Z - 0.1, 'VisualOnly', 0, 0, 0, false);
-  bBox(m.carbon, t + 0.14, 0.24, fullD, ITALIAN_HALF_X + t / 2, 5.14, 0);
-  bBox(m.neonCyan, 0.1, 0.06, fullD - 0.8, ITALIAN_HALF_X - 0.1, 4.72, 0, 'VisualOnly', 0, 0, 0, false);
-  bBox(m.carbon, t + 0.12, 0.18, fullD, -ITALIAN_HALF_X - t / 2, 1.62, 0);
-  bBox(m.hazardAcid, 0.1, 0.11, fullD - 1, -ITALIAN_HALF_X + 0.01, 1.44, 0);
-  bBox(m.carbon, fullW, 0.18, t + 0.12, 0, 1.62, ITALIAN_HALF_Z + t / 2);
-  bBox(m.hazardAcid, fullW - 1, 0.11, 0.1, 0, 1.44, ITALIAN_HALF_Z - 0.01);
+  // North & East: 3.1m weathered Florentine stone city wall with blind arches & terracotta coping
+  // (low enough to reveal the Duomo Dome, distant towers, and Tuscan hills!)
+  const cityWallH = 3.1;
+  bBox(m.pietra, fullW, cityWallH, t, 0, cityWallH / 2, -ITALIAN_HALF_Z - t / 2, 'OutOfBounds');
+  bBox(m.terracottaDark, fullW + 0.2, 0.22, t + 0.24, 0, cityWallH + 0.11, -ITALIAN_HALF_Z - t / 2, 'OutOfBounds');
+  addBoundaryCollider(0, -ITALIAN_HALF_Z - t / 2, fullW, t, 5.2);
 
-  // Signage on interior of perimeter walls
-  addWallSign('SECTOR 04', 'MARATHON FIELD TEST // EAST WALL', COLORS.cyan, 5.4, 1.65, ITALIAN_HALF_X - 0.03, 3.25, 8.4, 'w');
-  addWallSign('CAUTION', 'LIVE TEST ZONE // AUTHORIZED UNITS ONLY', COLORS.orange, 4.8, 1.45, -ITALIAN_HALF_X + 0.03, 3.0, -2.2, 'e');
-  addStencil('07', COLORS.acid, 3.2, 1.6, 6.0, 3.1, -ITALIAN_HALF_Z + 0.06, 's');
-  addStencil('09', COLORS.magenta, 3.2, 1.6, 31.0, 3.1, ITALIAN_HALF_Z - 0.06, 'n');
+  bBox(m.pietra, t, cityWallH, fullD, ITALIAN_HALF_X + t / 2, cityWallH / 2, 0, 'OutOfBounds');
+  bBox(m.terracottaDark, t + 0.24, 0.22, fullD + 0.2, ITALIAN_HALF_X + t / 2, cityWallH + 0.11, 0, 'OutOfBounds');
+  addBoundaryCollider(ITALIAN_HALF_X + t / 2, 0, t, fullD, 5.2);
 
-  // Concrete buttresses / truss fins along the north wall (visual rhythm).
-  for (let x = -30; x <= 30; x += 10) {
-    bBox(m.carbonMid, 0.72, 5.2, 0.08, x, 2.6, -ITALIAN_HALF_Z + 0.04);
-    bBox(m.anodized, 0.8, 0.16, 0.1, x, 5.18, -ITALIAN_HALF_Z + 0.05);
+  // Stone pilasters along North & East walls for visual rhythm
+  for (let x = -32; x <= 32; x += 6.4) {
+    bBox(m.pietraDark, 0.56, cityWallH + 0.15, 0.24, x, cityWallH / 2, -ITALIAN_HALF_Z - 0.04, 'OutOfBounds');
   }
-  for (let z = -18; z <= 18; z += 9) {
-    bBox(m.carbonMid, 0.08, 5.2, 0.72, ITALIAN_HALF_X - 0.04, 2.6, z);
-    bBox(m.anodized, 0.1, 0.16, 0.8, ITALIAN_HALF_X - 0.05, 5.18, z);
+  for (let z = -20; z <= 20; z += 6.4) {
+    bBox(m.pietraDark, 0.24, cityWallH + 0.15, 0.56, ITALIAN_HALF_X + 0.04, cityWallH / 2, z, 'OutOfBounds');
   }
 
-  // Corner signal pylons (replacing Mediterranean watchtowers) — visual only outside play bounds.
-  const towerCoords: Array<[number, number]> = [
-    [15.6, -26.4],
-    [38.6, -26.4],
-    [38.6, -9.6],
-    [-13.8, -26.4],
-  ];
-  towerCoords.forEach(([tx, tz], index) => {
-    const accent = index % 2 === 0 ? m.neonAcid : m.neonCyan;
-    bBlock(m.concrete, 3.4, 8.2, 3.4, tx, 4.1, tz, 'VisualOnly', 0, 0.32);
-    bBox(m.carbon, 3.8, 0.5, 3.8, tx, 8.3, tz);
-    bBlock(m.carbonMid, 2.4, 2.4, 2.4, tx, 9.7, tz, 'VisualOnly', 0, 0.25);
-    bBox(accent, 2.5, 0.12, 2.5, tx, 8.62, tz, 'VisualOnly', 0, 0, 0, false);
-    bBox(m.anodized, 0.16, 4.2, 0.16, tx, 12.1, tz);
-    addMesh(new THREE.SphereGeometry(0.22, 10, 8), accent, tx, 14.3, tz, 'VisualOnly', 0, 0, 0, false);
-    addStencil(index % 2 === 0 ? '01' : '02', index % 2 === 0 ? COLORS.acid : COLORS.cyan, 1.5, 0.8, tx, 5.8, tz + 1.73, 's');
-  });
+  // West & South: Low irregular Florentine Arno riverbank stone parapet (1.28–1.55m) opening onto the Arno River!
+  const riverWallH = 1.38;
+  bBox(m.pietra, t, riverWallH, fullD, -ITALIAN_HALF_X - t / 2, riverWallH / 2, 0, 'OutOfBounds');
+  bBox(m.travertine, t + 0.18, 0.14, fullD + 0.1, -ITALIAN_HALF_X - t / 2, riverWallH + 0.07, 0, 'OutOfBounds');
+  addBoundaryCollider(-ITALIAN_HALF_X - t / 2, 0, t, fullD, 1.65);
 
-  // Distant brutalist megastructure silhouettes in fog.
-  const farMat = track(
-    new THREE.MeshStandardMaterial({
-      color: '#aebac4',
-      roughness: 0.95,
-      metalness: 0.05,
-      envMapIntensity: 0.3,
-    }),
-  ) as THREE.MeshStandardMaterial;
-  farMat.userData.worldRealistic = true;
-  const farBlocks: Array<[number, number, number, number]> = [
-    [-62, -54, 16, 42], [-28, -68, 22, 55], [18, -72, 14, 38], [58, -58, 18, 48],
-    [72, -12, 16, 34], [68, 26, 20, 44], [30, 58, 24, 36], [-20, 62, 16, 30], [-66, 30, 18, 38], [-74, -10, 12, 28],
-  ];
-  farBlocks.forEach(([fx, fz, fw, fh], i) => {
-    bBlock(farMat, fw, fh, fw * 0.8, fx, fh / 2 - 2, fz, 'VisualOnly', (i % 3) * 0.22, fw * 0.2);
-    if (i % 2 === 0) {
-      bBox(m.carbonMid, fw * 0.45, fh * 0.35, fw * 0.42, fx + fw * 0.2, fh * 0.82 - 2, fz);
-    }
-  });
+  bBox(m.pietra, fullW, riverWallH, t, 0, riverWallH / 2, ITALIAN_HALF_Z + t / 2, 'OutOfBounds');
+  bBox(m.travertine, fullW + 0.1, 0.14, t + 0.18, 0, riverWallH + 0.07, ITALIAN_HALF_Z + t / 2, 'OutOfBounds');
+  addBoundaryCollider(0, ITALIAN_HALF_Z + t / 2, fullW, t, 1.65);
 
-  // Snow-capped alpine range surrounding the research campus (cold alien peaks in the fog).
-  const snowCapTex = canvasTexture(
-    256,
-    256,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#edf3f7';
-      ctx.fillRect(0, 0, w, h);
-      const srng = mulberry32(2718);
-      for (let i = 0; i < 18; i++) {
-        const x = srng() * w;
-        const y = srng() * h;
-        const r = 16 + srng() * 38;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, srng() > 0.5 ? 'rgba(170,193,211,0.32)' : 'rgba(255,255,255,0.55)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(x - r, y - r, r * 2, r * 2);
-      }
-    },
-    { repeat: [2, 2], srgb: true },
-  );
-  snowCapTex.wrapS = THREE.RepeatWrapping;
-  snowCapTex.wrapT = THREE.RepeatWrapping;
-  const mountainRockMat = track(
-    standardMaterial('#8c99a5', { map: makeRockTexture(), roughness: 0.95, metalness: 0.02, envMapIntensity: 0.35 }),
-  ) as THREE.MeshStandardMaterial;
-  mountainRockMat.userData.worldRealistic = true;
-  const snowCapMat = track(
-    standardMaterial('#f0f5f8', {
-      map: snowCapTex,
-      roughness: 0.86,
-      metalness: 0.0,
-      envMapIntensity: 0.55,
-      emissive: new THREE.Color('#5d7388'),
-      emissiveIntensity: 0.12,
-    }),
-  ) as THREE.MeshStandardMaterial;
-  snowCapMat.userData.worldRealistic = true;
-  const addSnowMountain = (mx: number, mz: number, radius: number, height: number, seed: number) => {
-    const local = mulberry32(seed);
-    const group = new THREE.Group();
-    group.position.set(mx, -1.4, mz);
-    group.rotation.y = local() * Math.PI * 2;
-    const addPeak = (ox: number, oz: number, r: number, h: number, snow = true) => {
-      const sides = 6 + Math.floor(local() * 3);
-      const rock = new THREE.Mesh(new THREE.ConeGeometry(r, h, sides, 3), mountainRockMat);
-      rock.position.set(ox, h / 2, oz);
-      rock.scale.z = 0.78 + local() * 0.3;
-      rock.castShadow = false;
-      rock.receiveShadow = false;
-      group.add(rock);
-      if (snow) {
-        const capH = h * (0.34 + local() * 0.1);
-        const capR = r * (capH / h) * 1.08 + 0.5;
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(capR, capH, sides, 2), snowCapMat);
-        cap.position.set(ox, h - capH / 2 + 0.25, oz);
-        cap.scale.z = rock.scale.z;
-        cap.castShadow = false;
-        cap.receiveShadow = false;
-        group.add(cap);
-      }
-    };
-    addPeak(0, 0, radius, height, true);
-    addPeak(radius * 0.55, radius * 0.22, radius * 0.56, height * 0.62, true);
-    addPeak(-radius * 0.48, -radius * 0.18, radius * 0.48, height * 0.54, true);
-    scene.add(group);
-  };
-  const mountainSpecs: Array<[number, number, number, number]> = [
-    [-58, -52, 20, 27], [-24, -62, 25, 36], [12, -58, 21, 31], [44, -50, 18, 24],
-    [62, -22, 20, 30], [60, 12, 18, 26], [56, 40, 20, 29], [26, 56, 19, 27],
-    [-8, 62, 24, 34], [-40, 54, 19, 26], [-62, 26, 18, 25], [-64, -14, 21, 31],
-    [-82, -38, 28, 41], [78, -42, 26, 39], [76, 34, 25, 36], [-10, 84, 30, 43],
-  ];
-  mountainSpecs.forEach(([mx, mz, radius, height], i) => addSnowMountain(mx, mz, radius, height, 700 + i * 17));
-
-  // Jagged cold alien rock formations + moss shelves outside the walls.
-  const rng = mulberry32(9042);
-  const rockPositions: Array<[number, number, number, number]> = [
-    [-44, 16, 6.5, 5.8], [-46, -14, 8, 8.5], [-24, -33, 7, 6.4], [4, -36, 9, 9.2],
-    [28, -36, 6, 5.4], [48, -22, 7.5, 7.2], [49, 6, 6, 5.2], [30, 34, 8, 6.8],
-    [-4, 36, 7, 5.6], [-28, 34, 6, 4.8], [-46, 4, 5.5, 4.6], [14, 38, 5.5, 4.4],
-  ];
-  rockPositions.forEach(([rx, rz, rw, rh], i) => {
-    const rock = bBlock(i % 3 === 0 ? m.rock : m.rockDark, rw, rh, rw * (0.72 + (i % 4) * 0.08), rx, rh / 2 - 0.4, rz, 'VisualOnly', rng() * 1.4, rw * 0.22, (rng() - 0.5) * 0.18, (rng() - 0.5) * 0.16);
-    rock.castShadow = false;
-    const cap = bBlock(i % 2 === 0 ? snowCapMat : m.moss, rw * 0.58, 0.22, rw * 0.44, rx + (rng() - 0.5) * 1.2, rh * 0.94 - 0.4, rz + (rng() - 0.5) * 1.2, 'VisualOnly', rng() * 1.2, 0.14);
-    cap.castShadow = false;
-  });
-
-  // Low mist sheets for atmospheric perspective near edge lanes.
-  const mistTex = canvasTexture(256, 256, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
-    g.addColorStop(0, 'rgba(220,235,245,0.5)');
-    g.addColorStop(0.6, 'rgba(220,235,245,0.18)');
-    g.addColorStop(1, 'rgba(220,235,245,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-  }, { srgb: true });
-  const mistMat = track(
-    new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }),
-  ) as THREE.MeshBasicMaterial;
-  mistMat.userData.worldRealistic = true;
-  const mistSpots: Array<[number, number, number, number, number]> = [
-    [-27, 1.2, -20, 16, 3.2], [29, 1.4, -19, 15, 3], [-8, 1.0, 21.8, 17, 2.6], [24, 1.2, 18, 14, 2.8],
-  ];
-  for (const [mx, my, mz, mw, mh] of mistSpots) {
-    const mist = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), mistMat);
-    mist.position.set(mx, my, mz);
-    mist.rotation.y = Math.atan2(-mx, -mz);
-    mist.renderOrder = 4;
-    scene.add(mist);
+  // Irregular stone parapet piers & wrought-iron lamps along the Arno promenade
+  for (let x = -32; x <= 32; x += 8) {
+    const hVar = 1.62 + ((Math.abs(x) * 7) % 3) * 0.08;
+    bBox(m.pietraDark, 0.85, hVar, t + 0.22, x, hVar / 2, ITALIAN_HALF_Z + t / 2, 'OutOfBounds');
+    bBox(m.travertine, 0.96, 0.14, t + 0.34, x, hVar + 0.07, ITALIAN_HALF_Z + t / 2, 'OutOfBounds');
+    if (x % 16 === 0) addHangingLantern(x, hVar + 0.95, ITALIAN_HALF_Z + t / 2, 'down');
   }
-
-  // Subtle spawn pad rings: acid/cyan for Blue, magenta/orange for Red.
-  const bluePadMat = track(
-    new THREE.MeshBasicMaterial({ color: COLORS.acid, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
-  ) as THREE.MeshBasicMaterial;
-  bluePadMat.userData.worldRealistic = true;
-  const redPadMat = track(
-    new THREE.MeshBasicMaterial({ color: COLORS.magenta, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
-  ) as THREE.MeshBasicMaterial;
-  redPadMat.userData.worldRealistic = true;
-  for (const s of ITALIAN_TEAM_SPAWNS.blue) {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.6, 20), bluePadMat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(s.x, 0.026, s.z);
-    scene.add(ring);
-  }
-  for (const s of ITALIAN_TEAM_SPAWNS.red) {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.6, 20), redPadMat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(s.x, ITALIAN_CASTLE_HEIGHT + 0.045, s.z);
-    scene.add(ring);
+  for (let z = -20; z <= 20; z += 8) {
+    const hVar = 1.6 + ((Math.abs(z) * 5) % 3) * 0.08;
+    bBox(m.pietraDark, t + 0.22, hVar, 0.85, -ITALIAN_HALF_X - t / 2, hVar / 2, z, 'OutOfBounds');
+    bBox(m.travertine, t + 0.34, 0.14, 0.96, -ITALIAN_HALF_X - t / 2, hVar + 0.07, z, 'OutOfBounds');
   }
 
   // -------------------------------------------------------------------------
-  // 6. Interactive health pickup pad (same runtime contract)
+  // 6. 360° Florentine Outer Vista: Arno River, Ponte Vecchio, Duomo Dome & Tuscan Hills
+  // -------------------------------------------------------------------------
+  // Animated Arno River water plane surrounding the South & West quays
+  const arnoPlane = addMesh(
+    new THREE.PlaneGeometry(360, 360),
+    m.water,
+    -24,
+    -0.58,
+    24,
+    'VisualOnly',
+    -Math.PI / 2,
+    0,
+    0,
+    false,
+    false,
+  );
+  arnoPlane.name = 'FL_water_arno';
+
+  // Moored medieval wooden river barges along the South & West Arno embankment
+  const bargeSpots: Array<[number, number, number]> = [
+    [-26, 30.5, 0.12],
+    [-8, 31.2, -0.08],
+    [12, 30.8, 0.18],
+    [-43.5, 10, 1.48],
+    [-44.0, -8, 1.64],
+  ];
+  for (const [bx, bz, rot] of bargeSpots) {
+    const g = new THREE.Group();
+    g.position.set(bx, -0.35, bz);
+    g.rotation.y = rot;
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.9, 2.2), m.timber);
+    const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.75, 1.4), m.awningRed);
+    cargo.position.set(0.5, 0.7, 0);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.6, 6), m.timberLight);
+    mast.position.set(-1.1, 2.0, 0);
+    g.add(hull, cargo, mast);
+    scene.add(g);
+  }
+
+  // Iconic Ponte Vecchio arched stone bridge with overhanging goldsmith shops across the South Arno!
+  {
+    const bz = 52;
+    const bridgeW = 84;
+    bBox(m.pietra, bridgeW, 4.2, 7.6, -4, 1.5, bz, 'VisualOnly', 0, 0, 0, false);
+    // Three wide stone piers dropping into the river
+    for (const px of [-26, -4, 18]) {
+      bBox(m.pietraDark, 3.6, 5.2, 8.6, px, 1.2, bz, 'VisualOnly', 0, 0, 0, false);
+    }
+    // Colorful medieval overhanging shops along both sides of Ponte Vecchio
+    const shopColors = [m.stuccoOchre, m.stuccoSienna, m.stuccoCream];
+    for (let i = 0; i < 11; i++) {
+      const sx = -39 + i * 6.8;
+      const sh = 3.8 + (i % 3) * 0.75;
+      bBox(shopColors[i % 3], 6.3, sh, 8.4, sx, 3.6 + sh / 2, bz, 'VisualOnly', 0, 0, 0, false);
+      addMesh(makePitchedRoofGeometry(6.6, 8.9, 1.35, 0.22), i % 2 === 0 ? m.terracotta : m.terracottaDark, sx, 3.6 + sh, bz, 'VisualOnly', 0, 0, 0, false, false);
+    }
+    // Central open panoramic gallery arch on Ponte Vecchio
+    bBox(m.travertine, 9.2, 4.6, 8.6, -4, 5.9, bz, 'VisualOnly', 0, 0, 0, false);
+    addMesh(makePitchedRoofGeometry(9.6, 9.0, 1.6, 0.2), m.terracotta, -4, 8.2, bz, 'VisualOnly', 0, 0, 0, false, false);
+  }
+
+  // Iconic Florentine Duomo (Santa Maria del Fiore) red terracotta octagonal dome rising to the NE!
+  {
+    const dx = 56;
+    const dz = -64;
+    // Marble octagonal drum with round oculi
+    addMesh(new THREE.CylinderGeometry(13.5, 14.2, 16, 8), m.travertine, dx, 7.5, dz, 'VisualOnly', 0, Math.PI / 8, 0, false, false);
+    addMesh(new THREE.CylinderGeometry(13.9, 13.9, 1.2, 8), m.serpentine, dx, 14.6, dz, 'VisualOnly', 0, Math.PI / 8, 0, false, false);
+    // Terracotta ribbed octagonal cupola (Brunelleschi's Dome)
+    const domeLower = addMesh(new THREE.CylinderGeometry(9.6, 13.6, 10.5, 8), m.terracotta, dx, 20.6, dz, 'VisualOnly', 0, Math.PI / 8, 0, false, false);
+    domeLower.name = 'FL_duomo_dome';
+    addMesh(new THREE.CylinderGeometry(3.2, 9.6, 8.2, 8), m.terracotta, dx, 29.8, dz, 'VisualOnly', 0, Math.PI / 8, 0, false, false);
+    // White marble vertical ribs along the 8 corners of the dome
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      addMesh(
+        new THREE.BoxGeometry(0.65, 19.5, 0.9),
+        m.travertine,
+        dx + Math.cos(a) * 9.8,
+        24.2,
+        dz + Math.sin(a) * 9.8,
+        'VisualOnly',
+        0,
+        -a,
+        -0.36,
+        false,
+        false,
+      );
+    }
+    // White marble cupola lantern + golden orb & cross
+    addMesh(new THREE.CylinderGeometry(2.3, 2.7, 5.4, 8), m.travertine, dx, 36.2, dz, 'VisualOnly', 0, 0, 0, false, false);
+    addMesh(new THREE.ConeGeometry(2.5, 3.8, 8), m.travertine, dx, 40.7, dz, 'VisualOnly', 0, 0, 0, false, false);
+    addMesh(new THREE.SphereGeometry(0.95, 8, 6), m.gold, dx, 43.2, dz, 'VisualOnly', 0, 0, 0, false, false);
+  }
+
+  // Distant Florentine palazzi rooftops & medieval stone towers beyond North & East city walls
+  const bgHouses: Array<[number, number, number, number, number, number]> = [
+    [-46, -38, 12, 10, 11, 0],
+    [-28, -42, 14, 11, 13, 1],
+    [-8, -44, 15, 12, 10, 2],
+    [14, -44, 13, 10, 12, 0],
+    [36, -42, 12, 11, 14, 2],
+    [54, -22, 12, 14, 12, 1],
+    [54, 4, 14, 13, 11, 0],
+    [52, 26, 13, 12, 10, 2],
+    [-54, -24, 11, 12, 10, 1],
+  ];
+  for (const [hx, hz, hw, hd, hh, v] of bgHouses) {
+    bBox(stuccoVariants[v % 3], hw, hh, hd, hx, hh / 2 - 1, hz, 'VisualOnly', 0, 0, 0, false);
+    addMesh(makePitchedRoofGeometry(hw + 0.8, hd + 0.8, 2.4, 0.25), v % 2 === 0 ? m.terracotta : m.terracottaDark, hx, hh - 1, hz, 'VisualOnly', 0, 0, 0, false, false);
+  }
+
+  // Reuse DE_CASTLE distant royal keep skyline on the far northern ridge for world continuity!
+  const distantKeep = new THREE.Group();
+  distantKeep.position.set(-22, 4, -46);
+  distantKeep.scale.setScalar(1.05);
+  const skylineMat = addCastleSkyline(distantKeep as unknown as THREE.Scene);
+  track(skylineMat);
+  scene.add(distantKeep);
+
+  // Rolling sunlit Tuscan cypress hills framing the 360° horizon (replaces alpine snow mountains!)
+  const hillSpecs: Array<[number, number, number, number, boolean]> = [
+    [-95, -82, 54, 24, false],
+    [-34, -92, 62, 29, false],
+    [26, -95, 58, 26, false],
+    [88, -78, 56, 28, false],
+    [104, -18, 54, 25, true],
+    [102, 44, 58, 27, false],
+    [54, 96, 62, 24, true],
+    [-12, 102, 68, 26, false],
+    [-76, 88, 56, 23, true],
+    [-106, 30, 58, 25, false],
+    [-104, -30, 56, 26, true],
+  ];
+  for (const [hx, hz, hr, hh, far] of hillSpecs) {
+    const hill = addMesh(
+      new THREE.SphereGeometry(hr, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      far ? m.hillFar : m.hillNear,
+      hx,
+      -4.5,
+      hz,
+      'VisualOnly',
+      0,
+      hx * 0.05,
+      0,
+      false,
+      false,
+    );
+    hill.name = 'FL_vista_hill';
+    hill.scale.set(1.25, hh / hr, 0.95);
+    // Decorative cypress ridges silhouetted along the hill crests
+    for (let k = -1; k <= 1; k++) {
+      addCypress(hx + k * 7.5, hh * 0.58 - 4.5, hz + (k % 2) * 4, 7.5, 1.05, false);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 7. Interactive Renaissance Apothecary Health Pad (exact runtime contract)
   // -------------------------------------------------------------------------
   const healthPads: HealthPadVisual[] = [];
-  const padBaseMat = track(
-    new THREE.MeshStandardMaterial({ color: '#222a30', roughness: 0.42, metalness: 0.6, envMapIntensity: 1.1 }),
-  ) as THREE.MeshStandardMaterial;
-  padBaseMat.userData.worldRealistic = true;
   const padGlowMat = track(
-    new THREE.MeshBasicMaterial({ color: COLORS.cyan, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
-  ) as THREE.MeshBasicMaterial;
+    new THREE.MeshBasicMaterial({
+      color: '#5ec99a',
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }),
+  );
   padGlowMat.userData.worldRealistic = true;
   const crossMat = track(
-    new THREE.MeshStandardMaterial({
-      color: '#0a2a31',
-      roughness: 0.25,
-      metalness: 0.25,
-      emissive: new THREE.Color(COLORS.cyan),
-      emissiveIntensity: 2.0,
+    new THREE.MeshToonMaterial({
+      color: '#5ec99a',
+      emissive: new THREE.Color('#2fb47a'),
+      emissiveIntensity: 1.4,
     }),
-  ) as THREE.MeshStandardMaterial;
+  );
   crossMat.userData.worldRealistic = true;
-  const kitMat = track(
-    new THREE.MeshStandardMaterial({ color: '#dfe4e6', roughness: 0.45, metalness: 0.15, map: makeConcreteTexture('#dfe3e2', 'rgba(70,82,88,0.35)', 61) }),
-  ) as THREE.MeshStandardMaterial;
-  kitMat.userData.worldRealistic = true;
 
   for (const def of ITALIAN_HEALTH_PADS) {
-    const base = addMesh(new THREE.CylinderGeometry(0.88, 0.98, 0.14, 6), padBaseMat, def.x, 0.07, def.z);
-    base.receiveShadow = true;
-    bBox(m.concrete, 1.26, 0.12, 0.34, def.x, 0.06, def.z, 'VisualOnly', 0, Math.PI / 4, 0);
-    const ringMesh = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.84, 24), padGlowMat);
+    addMesh(new THREE.CylinderGeometry(0.86, 0.98, 0.14, 8), m.travertine, def.x, 0.07, def.z);
+    addMesh(new THREE.CylinderGeometry(0.72, 0.78, 0.04, 8), m.pietraDark, def.x, 0.14, def.z);
+    const ringMesh = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.82, 24), padGlowMat);
     ringMesh.rotation.x = -Math.PI / 2;
-    ringMesh.position.set(def.x, 0.15, def.z);
+    ringMesh.position.set(def.x, 0.165, def.z);
     scene.add(ringMesh);
 
     const floatingGroup = new THREE.Group();
     floatingGroup.position.set(def.x, 0.88, def.z);
-    const boxMesh = new THREE.Mesh(chamferedBlockGeometry(0.58, 0.42, 0.3, 0.05), kitMat);
-    boxMesh.castShadow = true;
-    floatingGroup.add(boxMesh);
-    const band = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.32), m.carbon);
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.4, 0.3), m.travertine);
+    chest.castShadow = true;
+    floatingGroup.add(chest);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.32), m.gold);
     band.position.y = 0.12;
     floatingGroup.add(band);
-    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.31), crossMat);
-    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.32, 0.31), crossMat);
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.32), crossMat);
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.3, 0.32), crossMat);
     floatingGroup.add(crossH, crossV);
     scene.add(floatingGroup);
     healthPads.push({ def, floatingGroup, ringMesh, cooldownUntil: 0 });
   }
 
-  // Mark all materials created here so the generic map material pass keeps their authored PBR look.
-  scene.traverse((obj) => {
-    const mesh = obj as THREE.Mesh;
-    if (!mesh.material) return;
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    for (const mat of mats) mat.userData.worldRealistic = true;
-  });
-
+  // Batch static meshes by material while keeping dynamic fountain water & health pads separate.
   const dynamicExclude = new Set<THREE.Object3D>();
   if (fountainWater) dynamicExclude.add(fountainWater);
   for (const hp of healthPads) {
@@ -1907,6 +1837,22 @@ export function buildItalianTown(
     dynamicExclude.add(hp.ringMesh);
   }
   mergeGroupByMaterial(scene, { exclude: dynamicExclude });
+
+  // Hand-drawn sepia ink contours matching DE_CASTLE & Royal Dock (skip sky, floors, water, hills, foliage).
+  addInkOutlines(scene, {
+    width: 0.00165,
+    maxWidth: 0.064,
+    color: '#2B241E',
+    skip: (mesh) => {
+      if (mesh.userData.isSky) return true;
+      const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      const ident = `${mesh.name ?? ''} ${(mat as THREE.Material | undefined)?.name ?? ''}`;
+      if (/(FL_floor|FL_water|FL_vista|FL_foliage|FL_emissive|FL_banner|Royal keep)/.test(ident)) {
+        return true;
+      }
+      return !(mat instanceof THREE.MeshToonMaterial);
+    },
+  });
 
   return { healthPads, fountainWater };
 }

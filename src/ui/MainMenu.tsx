@@ -282,9 +282,10 @@ export function MainMenu({
         </div>
 
         <div className="briefing">
-          <section className={'atlas' + (castle || activeMap.id === 'shipment' ? '' : ' atlas--compact')}>
+          <section className={'atlas' + (castle || activeMap.id === 'shipment' || activeMap.id === 'italian-town' ? '' : ' atlas--compact')}>
             {castle && <img src={import.meta.env.BASE_URL + 'arenas/de-castle.webp'} alt="" />}
             {activeMap.id === 'shipment' && <img src={import.meta.env.BASE_URL + 'arenas/shipment.webp'} alt="" />}
+            {activeMap.id === 'italian-town' && <img src={import.meta.env.BASE_URL + 'arenas/italian-town.webp'} alt="" />}
             <div className="atlas-caption">
               <small>{activeMap.size}　 /　 {activeMap.tag}</small>
               <h2>{activeMap.name}</h2><p>{activeMap.blurb}</p>

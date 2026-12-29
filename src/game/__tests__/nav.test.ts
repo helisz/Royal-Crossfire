@@ -106,9 +106,10 @@ describe('Italian Town navigation & sightlines', () => {
     const path = italianNav.findPath(blue.x, blue.z, red.x, red.z);
     expect(path).not.toBeNull();
 
-    // Reach central piazza, north ruins, south-east lane, and the neutral health pad
+    // Reach central piazza, Loggia Terrace, north ruins, south-east lane, and the neutral health pad
     const waypoints: Array<[number, number, string]> = [
       [0.6, 0.6, 'central piazza'],
+      [5.7, 10.4, 'florentine loggia terrace'],
       [-2.4, -19.2, 'north ruins'],
       [17.0, 15.0, 'south-east lane'],
       [21.0, 2.4, 'east alley'],
@@ -118,6 +119,8 @@ describe('Italian Town navigation & sightlines', () => {
       const wpPath = italianNav.findPath(blue.x, blue.z, wx, wz);
       expect(wpPath, `route to ${label}`).not.toBeNull();
     }
+    const redToLoggia = italianNav.findPath(red.x, red.z, 5.7, 10.4);
+    expect(redToLoggia, 'red route to florentine loggia terrace').not.toBeNull();
   });
 
   it('enforces half-cover height (0.9-1.05m), >=2.5m barricades, and no scattered ground pools', () => {
