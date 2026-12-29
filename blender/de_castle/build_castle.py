@@ -54,6 +54,11 @@ bl_geo.LIGHTS.clear()
 bl_geo.COLLIDERS.clear()
 bl_geo.CIRCLES.clear()
 
+bl_geo.MAT_SPECS.update(
+    bronze=dict(color=(.155,.204,.167,1),rough=.58),
+    patina=dict(color=(.045,.081,.077,1),rough=.78),
+    cascade=dict(color=(.32,.66,.65,1),rough=.35),
+)
 mats = bl_geo.make_materials()
 log("materials ready")
 
@@ -577,6 +582,9 @@ for side in [-1, 1]:
             y = ya+.09+(yb-ya-.18)*j/n
             cyl(x,y,4.74,.09,.06,.26,"stone_trim",segs=6)
             cyl(x,y,5,.06,.1,.23,"stone_trim",segs=6)
+    for py in [8.28,15.22]:
+        heraldic_banner(side*14,py,5.31,w=.88,h=1.82,face="px" if side<0 else "nx",
+                        cloth="cloth_blue" if side<0 else "cloth_red",style="tower")
     # Sheltered corner firing bay
     a,b = span(14.2,15.05)
     box_b(a,b,15.8,16.4,4.6,5.77,"stone_wall")
@@ -846,6 +854,9 @@ bl_geo.CIRCLES.append({
     "minY": 0.0, "maxY": 1.0, "name": "pool",
 })
 
+from monument import monument
+monument(PCX, PCY)
+
 # Middle crates/barrels hugged to wall edges/corners around the central pool
 crate(-7.55, 7.0, s=1.0)
 crate(-7.55, 7.0, z0=1.0, s=0.68)
@@ -854,6 +865,35 @@ barrel(-7.7, -7.1)
 barrel(8.72, 1.35)
 barrel(-3.3, 7.45)
 barrel(4.5, 7.45)
+
+# Sparse asymmetric defensive works. Leave cross-aisles and the fountain ring open.
+def sandbags(cx,cy,count=3):
+    for row in range(3):
+        for j in range(count-row%2):
+            xx = cx + (j-(count-row%2-1)*.5)*.57
+            uv_sphere(xx,cy+.034*math.sin(11*j+row),.137+.253*row,.345,.264,.165,
+                      "straw",segs=8,rings=4,jitter=.067,seed=11*j+row)
+    col_bl(cx-count*.29,cx+count*.29,cy-.24,cy+.24,0,.79,"crate","solid","sandbags")
+
+def bulwark(x,y,w):
+    for level in range(3):
+        for i in range(3):
+            xx = x+(i-1)*w/3
+            box((xx,y,level*.315+.16),(w/3-.008,.53,.309),"stone_dark")
+    box((x,y,.985),(w+.08,.62,.11),"stone_trim")
+    col_bl(x-w/2-.04,x+w/2+.04,y-.31,y+.31,0,1.04,name="breastwork")
+
+cart(-5.7,-2.42,rotz=.22)
+sandbags(4.42,-4.23)
+bulwark(5.79,2.26,2.32)
+bulwark(-3.94,3.09,1.72)
+sandbags(-4.68,3.72,2)
+# Wall-mounted armoury displays and paired lances in the knights' hall.
+for xx in [-14.5,-11.5]:
+    for tilt in [-1,1]:
+        beam((xx-.55*tilt,-16.78,.8),(xx+.56*tilt,-16.78,3.33),.049,.055,"wood_planks")
+        beam((xx+.56*tilt,-16.78,3.33),(xx+.7*tilt,-16.78,3.64),.094,.08,"iron")
+    shield_plaque(xx,-16.74,2.22,.68,1.03,face="py",cloth="cloth_blue",style="chevron")
 
 # south approach cover
 crate(-5.5, -10.5, s=0.95)
@@ -875,15 +915,30 @@ crate(12.8, -6.4, s=0.95)
 crate(11.2, -14.8, s=0.95)
 barrel(10.5, -7.9)
 barrel(16.0, -15.7)
-barrel(16.2, -0.4)  # near east gate, off-centre
+
 # tunnel props
-barrel(16.55, -0.9, r=0.27, h=0.74)
+
 
 # ---------------------------------------------------------------------------
 # 11. Exterior: CT terrace, T terrace, Blacksmith
 # ---------------------------------------------------------------------------
 log("exterior & blacksmith")
-cart(-11.4, 15.1, rotz=0.0)
+cart(-11.4, 15.35, rotz=-.14)
+# Outer supply train, garden ruins, smith's fuel and southern field position.
+cart(-23.85,-9.75,rotz=1.4)
+barrel(-24.08,-11.11)
+sandbags(-4.4,-23.35,4)
+sandbags(8.6,-22.05,2)
+bulwark(-10.3,-22.17,2.75)
+for ax,ay in [(-5.9,23.99),(1.45,23.6),(2.22,23.88)]:
+    cyl(ax,ay,0,.44,.42,.2,"stone_dark",segs=8)
+    cyl(ax,ay,.2,.33,.28,.77,"stone_trim",segs=8)
+    cyl(ax,ay,.97,.36,.36,.11,"stone_wall",segs=8)
+    col_bl(ax-.33,ax+.33,ay-.33,ay+.33,0,1.08,name="garden_column")
+for i in range(3):
+    for j in range(4-i):
+        cyl_axis((24.16-.28*j-.14*i,-11.03,.155+i*.267),.147,1.55,"y","bark",segs=8)
+col_bl(23.17,24.32,-11.83,-10.23,0,.85,"crate","solid","timber")
 # CT terrace props
 crate(-24.0, 14.4, s=0.9)
 crate(-24.35, 16.2, s=0.85)
@@ -1096,6 +1151,21 @@ for (bx, by, bs, bsd) in [(-23.9, 3.4, 0.58, 1), (-22.8, -6.5, 0.8, 2), (6.5, 22
                           (21.0, 22.4, 0.8, 16)]:
     bush(bx, by, 0.0, bs, seed=bsd)
 
+# Tufts sprout in seams at wall feet, the broken parapets and cart wheels.
+import random
+rng = random.Random(314)
+for cx,cy in [(-5.4,-3.13),(-7.88,-3.91),(6.25,1.92),(3.81,-4.52),
+              (-4.83,2.74),(-2.9,7.61),(8.89,2.41),(-3.22,-7.58),(-15.33,7.0),
+              (16.65,8.92),(13.3,22.63),(-17,22.1),(-9,-22.6),(6.5,-23.95),
+              (-23.85,-10.45),(-22.52,4.35),(23.71,-9.36),(22.08,13.45)]:
+    for i in range(rng.randint(6,16)):
+        x,y = cx+rng.uniform(-.66,.66), cy+rng.uniform(-.14,.14)
+        h = rng.uniform(.05,.205)
+        for j in range(4):
+            a = j*1.58+rng.random()
+            u,v = .019*math.cos(a), .019*math.sin(a)
+            bl_geo.emit("foliage_light" if j%3 else "foliage_dark",
+                        [(x-u,y-v,.009),(x+u,y+v,.009),(x-v*4,y+u*4,h)])
 # distant rolling hills beyond the map boundary (visual backdrop)
 # Rolling hills stay fully outside the 50x50m playable footprint (|x|,|y| <= 25),
 # so they never clip into map corners or block the sky/CT & T spawn views.

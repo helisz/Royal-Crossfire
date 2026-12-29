@@ -717,15 +717,22 @@ def cart(cx, cy, rotz=0.0):
     for end in (-1, 1):
         for side in (-1, 1):
             wx, wy, wz = W(end * 0.62, side * 0.66, 0.48)
-            if abs(sn) < 0.01:
-                cyl_axis((wx, wy, wz), 0.46, 0.10, "y", "wood_planks", segs=16)
-                cyl_axis((wx, wy, wz), 0.10, 0.14, "y", "iron", segs=8)
-            else:
-                cyl_axis((wx, wy, wz), 0.46, 0.10, "x", "wood_planks", segs=16)
-                cyl_axis((wx, wy, wz), 0.10, 0.14, "x", "iron", segs=8)
+            def rim(t):
+                return W(end*.62+math.cos(t)*.44,side*.66,.48+math.sin(t)*.44)
+            for i in range(16):
+                t = i * math.tau / 16
+                beam(rim(t),rim(t+math.tau/16),.092,.087,"wood_planks")
+                if not i%2:
+                    beam((wx,wy,wz),rim(t),.05,.042,"wood_crate")
+            beam(W(end*.62,side*.56,.48),W(end*.62,side*.8,.48),.15,.15,"iron")
+            for h in [.72,.94,1.16]:
+                box(W(0,side*.589,h),(2.04,.025,.038),"iron",rotz=rotz)
+    for i in range(3):
+        box(W(-.6+i*.59,0,1.22),(.52,.93,.62),"straw",rotz=rotz)
+        box(W(-.6+i*.59,0,1.23),(.04,.95,.64),"wood_planks",rotz=rotz)
     corners = [W(-1.08, -0.62, 0), W(1.08, -0.62, 0), W(1.08, 0.62, 0), W(-1.08, 0.62, 0)]
     col_bl(min(c[0] for c in corners), max(c[0] for c in corners),
-           min(c[1] for c in corners), max(c[1] for c in corners), 0.0, 1.2, "crate", "solid", "cart")
+           min(c[1] for c in corners), max(c[1] for c in corners), 0.0, 1.53, "crate", "solid", "cart")
 
 
 def scaffold(x0, x1, y0, y1, z0, height, levels=2, mat="wood_planks"):

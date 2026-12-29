@@ -136,7 +136,7 @@ export function addCastleVisuals(scene: THREE.Scene, variant: CastleVariant): bo
     skip: (mesh) => {
       const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
       const ident = `${mesh.name ?? ''} ${(mat as THREE.Material | undefined)?.name ?? ''}`;
-      return !/DE_(stone|wood|iron|gold|roof|bark|straw|coal)/.test(ident);
+      return !/DE_(stone|wood|iron|gold|roof|bark|straw|coal|bronze|patina)/.test(ident);
     },
   });
   scene.add(root);

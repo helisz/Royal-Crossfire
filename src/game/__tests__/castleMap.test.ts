@@ -200,6 +200,20 @@ describe('DE Castle map data', () => {
     }
   });
 
+  it('breaks high sightlines at the monument but keeps shots clear to either side', () => {
+    const world = new World('de-castle');
+    try {
+      const ray = (x: number, y: number) =>
+        world.raycast(new THREE.Vector3(x, y, 4), new THREE.Vector3(0, 0, -1), 8);
+      expect(ray(.65, 2.5)?.distance).toBeLessThan(4);
+      expect(ray(.65, 1.5)).toBeNull();
+      for (const x of [-1.55, 2.85]) expect(ray(x, 2.5)).toBeNull();
+      const inside = CASTLE_COLLIDERS.filter(c => c.name === 'crate' &&
+        Math.abs(c.minX) < 24.05 && Math.abs(c.minZ) < 24.05);
+      expect(inside).toHaveLength(16);
+    } finally { world.dispose(); }
+  });
+
   it('keeps gates under the galleries open and routes both teams upstairs and back', () => {
     const world = new World('de-castle');
     try {
