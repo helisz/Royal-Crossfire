@@ -491,6 +491,23 @@ export function Hud({
   const respawnProgress = clamp01(1 - player.respawnIn / 3);
   const crosshairStyle = { '--gap': `${player.spreadPx}px` } as CSSProperties;
 
+  if (player.killstreakActive === 'cruise') {
+    return (
+      <div className="hud-root">
+        <div className="ks-cruise-overlay" role="status" aria-label="Cruise missile overhead view">
+          {(snapshot.cruiseTargets ?? []).map((t) => (
+            <div
+              key={t.id}
+              className="ks-cruise-box"
+              style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}
+              aria-hidden="true"
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`hud-root${sniperScoped ? ' is-scoped' : ''}${ads ? ' is-ads' : ''}${zombieRun ? ' is-zombie' : ''}`}>
       {snapshot.phase === 'playing' && (
@@ -873,18 +890,18 @@ export function Hud({
               {player.killstreakId && (
                 <div
                   className={`weapon-slot weapon-slot--killstreak slot-card${player.killstreakReady ? ' is-ready' : ' is-charging'}${player.killstreakActive ? ' is-active' : ''}`}
-                  title={`${KILLSTREAKS[player.killstreakId].name} (${player.killstreakCharge}%)`}
+                  title={KILLSTREAKS[player.killstreakId].name}
                 >
-                  <span
-                    className="slot-ks-fill"
-                    style={{ width: `${Math.min(100, player.killstreakCharge)}%` }}
-                    aria-hidden="true"
-                  />
                   <span className={'slot-key' + (gamepadMode ? ' slot-key--pad' : '')}>
                     {gamepadMode ? '▲' : '4'}
                   </span>
-                  <span className="slot-name">{KILLSTREAKS[player.killstreakId].shortName}</span>
-                  <span className="slot-ks-pct">{player.killstreakReady ? 'RDY' : `${player.killstreakCharge}%`}</span>
+                  <span className="slot-name slot-ks-name">{KILLSTREAKS[player.killstreakId].shortName}</span>
+                  <span className="slot-ks-bar" aria-hidden="true">
+                    <span
+                      className="slot-ks-bar-fill"
+                      style={{ width: `${Math.min(100, player.killstreakCharge)}%` }}
+                    />
+                  </span>
                 </div>
               )}
               <div
@@ -998,26 +1015,7 @@ export function Hud({
       {player.killstreakActive === 'laser' && (
         <div className="ks-laser-hint" role="status" aria-live="polite">
           <strong>CLUSTER DESIGNATOR</strong>
-          <span>FIRE to call 3-wave airstrike · RMB / 4 to cancel</span>
-        </div>
-      )}
-
-      {player.killstreakActive === 'cruise' && (
-        <div className="ks-cruise-overlay" role="status" aria-label="Cruise missile overhead view">
-          <div className="ks-cruise-reticle" aria-hidden="true" />
-          <div className="ks-cruise-hud">
-            <strong>CRUISE MISSILE</strong>
-            <span>{(player.killstreakCountdown ?? 0).toFixed(1)}s TO IMPACT</span>
-            <small>{player.killstreakSteerable ? 'STEERING ACTIVE' : 'LOCKED — STEER AT 1.0s'}</small>
-          </div>
-          {(snapshot.cruiseTargets ?? []).map((t) => (
-            <div
-              key={t.id}
-              className="ks-cruise-box"
-              style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}
-              aria-hidden="true"
-            />
-          ))}
+          <span>FIRE to mark target · 3s laser lock then 3-wave airstrike</span>
         </div>
       )}
 
@@ -1030,11 +1028,10 @@ export function Hud({
           {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
             <div
               key={deg}
-              className="ks-launcher"
+              className="ks-arrow"
               style={{ '--ks-angle': `${deg}deg` } as CSSProperties}
             >
-              <div className="ks-launcher-barrel" />
-              <div className="ks-launcher-flash" />
+              <span className="ks-arrow-head" />
             </div>
           ))}
         </div>

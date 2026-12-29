@@ -12,9 +12,6 @@ interface SettingsFieldsProps {
   onChange: (settings: GameSettings) => void;
   /** Actual gameplay touch mode; avoids mismatched auto graphics defaults on touch-capable PCs. */
   touchMode?: boolean;
-  touchLayoutEnabled?: boolean;
-  onTouchLayoutChange?: (enabled: boolean) => void;
-  onEditTouchLayout?: () => void;
 }
 
 function detectTouchDevice(): boolean {
@@ -26,9 +23,6 @@ export function SettingsFields({
   settings,
   onChange,
   touchMode,
-  touchLayoutEnabled = false,
-  onTouchLayoutChange,
-  onEditTouchLayout,
 }: SettingsFieldsProps) {
   const prefix = useId();
   const [tab, setTab] = useState<'general' | 'graphics' | 'controller' | 'audio'>('general');
@@ -416,39 +410,6 @@ export function SettingsFields({
             </div>
           </div>
           <p className="settings-note aim-assist-hint">{activeTouchAim.hint}</p>
-          {onEditTouchLayout && (
-            <>
-              <div className="setting-row setting-row--toggle">
-                <span className="setting-label">Custom touch layout</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={touchLayoutEnabled}
-                  className={'toggle' + (touchLayoutEnabled ? ' is-on' : '')}
-                  onClick={() => {
-                    const next = !touchLayoutEnabled;
-                    onTouchLayoutChange?.(next);
-                    if (next) onEditTouchLayout();
-                  }}
-                  aria-label="Toggle custom touch layout"
-                >
-                  <span className="toggle-knob" />
-                </button>
-              </div>
-              {touchLayoutEnabled && (
-                <div className="setting-row">
-                  <span className="setting-label">Button positions</span>
-                  <button
-                    type="button"
-                    className="ui-btn"
-                    onClick={onEditTouchLayout}
-                  >
-                    EDIT TOUCH BUTTONS
-                  </button>
-                </div>
-              )}
-            </>
-          )}
         </>
       )}
 

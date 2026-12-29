@@ -983,33 +983,37 @@
 
 .ui-layer .weapon-slot--killstreak {
   position: relative;
-  overflow: hidden;
-}
-.ui-layer .weapon-slot--killstreak .slot-ks-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: rgba(184, 148, 85, 0.28);
-  pointer-events: none;
-  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
 }
 .ui-layer .weapon-slot--killstreak.is-ready {
   border-color: #d94a38 !important;
   box-shadow: 0 0 12px rgba(217, 74, 56, 0.45);
 }
-.ui-layer .weapon-slot--killstreak.is-ready .slot-ks-fill {
-  background: rgba(217, 74, 56, 0.28);
-}
-.ui-layer .weapon-slot--killstreak > *:not(.slot-ks-fill) {
-  position: relative;
-  z-index: 1;
-}
-.ui-layer .slot-ks-pct {
-  font: 700 10px/1 var(--font-hud);
+.ui-layer .slot-ks-name {
+  font: 800 11px/1 var(--font-hud);
   letter-spacing: .04em;
-  color: var(--ink-line);
+  text-transform: uppercase;
 }
-.ui-layer .weapon-slot--killstreak.is-ready .slot-ks-pct {
-  color: #b52718;
+.ui-layer .slot-ks-bar {
+  width: 82%;
+  height: 5px;
+  border: 1px solid var(--ink-line);
+  background: rgba(43, 36, 30, 0.22);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.ui-layer .slot-ks-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--brass-main);
+  transition: width 160ms ease;
+}
+.ui-layer .weapon-slot--killstreak.is-ready .slot-ks-bar-fill {
+  background: #d93829;
 }
 
 .ks-laser-hint {
@@ -1044,56 +1048,7 @@
   inset: 0;
   pointer-events: none;
   z-index: 40;
-  box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.55);
 }
-.ks-cruise-reticle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 96px;
-  height: 96px;
-  transform: translate(-50%, -50%);
-  border: 2px solid rgba(255, 255, 255, 0.75);
-  border-radius: 50%;
-}
-.ks-cruise-reticle::before,
-.ks-cruise-reticle::after {
-  content: '';
-  position: absolute;
-  background: rgba(255, 255, 255, 0.8);
-}
-.ks-cruise-reticle::before {
-  left: 50%;
-  top: -18px;
-  bottom: -18px;
-  width: 2px;
-  transform: translateX(-50%);
-}
-.ks-cruise-reticle::after {
-  top: 50%;
-  left: -18px;
-  right: -18px;
-  height: 2px;
-  transform: translateY(-50%);
-}
-.ks-cruise-hud {
-  position: absolute;
-  top: calc(var(--safe-top) + 18px);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 6px 16px;
-  background: rgba(0, 0, 0, 0.72);
-  border: 1px solid rgba(255, 80, 65, 0.75);
-  color: #f8f0de;
-  font-family: var(--font-hud);
-  letter-spacing: .08em;
-}
-.ks-cruise-hud strong { font-size: 13px; color: #ff5b4d; }
-.ks-cruise-hud span { font-size: 18px; font-weight: 800; }
-.ks-cruise-hud small { font-size: 10px; opacity: .85; }
 .ks-cruise-box {
   position: absolute;
   width: 30px;
@@ -1110,7 +1065,7 @@
   z-index: 42;
   overflow: hidden;
 }
-.ks-launcher {
+.ks-arrow {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -1118,25 +1073,16 @@
   height: 0;
   transform: rotate(var(--ks-angle));
 }
-.ks-launcher-barrel {
+.ks-arrow-head {
   position: absolute;
-  top: -12px;
-  left: calc(46vw - min(22vw, var(--ks-p) * 32vw));
-  width: 110px;
-  height: 24px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #4b4f56, #1f2226 60%, #3a3e45);
-  border: 2px solid #b89455;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
-  opacity: calc(1 - max(0, (var(--ks-p) - 0.75) * 4));
-}
-.ks-launcher-flash {
-  position: absolute;
-  top: -18px;
-  left: calc(46vw - min(22vw, var(--ks-p) * 32vw) - 34px);
-  width: 38px;
-  height: 36px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff3b0 0%, #ff6a1a 55%, transparent 75%);
-  opacity: calc(max(0, 1 - abs(var(--ks-p) - 0.25) * 6));
+  top: -16px;
+  left: calc(34vw - min(18vw, var(--ks-p) * 20vw));
+  width: 0;
+  height: 0;
+  border-top: 16px solid transparent;
+  border-bottom: 16px solid transparent;
+  /* Triangle pointing inward (toward the screen center, i.e. left in rotated local space). */
+  border-right: 28px solid #ff2d20;
+  filter: drop-shadow(0 0 8px rgba(255, 45, 32, 0.85));
+  opacity: calc(1 - max(0, (var(--ks-p) - 0.65) * 2.86));
 }

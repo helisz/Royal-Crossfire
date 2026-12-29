@@ -31,9 +31,6 @@ interface MainMenuProps {
   gamepadMode?: boolean;
   /** Opening screen; 'deploy' is used when returning from the TDM results screen. */
   initialView?: 'home' | 'deploy';
-  touchLayoutEnabled?: boolean;
-  onTouchLayoutChange?: (enabled: boolean) => void;
-  onEditTouchLayout?: () => void;
 }
 
 type MenuView = 'home' | 'mode' | 'deploy';
@@ -55,9 +52,6 @@ export function MainMenu({
   graphicsTouchMode,
   gamepadMode = false,
   initialView = 'home',
-  touchLayoutEnabled = false,
-  onTouchLayoutChange,
-  onEditTouchLayout,
 }: MainMenuProps) {
   const [view, setView] = useState<MenuView>(initialView);
   const [modal, setModal] = useState<MenuModal>(null);
@@ -199,9 +193,6 @@ export function MainMenu({
               settings={settings}
               onChange={onSettingsChange}
               touchMode={graphicsTouchMode ?? touchMode}
-              touchLayoutEnabled={touchLayoutEnabled}
-              onTouchLayoutChange={onTouchLayoutChange}
-              onEditTouchLayout={onEditTouchLayout}
             />
           ) : (
             <HowToPlay touchMode={touchMode} gamepadMode={gamepadMode} />

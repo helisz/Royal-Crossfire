@@ -440,7 +440,23 @@ export class Game implements ZombieHost {
   private laserRing: THREE.Mesh | null = null;
   private laserTarget = new THREE.Vector3();
   private laserLocked = false;
-  private airstrikes: Array<{ x: number; y: number; z: number; wave: number; nextWaveAt: number }> = [];
+  private airstrikes: Array<{
+    x: number;
+    y: number;
+    z: number;
+    wave: number;
+    nextWaveAt: number;
+    beam: THREE.Mesh;
+    ring: THREE.Mesh;
+  }> = [];
+  private fallingMissiles: Array<{
+    mesh: THREE.Group;
+    x: number;
+    y: number;
+    z: number;
+    targetY: number;
+    speed: number;
+  }> = [];
   private cruiseMissile: {
     x: number;
     y: number;
@@ -451,10 +467,11 @@ export class Game implements ZombieHost {
     startTime: number;
     duration: number;
     yaw: number;
+    mesh: THREE.Group;
   } | null = null;
   private attackerFx: { startTime: number; duration: number } | null = null;
   private rockets: Array<{
-    mesh: THREE.Mesh;
+    mesh: THREE.Group;
     x: number;
     y: number;
     z: number;
@@ -2461,6 +2478,8 @@ export class Game implements ZombieHost {
     state.visible =
       this.player.alive &&
       this.phase === 'playing' &&
+      this.countdownRemaining <= 0 &&
+      !this.cruiseMissile &&
       !dropHideWeapon &&
       !(this.zombie && this.zombie.stage === 'intermission');
     state.weaponId = this.activeWeapon;
@@ -2510,6 +2529,8 @@ export class Game implements ZombieHost {
     const showViewModel =
       this.phase === 'playing' &&
       this.player.alive &&
+      this.countdownRemaining <= 0 &&
+      !this.cruiseMissile &&
       this.respawnDropT >= 0.82 &&
       !sniperScoped &&
       !inZombieShop;
@@ -2930,15 +2951,108 @@ export class Game implements ZombieHost {
     return true;
   }
 
+  private disposeGroup(obj: THREE.Object3D): void {
+    obj.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.geometry.dispose();
+        if (Array.isArray(child.material)) {
+          child.material.forEach((m) => m.dispose());
+        } else {
+          child.material.dispose();
+        }
+      }
+    });
+  }
+
+  /** Shared missile model (warhead, fuselage, 4 fins, tail flame) used by Cruise Missile, Cluster Strike, and Attacker. */
+  private createMissileMesh(scale = 1): THREE.Group {
+    const g = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: 0x3b4048,
+      metalness: 0.72,
+      roughness: 0.34,
+    });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: 0xd93829,
+      metalness: 0.4,
+      roughness: 0.35,
+    });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.125, 1.05, 10), bodyMat);
+    body.rotation.x = Math.PI / 2;
+    g.add(body);
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.36, 10), trimMat);
+    nose.rotation.x = Math.PI / 2;
+    nose.position.z = 0.7;
+    g.add(nose);
+
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.118, 0.12, 10), trimMat);
+    band.rotation.x = Math.PI / 2;
+    band.position.z = 0.25;
+    g.add(band);
+
+    const finGeo = new THREE.BoxGeometry(0.03, 0.26, 0.28);
+    for (let i = 0; i < 4; i++) {
+      const fin = new THREE.Mesh(finGeo.clone(), bodyMat);
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      fin.position.set(Math.cos(a) * 0.15, Math.sin(a) * 0.15, -0.42);
+      fin.rotation.z = a + Math.PI / 2;
+      g.add(fin);
+    }
+
+    const flameMat = new THREE.MeshBasicMaterial({
+      color: 0xff8c1a,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+    });
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.72, 10), flameMat);
+    flame.name = 'missileFlame';
+    flame.rotation.x = -Math.PI / 2;
+    flame.position.z = -0.88;
+    g.add(flame);
+
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0xfff3a8,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+    });
+    const core = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.42, 8), coreMat);
+    core.name = 'missileFlameCore';
+    core.rotation.x = -Math.PI / 2;
+    core.position.z = -0.73;
+    g.add(core);
+
+    g.scale.setScalar(scale);
+    return g;
+  }
+
   private clearKillstreakEffects(): void {
     this.stowLaserDesignator();
+    for (const strike of this.airstrikes) {
+      this.world.scene.remove(strike.beam);
+      this.world.scene.remove(strike.ring);
+      strike.beam.geometry.dispose();
+      (strike.beam.material as THREE.Material).dispose();
+      strike.ring.geometry.dispose();
+      (strike.ring.material as THREE.Material).dispose();
+    }
     this.airstrikes = [];
-    this.cruiseMissile = null;
+    for (const fm of this.fallingMissiles) {
+      this.world.scene.remove(fm.mesh);
+      this.disposeGroup(fm.mesh);
+    }
+    this.fallingMissiles = [];
+    if (this.cruiseMissile) {
+      this.camera.remove(this.cruiseMissile.mesh);
+      this.disposeGroup(this.cruiseMissile.mesh);
+      this.cruiseMissile = null;
+    }
     this.attackerFx = null;
     for (const r of this.rockets) {
       this.world.scene.remove(r.mesh);
-      r.mesh.geometry.dispose();
-      (r.mesh.material as THREE.Material).dispose();
+      this.disposeGroup(r.mesh);
     }
     this.rockets = [];
     this.killstreakActive = null;
@@ -3060,19 +3174,50 @@ export class Game implements ZombieHost {
       this.killstreakCharge = 0;
       this.killstreakLifeStreak = 0;
     }
+    const groundY = this.world.groundHeight(target.x, target.z);
+    // Tall vertical red laser beam + landing ring visible for 3s before missiles drop (cannot be canceled).
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.24, 70, 12, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xff2222,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    beam.position.set(target.x, groundY + 35, target.z);
+    this.world.scene.add(beam);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(4.2, 4.9, 36),
+      new THREE.MeshBasicMaterial({
+        color: 0xff2222,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(target.x, groundY + 0.12, target.z);
+    this.world.scene.add(ring);
+
     this.airstrikes.push({
       x: target.x,
-      y: target.y,
+      y: groundY,
       z: target.z,
       wave: 0,
-      nextWaveAt: this.time + 0.25,
+      nextWaveAt: this.time + 3.0,
+      beam,
+      ring,
     });
     this.store.emit({
       type: 'banner',
-      text: 'CLUSTER STRIKE INBOUND',
-      sub: '3 WAVES OVER 3s',
-      tone: 'info',
-      duration: 1800,
+      text: 'CLUSTER STRIKE LOCKED',
+      sub: 'IMPACT IN 3s · CANNOT CANCEL',
+      tone: 'warn',
+      duration: 2200,
     });
     this.publishNow();
   }
@@ -3082,6 +3227,12 @@ export class Game implements ZombieHost {
     const fwdZ = -Math.cos(this.yaw);
     const targetX = this.player.x + fwdX * 14;
     const targetZ = this.player.z + fwdZ * 14;
+    const mesh = this.createMissileMesh(0.72);
+    // Point nose straight down into the overhead target view right at the screen center.
+    mesh.rotation.set(0, Math.PI, 0);
+    mesh.position.set(0, 0, -2.6);
+    this.camera.add(mesh);
+    if (!this.camera.parent) this.world.scene.add(this.camera);
     this.cruiseMissile = {
       x: targetX,
       y: 58,
@@ -3092,15 +3243,9 @@ export class Game implements ZombieHost {
       startTime: this.time,
       duration: 5,
       yaw: this.yaw,
+      mesh,
     };
     this.killstreakActive = 'cruise';
-    this.store.emit({
-      type: 'banner',
-      text: 'CRUISE MISSILE LAUNCHED',
-      sub: 'STEER AFTER 1s · 5s TO IMPACT',
-      tone: 'info',
-      duration: 1800,
-    });
   }
 
   private updateCruiseCamera(dt: number): void {
@@ -3170,9 +3315,7 @@ export class Game implements ZombieHost {
 
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
-    const rocketGeo = new THREE.CylinderGeometry(0.06, 0.09, 0.72, 8);
-    rocketGeo.rotateX(Math.PI / 2);
-    // 8 evenly spaced screen directions (N, NE, E, SE, S, SW, W, NW).
+    // 8 evenly spaced screen directions (N, NE, E, SE, S, SW, W, NW) using the shared missile model.
     for (let i = 0; i < 8; i++) {
       const angle = (i / 8) * Math.PI * 2;
       const spawn = origin
@@ -3188,14 +3331,7 @@ export class Game implements ZombieHost {
         ),
       );
       const vel = spreadTarget.sub(spawn).normalize().multiplyScalar(54);
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0xd9c28c,
-        emissive: 0xff6a1a,
-        emissiveIntensity: 0.75,
-        metalness: 0.5,
-        roughness: 0.35,
-      });
-      const mesh = new THREE.Mesh(rocketGeo.clone(), mat);
+      const mesh = this.createMissileMesh(0.65);
       mesh.position.copy(spawn);
       mesh.lookAt(spawn.clone().add(vel));
       this.world.scene.add(mesh);
@@ -3264,10 +3400,13 @@ export class Game implements ZombieHost {
       this.updateLaserDesignator();
     }
 
-    // Active cluster strike waves (continues even if player died!).
+    // Active cluster strike: 3s vertical red laser warning, then 3 waves of vertically falling missiles (cannot cancel).
     if (this.airstrikes.length > 0) {
       const remaining: typeof this.airstrikes = [];
       for (const strike of this.airstrikes) {
+        const pulse = 1 + Math.sin(this.time * 10) * 0.1;
+        strike.ring.scale.set(pulse, pulse, 1);
+        (strike.beam.material as THREE.MeshBasicMaterial).opacity = 0.42 + Math.sin(this.time * 12) * 0.16;
         if (this.time >= strike.nextWaveAt) {
           const offsets = [
             [0, 0],
@@ -3277,25 +3416,72 @@ export class Game implements ZombieHost {
             [-2.9, -2.5],
           ];
           for (const [ox, oz] of offsets) {
-            const bx = strike.x + ox + (Math.random() - 0.5) * 1.6;
-            const bz = strike.z + oz + (Math.random() - 0.5) * 1.6;
+            const bx = strike.x + ox + (Math.random() - 0.5) * 1.4;
+            const bz = strike.z + oz + (Math.random() - 0.5) * 1.4;
             const by = this.world.groundHeight(bx, bz) + 0.25;
-            this.detonateKillstreakBlast(bx, by, bz, 6.2, 9.5);
+            const mesh = this.createMissileMesh(1.05);
+            const startY = by + 36 + Math.random() * 6;
+            mesh.position.set(bx, startY, bz);
+            // Point nose straight down vertically.
+            mesh.rotation.set(Math.PI / 2, 0, 0);
+            this.world.scene.add(mesh);
+            this.fallingMissiles.push({
+              mesh,
+              x: bx,
+              y: startY,
+              z: bz,
+              targetY: by,
+              speed: 58,
+            });
           }
           strike.wave += 1;
           strike.nextWaveAt = this.time + 1.0;
         }
-        if (strike.wave < 3) remaining.push(strike);
+        if (strike.wave < 3) {
+          remaining.push(strike);
+        } else {
+          this.world.scene.remove(strike.beam);
+          this.world.scene.remove(strike.ring);
+          strike.beam.geometry.dispose();
+          (strike.beam.material as THREE.Material).dispose();
+          strike.ring.geometry.dispose();
+          (strike.ring.material as THREE.Material).dispose();
+        }
       }
       this.airstrikes = remaining;
     }
 
+    // Falling vertical missiles for Cluster Strike.
+    if (this.fallingMissiles.length > 0) {
+      const nextFalling: typeof this.fallingMissiles = [];
+      for (const fm of this.fallingMissiles) {
+        fm.y -= fm.speed * dt;
+        fm.mesh.position.set(fm.x, fm.y, fm.z);
+        if (fm.y <= fm.targetY) {
+          this.detonateKillstreakBlast(fm.x, fm.targetY, fm.z, 6.2, 9.5);
+          this.world.scene.remove(fm.mesh);
+          this.disposeGroup(fm.mesh);
+          continue;
+        }
+        nextFalling.push(fm);
+      }
+      this.fallingMissiles = nextFalling;
+    }
+
     // Active cruise missile (continues to impact even if player died!).
     if (this.cruiseMissile) {
+      const flame = this.cruiseMissile.mesh.getObjectByName('missileFlame');
+      const core = this.cruiseMissile.mesh.getObjectByName('missileFlameCore');
+      const flicker = 0.85 + Math.sin(this.time * 48) * 0.22;
+      if (flame) flame.scale.set(1, flicker, 1);
+      if (core) core.scale.set(1, 0.9 + Math.cos(this.time * 55) * 0.2, 1);
+
       const elapsed = this.time - this.cruiseMissile.startTime;
       const groundY = this.world.groundHeight(this.cruiseMissile.x, this.cruiseMissile.z);
       if (elapsed >= this.cruiseMissile.duration || this.cruiseMissile.y <= groundY + 1.6) {
-        const { x, z } = this.cruiseMissile;
+        const { x, z, mesh } = this.cruiseMissile;
+        this.camera.remove(mesh);
+        this.disposeGroup(mesh);
         this.cruiseMissile = null;
         if (this.killstreakActive === 'cruise') this.killstreakActive = null;
         this.detonateKillstreakBlast(x, groundY + 0.35, z, 11.5, 16.5);
@@ -3305,7 +3491,7 @@ export class Game implements ZombieHost {
       }
     }
 
-    // Active Attacker 8-launcher screen overlay timer.
+    // Active Attacker 8-arrow screen overlay timer.
     if (this.attackerFx) {
       if (this.time - this.attackerFx.startTime >= this.attackerFx.duration) {
         this.attackerFx = null;
@@ -3351,8 +3537,7 @@ export class Game implements ZombieHost {
           const blast = hitWorld ? hitWorld.point : nextPos;
           this.detonateKillstreakBlast(blast.x, blast.y, blast.z, 4.8, 7.8);
           this.world.scene.remove(r.mesh);
-          r.mesh.geometry.dispose();
-          (r.mesh.material as THREE.Material).dispose();
+          this.disposeGroup(r.mesh);
           continue;
         }
         r.x = nextPos.x;

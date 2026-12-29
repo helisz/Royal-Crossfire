@@ -14,9 +14,6 @@ interface PauseMenuProps {
   onRestart: () => void;
   onQuit: () => void;
   onOpenClass: () => void;
-  touchLayoutEnabled?: boolean;
-  onTouchLayoutChange?: (enabled: boolean) => void;
-  onEditTouchLayout?: () => void;
 }
 
 export function PauseMenu({
@@ -28,9 +25,6 @@ export function PauseMenu({
   onRestart,
   onQuit,
   onOpenClass,
-  touchLayoutEnabled = false,
-  onTouchLayoutChange,
-  onEditTouchLayout,
 }: PauseMenuProps) {
   const zombie = snapshot.zombie;
   const pve = !!zombie;
@@ -102,9 +96,6 @@ export function PauseMenu({
               settings={settings}
               onChange={onSettingsChange}
               touchMode={touchMode}
-              touchLayoutEnabled={touchLayoutEnabled}
-              onTouchLayoutChange={onTouchLayoutChange}
-              onEditTouchLayout={onEditTouchLayout}
             />
           </div>
         </div>

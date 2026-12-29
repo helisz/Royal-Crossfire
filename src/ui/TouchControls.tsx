@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import nipplejs from 'nipplejs';
 import { audioEngine } from '../game/audio';
 import { WEAPONS } from '../game/config';
+import { KILLSTREAKS } from '../game/killStreak';
 import type { GameSnapshot } from '../game/types';
 import { useFullscreen } from './fullscreen';
 import { CrosshairIcon, FullscreenIcon, JumpIcon, ReloadIcon, TargetIcon, WeaponIcon } from './icons';
@@ -269,18 +270,22 @@ export function TouchControls({
         </button>
       )}
 
-      {/* Killstreak (slot 4) sits immediately to the left of SWAP. */}
+      {/* Killstreak (slot 4) sits between ammo plaque and SWAP. */}
       {!snapshot.zombie && player.killstreakId && (
         <button
           type="button"
           className={`touch-btn touch-btn--killstreak slot-card${player.killstreakReady ? ' is-ready' : ''}${player.killstreakActive ? ' is-active' : ''}`}
-          aria-label={`Killstreak ${player.killstreakCharge}%`}
+          aria-label={KILLSTREAKS[player.killstreakId].name}
           style={customStyle('killstreak')}
           onPointerDown={tap(() => onVirtualKey('Digit4'))}
         >
-          <span className="touch-ks-fill" style={{ height: `${Math.min(100, player.killstreakCharge)}%` }} aria-hidden="true" />
-          <span className="touch-ks-key" aria-hidden="true">4</span>
-          <span className="touch-btn-label">{player.killstreakReady ? 'GO' : `${player.killstreakCharge}%`}</span>
+          <span className="touch-ks-name">{KILLSTREAKS[player.killstreakId].shortName}</span>
+          <span className="touch-ks-bar" aria-hidden="true">
+            <span
+              className="touch-ks-bar-fill"
+              style={{ width: `${Math.min(100, player.killstreakCharge)}%` }}
+            />
+          </span>
         </button>
       )}
 
