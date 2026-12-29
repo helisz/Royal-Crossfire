@@ -57,19 +57,19 @@ export const SHIPMENT_CONTAINERS: readonly ShipmentContainerDef[] = [
 
   // North (Bridge Side) boundary pair.
   { id: 'north-straight', x: 0.0, z: -13.4, w: 7.4, d: 3.1, h: 3.0, rotDeg: 0, kind: 'closed', skin: 'red' },
-  { id: 'north-angled', x: 0.9, z: -17.0, w: 7.2, d: 3.0, h: 3.0, rotDeg: 12, kind: 'open', skin: 'blue' },
+  { id: 'north-angled', x: 0.9, z: -17.1, w: 7.2, d: 3.0, h: 3.0, rotDeg: 15, kind: 'open', skin: 'blue' },
 
   // South boundary pair.
   { id: 'south-straight', x: 0.6, z: 13.1, w: 7.4, d: 3.1, h: 3.0, rotDeg: 0, kind: 'closed', skin: 'blue' },
-  { id: 'south-angled', x: 0.9, z: 16.8, w: 7.2, d: 3.0, h: 3.0, rotDeg: -13, kind: 'open', skin: 'red' },
+  { id: 'south-angled', x: 0.9, z: 16.9, w: 7.2, d: 3.0, h: 3.0, rotDeg: -16, kind: 'open', skin: 'red' },
 
-  // West side pair: closed outer + open/walk-through inner.
-  { id: 'west-closed', x: -18.4, z: -0.2, w: 7.6, d: 2.7, h: 3.0, rotDeg: 90, kind: 'closed', skin: 'blue' },
-  { id: 'west-open', x: -15.6, z: -0.2, w: 7.6, d: 2.6, h: 3.0, rotDeg: 90, kind: 'open', skin: 'red' },
+  // West side pair: closed outer + open/walk-through inner (slightly angled for organic dock feel).
+  { id: 'west-closed', x: -18.5, z: -0.2, w: 7.6, d: 2.7, h: 3.0, rotDeg: 90, kind: 'closed', skin: 'blue' },
+  { id: 'west-open', x: -15.4, z: -0.2, w: 7.6, d: 2.6, h: 3.0, rotDeg: 86, kind: 'open', skin: 'red' },
 
-  // East side pair: closed inner + open/walk-through outer.
-  { id: 'east-closed', x: 15.6, z: -0.2, w: 7.6, d: 2.6, h: 3.0, rotDeg: 90, kind: 'closed', skin: 'red' },
-  { id: 'east-open', x: 18.4, z: -0.2, w: 7.6, d: 2.8, h: 3.0, rotDeg: 90, kind: 'open', skin: 'blue' },
+  // East side pair: closed inner + open/walk-through outer (slightly angled for organic dock feel).
+  { id: 'east-closed', x: 15.4, z: -0.2, w: 7.6, d: 2.6, h: 3.0, rotDeg: 90, kind: 'closed', skin: 'red' },
+  { id: 'east-open', x: 18.4, z: -0.2, w: 7.6, d: 2.7, h: 3.0, rotDeg: 94, kind: 'open', skin: 'blue' },
 ];
 
 export function shipmentContainerTotalHeight(def: ShipmentContainerDef): number {

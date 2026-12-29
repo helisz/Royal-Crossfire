@@ -10,7 +10,7 @@ import struct
 import zlib
 from pathlib import Path
 
-SIZE = 256  # Fast crisp ground lightmap (blurred smoothly via tent filter).
+SIZE = 512  # Crisp ground lightmap matching DE_CASTLE detail.
 SPAN = 48.0  # Covers [-24, +24] m (slightly wider than SHIPMENT_DECK_HALF = 23.2).
 HALF = SPAN * 0.5
 
@@ -23,14 +23,14 @@ CONTAINERS = [
     (5.9, 4.8, 7.3, 5.4, 12.0, 0.0),
     # North & south pairs
     (0.0, -13.4, 7.4, 3.1, 3.0, 0.0),
-    (0.9, -17.0, 7.2, 3.0, 3.14, 12.0),
+    (0.9, -17.1, 7.2, 3.0, 3.14, 15.0),
     (0.6, 13.1, 7.4, 3.1, 3.0, 0.0),
-    (0.9, 16.8, 7.2, 3.0, 3.14, -13.0),
+    (0.9, 16.9, 7.2, 3.0, 3.14, -16.0),
     # West & east pairs
-    (-18.4, -0.2, 7.6, 2.7, 3.0, 90.0),
-    (-15.6, -0.2, 7.6, 2.6, 3.14, 90.0),
-    (15.6, -0.2, 7.6, 2.6, 3.0, 90.0),
-    (18.4, -0.2, 7.6, 2.8, 3.14, 90.0),
+    (-18.5, -0.2, 7.6, 2.7, 3.0, 90.0),
+    (-15.4, -0.2, 7.6, 2.6, 3.14, 86.0),
+    (15.4, -0.2, 7.6, 2.6, 3.0, 90.0),
+    (18.4, -0.2, 7.6, 2.7, 3.14, 94.0),
     # NE annex & crates
     (10.1, -6.5, 1.3, 1.3, 2.4, 0.0),
     (-12.7, -12.2, 1.8, 1.6, 1.0, 12.0),
@@ -63,12 +63,12 @@ for x, z, w, d, h, rot_deg in CONTAINERS:
     rad = math.radians(rot_deg)
     OBBS.append((x, z, w * 0.5, d * 0.5, h, math.cos(rad), math.sin(rad)))
 
-# Outer stone walls (height 9.6m, thickness 2.4m around [-20, 20]).
+# Irregular low stone seawalls (average height ~1.65m around [-20, 20]).
 WALLS = [
-    (-21.2, 0.0, 1.2, 22.4, 9.6, 1.0, 0.0),
-    (21.2, 0.0, 1.2, 22.4, 9.6, 1.0, 0.0),
-    (0.0, -21.2, 22.4, 1.2, 9.6, 1.0, 0.0),
-    (0.0, 21.2, 22.4, 1.2, 9.6, 1.0, 0.0),
+    (-21.0, 0.0, 0.75, 22.0, 1.65, 1.0, 0.0),
+    (21.0, 0.0, 0.75, 22.0, 1.65, 1.0, 0.0),
+    (0.0, -21.0, 22.0, 0.75, 1.65, 1.0, 0.0),
+    (0.0, 21.0, 22.0, 0.75, 1.65, 1.0, 0.0),
 ]
 ALL_BOXES = OBBS + WALLS
 
@@ -78,7 +78,8 @@ def norm3(vx, vy, vz):
     return (vx * inv, vy * inv, vz * inv)
 
 
-SUN = norm3(-13.0, 22.0, -20.0)
+# Exact match to World.ts setupLights(): sun.position.set(26, 24, 28) -> target (0, 0, 0).
+SUN = norm3(26.0, 24.0, 28.0)
 SKY = [
     norm3(math.cos(i * math.pi / 4.0 + 0.28), 0.56 + (i % 2) * 0.57, math.sin(i * math.pi / 4.0 + 0.28))
     for i in range(8)
