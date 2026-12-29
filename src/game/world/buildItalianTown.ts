@@ -1525,30 +1525,35 @@ export function buildItalianTown(
   const addStreetGarland = (x1: number, z1: number, x2: number, z2: number, y: number, count: number) => {
     const dx = x2 - x1;
     const dz = z2 - z1;
-    const len = Math.hypot(dx, dz);
     const yaw = Math.atan2(dx, dz);
+    const sagDepth = 0.32;
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(x1, y, z1),
+      new THREE.Vector3((x1 + x2) / 2, y - sagDepth * 2, (z1 + z2) / 2),
+      new THREE.Vector3(x2, y, z2),
+    );
     addMesh(
-      new THREE.CylinderGeometry(0.02, 0.02, len, 5),
+      new THREE.TubeGeometry(curve, 12, 0.022, 5, false),
       m.iron,
-      (x1 + x2) / 2,
-      y,
-      (z1 + z2) / 2,
+      0,
+      0,
+      0,
       'VisualOnly',
-      Math.PI / 2,
-      yaw,
+      0,
+      0,
       0,
       false,
       false,
     );
     for (let i = 1; i <= count; i++) {
       const t = i / (count + 1);
-      const sag = Math.sin(t * Math.PI) * 0.32;
+      const pt = curve.getPoint(t);
       addMesh(
         new THREE.ConeGeometry(0.24, 0.52, 3),
         i % 2 === 0 ? m.awningRed : m.awningBlue,
-        x1 + dx * t,
-        y - sag - 0.26,
-        z1 + dz * t,
+        pt.x,
+        pt.y - 0.26,
+        pt.z,
         'VisualOnly',
         Math.PI,
         yaw,
