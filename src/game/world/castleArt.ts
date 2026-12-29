@@ -1,75 +1,44 @@
 import * as THREE from 'three';
-import { CASTLE_COLLIDERS } from './castleColliders';
 
 // Both GLB variants share the same map coordinates and only the active world advances time.
 export const castleTime = { value: 0 };
-let stoneAtlas: THREE.DataTexture | undefined;
-
-/** One texel per 10 cm. R = contact shade, G = mineral variation, B = moss.
- * Built once from ground-level obstacles, independent of dynamic shadow quality. */
-export function bakeCastleGround(size = 512): Uint8Array {
-  const data = new Uint8Array(size * size * 4);
-  const scale = size / 68;
-  for (let z = 0; z < size; z++) {
-    const wz = (z + 0.5) / scale - 34;
-    for (let x = 0; x < size; x++) {
-      const wx = (x + 0.5) / scale - 34;
-      const i = (z * size + x) * 4;
-      const wash = Math.sin(wx * 1.42 + wz * 0.65) + Math.sin(wz * 2.3 - wx * 0.4);
-      data[i] = 255;
-      data[i + 1] = 127 + wash * 38 + Math.sin(wx * 5.7 + wz * 3.5) * 28;
-      data[i + 3] = 255;
-    }
-  }
-  for (const b of CASTLE_COLLIDERS) {
-    if (b.mode !== 'solid' || b.minY > 0.15 || b.maxY < 0.25) continue;
-    const radius = b.kind === 'crate' ? 0.48 : 1.05;
-    const start = (v: number) => Math.max(0, Math.floor((v + 34 - radius) * scale));
-    const end = (v: number) => Math.min(size, Math.ceil((v + 34 + radius) * scale));
-    const right = end(b.maxX),
-      bottom = end(b.maxZ);
-    for (let z = start(b.minZ); z < bottom; z++) {
-      const wz = (z + 0.5) / scale - 34;
-      for (let x = start(b.minX); x < right; x++) {
-        const wx = (x + 0.5) / scale - 34;
-        const dx = Math.max(b.minX - wx, 0, wx - b.maxX);
-        const dz = Math.max(b.minZ - wz, 0, wz - b.maxZ);
-        const falloff = Math.max(0, 1 - Math.sqrt(dx * dx + dz * dz) / radius);
-        const i = (z * size + x) * 4;
-        data[i] = Math.min(data[i], 255 - 145 * falloff * falloff);
-        if (b.kind === 'wall') data[i + 2] = Math.max(data[i + 2], falloff * data[i + 1]);
-      }
-    }
-  }
-  return data;
-}
-
-function groundAtlas() {
-  if (!stoneAtlas) {
-    stoneAtlas = new THREE.DataTexture(bakeCastleGround(), 512, 512);
-    stoneAtlas.magFilter = THREE.LinearFilter;
-    stoneAtlas.minFilter = THREE.LinearMipMapLinearFilter;
-    stoneAtlas.generateMipmaps = true;
-    stoneAtlas.needsUpdate = true;
-  }
-  return stoneAtlas;
+// Shared by both variants. Data texture in game XZ, north is row zero.
+// R = direct visibility, G = diffuse sky, B = short-range occlusion.
+let lighting: Promise<THREE.Texture> | undefined;
+export function loadCastleLight() {
+  return lighting ??= new THREE.TextureLoader()
+    .loadAsync(`${import.meta.env.BASE_URL}maps/de_castle_light.png`)
+    .then(texture => {
+      texture.flipY = false;
+      texture.colorSpace = THREE.NoColorSpace;
+      texture.anisotropy = 2;
+      return texture;
+    }).catch(() => {
+      // Keep the map playable on a partial/offline cache hit.
+      lighting = undefined;
+      const white = new THREE.DataTexture(new Uint8Array([255,255,255,255]), 1, 1);
+      white.needsUpdate = true;
+      return white;
+    });
 }
 
 // Modify only the relevant materials of the merged map. No additional geometry passes.
-export function paintCastle(mat: THREE.MeshToonMaterial) {
+export function paintCastle(mat: THREE.MeshToonMaterial, atlas: THREE.Texture) {
   const name = mat.name;
-  const ground = name.includes('ground_cobble');
+  const ground = /ground_cobble|DE_dirt|DE_grass/.test(name);
   const masonry = name.includes('stone_');
   const water = name.includes('water_dark');
+  const jet = name.includes('cascade');
   const cloth = /cloth_(blue|red)/.test(name);
-  if (cloth) mat.color.multiplyScalar(1.15);
+  if (cloth) mat.color.multiplyScalar(1.22);
+  if (name.includes('straw')) mat.color.multiply(new THREE.Color().setRGB(2.3,2.45,2.55));
   if (name.includes('wood_')) mat.color.multiply(new THREE.Color().setRGB(1.85,1.62,1.37));
   if (name.includes('foliage')) mat.color.multiply(new THREE.Color().setRGB(2.1,1.6,1.07));
   if (/stained_glass|rose_window/.test(name)) mat.emissiveIntensity *= 1.55;
-  if (!ground && !masonry && !water && !cloth) return;
+  if (!ground && !masonry && !water && !cloth && !jet) return;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uCastleTime = castleTime;
-    if (ground) shader.uniforms.uStoneAtlas = { value: groundAtlas() };
+    if (ground) shader.uniforms.uStoneAtlas = { value: atlas };
     shader.vertexShader =
       'varying vec3 vCastle; uniform float uCastleTime;\n' +
       shader.vertexShader.replace(
@@ -97,9 +66,13 @@ export function paintCastle(mat: THREE.MeshToonMaterial) {
     const paint = ground
       ? `
       vec3 wash = texture2D(uStoneAtlas, vCastle.xz / 68. + .5).rgb;
-      diffuseColor.rgb *= mix(vec3(.89,.91,.99), vec3(1.08,1.05,.95), wash.g);
-      diffuseColor.rgb *= mix(vec3(1.), vec3(.53,.83,.46), wash.b) * wash.r;
+      float atGrade = 1. - smoothstep(.16, .58, abs(vCastle.y));
+      vec3 shade = mix(vec3(.56,.66,.81), vec3(1.07,1.04,.99), wash.r);
+      shade *= mix(vec3(.61,.67,.73),vec3(1.),wash.g) * (.4 + .6*wash.b);
+      diffuseColor.rgb *= mix(vec3(1.), shade, atGrade);
     `
+      : jet
+        ? `diffuseColor.rgb *= 1.2 + .7 * pow(.5+.5*sin(18.*length(vCastle.xz-vec2(.65,-.325))-uCastleTime*5.),5.);`
       : masonry
         ? `
       float stain = .5 + .25 * sin(dot(vCastle,vec3(.84,1.1,1.4))) + .25 * sin(dot(vCastle,vec3(2.6,-1.8,.8)));
@@ -111,9 +84,10 @@ export function paintCastle(mat: THREE.MeshToonMaterial) {
           ? `
       vec2 p = vCastle.xz - vec2(.65,-.325);
       float rings = sin(11. * length(p) - uCastleTime * 2.8 + sin(p.x * 7. + uCastleTime));
+      float splash = (1. - smoothstep(.015,.18,abs(length(p)-2.048))) * (.5+.45*sin(length(p)*81.-uCastleTime*6.));
       float facets = sin(p.y * 23. + sin(p.x * 6.) + uCastleTime);
       diffuseColor.rgb = mix(vec3(.045,.102,.105), vec3(.105,.19,.16), .5 + .32 * rings);
-      diffuseColor.rgb += vec3(.16,.18,.13) * smoothstep(1.66,1.92, rings + facets);
+      diffuseColor.rgb += vec3(.16,.18,.13) * (smoothstep(1.66,1.92, rings + facets) + .48*splash);
     `
           : '';
     shader.fragmentShader =

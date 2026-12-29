@@ -1,5 +1,5 @@
 import { limestone } from './limestone';
-import { paintCastle } from './castleArt';
+import { paintCastle, loadCastleLight } from './castleArt';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { stylizeObject } from '../stylized';
@@ -40,9 +40,8 @@ export function preloadCastleGltf(variant: CastleVariant): Promise<GLTF> {
   const cached = gltfCache.get(variant);
   if (cached) return cached;
   const url = `${import.meta.env.BASE_URL}${CASTLE_URLS[variant]}`;
-  const promise = new GLTFLoader()
-    .loadAsync(url)
-    .then((gltf) => {
+  const promise = Promise.all([new GLTFLoader().loadAsync(url), loadCastleLight()])
+    .then(([gltf, atlas]) => {
       gltf.scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (!mesh.isMesh) return;
@@ -74,7 +73,7 @@ export function preloadCastleGltf(variant: CastleVariant): Promise<GLTF> {
                 if (toon.name.includes('dark')) toon.color.multiplyScalar(.74);
                 if (toon.name.includes('trim')) toon.color.multiplyScalar(1.08);
               }
-              paintCastle(toon);
+              paintCastle(toon, atlas);
             }
             toon.needsUpdate = true;
           }
@@ -112,7 +111,8 @@ export function addCastleVisuals(scene: THREE.Scene, variant: CastleVariant): bo
     if (!mesh.isMesh) return;
     // de-castle enables real shadows even on touch Low (castle-only budget), so the map
     // geometry must cast; emissive flames/windows and water are skipped to save shadow fill.
-    mesh.castShadow = !/(flame|forge_glow|rose_window|stained_glass|water_dark)/.test(mesh.name);
+    mesh.castShadow = !/(flame|forge_glow|rose_window|stained_glass|water_dark|cascade|ground_cobble|grass|dirt)/.test(mesh.name)
+      && !(variant === 'mobile' && /foliage|straw/.test(mesh.name));
     mesh.receiveShadow = true;
     mesh.frustumCulled = true;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];

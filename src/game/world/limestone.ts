@@ -16,10 +16,10 @@ export function limestone(paving: boolean, mobile: boolean) {
   ctx.fillStyle = paving ? '#958269' : '#917f6c';
   ctx.fillRect(0, 0, 1024, 1024);
   ctx.lineJoin = ctx.lineCap = 'round';
-  const rows = paving ? 8 : 13;
+  const rows = paving ? 6 : 12;
   const h = 1024 / rows;
   for (let j = 0; j < rows; j++) {
-    const cols = (paving ? 6 : 7) + Math.floor(rand() * 3);
+    const cols = (paving ? 5 : 7) + Math.floor(rand() * 3);
     const w = 1024 / cols;
     const offset = rand() * w * 0.86;
     const cuts = Array.from({ length: cols }, (_, i) => offset + w * i + (rand() - 0.5) * w * 0.22);
@@ -52,7 +52,7 @@ export function limestone(paving: boolean, mobile: boolean) {
         shape.lineTo(0, height - f);
         shape.lineTo(0, c);
         shape.closePath();
-        const v = rand() * 20 + (paving ? 2 : 0);
+        const v = rand() * 26 + (paving ? 2 : 0);
         const wash = ctx.createLinearGradient(0, 0, 0, height);
         wash.addColorStop(0, `rgb(${205 + v},${191 + v},${167 + v})`);
         wash.addColorStop(0.72, `rgb(${194 + v},${178 + v},${154 + v})`);
@@ -136,7 +136,7 @@ export function limestone(paving: boolean, mobile: boolean) {
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.setScalar(0.5);
+  tex.repeat.set(paving ? .48 : .56, .5);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.flipY = false;
   tex.anisotropy = mobile ? 2 : 4;

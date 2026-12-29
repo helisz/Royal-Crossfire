@@ -1425,7 +1425,7 @@ def build_objects(mats):
     return coll, objs, total_tris
 
 
-def bake_vertex_ao(objs, strength=0.64, max_dist=2.5, samples=12):
+def bake_vertex_ao(objs, strength=0.69, max_dist=3.1, samples=20):
     """Bake a cheap world-space ambient-occlusion multiplier into vertex colors
     (COLOR_0). This adds contact shadows / soft corner occlusion with zero runtime
     lighting cost and is what lets mobile drop expensive realtime light passes."""
@@ -1447,6 +1447,9 @@ def bake_vertex_ao(objs, strength=0.64, max_dist=2.5, samples=12):
         for p in me.polygons:
             all_polys.append(tuple(base + i for i in p.vertices))
     bvh = BVHTree.FromPolygons(all_verts, all_polys, all_triangles=False)
+    if not MOBILE_GEO and os.getenv("DE_GLB_OUT"):
+        from sunlight import bake
+        bake(bvh)
     rnd = random.Random(0xC0FFEE)
     hemi = []
     for _ in range(samples):
@@ -1506,13 +1509,20 @@ def bake_vertex_ao(objs, strength=0.64, max_dist=2.5, samples=12):
                     ao = 1.0 - (occ / samples) * strength
                     ao = max(0.34, min(1.0, ao))
                     cache[key] = ao
-            vid_ao[i] = ao
+            # Cool sky in recessed surfaces, warmer reflected light at the wall feet.
+            sky = 1.0 - ao
+            bounce = max(0,1-abs(pos.z)/3) * max(0,1-abs(n.z))
+            if mat_name in {"DE_ground_cobble","DE_dirt","DE_grass"}:
+                # Large pavement triangles use the per-texel irradiance atlas.
+                vid_ao[i] = (1,1,1,1)
+            else:
+                vid_ao[i] = (ao*(1-.15*sky+.08*bounce), ao, ao*(1+.22*sky-.06*bounce), 1)
             total += 1
         for poly in me.polygons:
             for li in poly.loop_indices:
                 vi = me.loops[li].vertex_index
                 a = vid_ao[vi]
-                col.data[li].color = (a, a, a, 1.0)
+                col.data[li].color = a
         me.update()
     print("[castle ao] baked", total, "vertices")
     return total

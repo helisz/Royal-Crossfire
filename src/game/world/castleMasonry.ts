@@ -107,7 +107,7 @@ class Masonry {
 
 export function addMountainPass(scene: THREE.Scene) {
   const m = new Masonry();
-  // Layered sandstone pinnacles, outside the 50 m playable footprint.
+  // Layered sandstone pinnacles, outside the 65 m playable footprint.
   function crag(x: number, z: number, r: number, h: number) {
     const sides = 11;
     let last: Point[] = [];
@@ -183,6 +183,16 @@ export function addMountainPass(scene: THREE.Scene) {
     if (i < 4) m.arch(-13.5 + i * 9, 10, 38, 3.5, 4, 0.55, 2, 12, 15);
   }
   m.block(0, 15, 38, 38, 0.6, 2.4, light);
+  // Small silhouettes in the gaps above the aqueduct, batched with the cliffs.
+  for (const [x, y, z] of [[4, 17, -32], [6, 17.6, -33], [6.9, 17.2, -32],
+                           [-8, 19, 34], [-9.4, 18.5, 33], [-10, 19.4, 33]]) {
+    for (const sign of [-1, 1]) {
+      const tip: Point = [x + sign * .36, y + .095, z];
+      const joint: Point = [x + sign * .15, y + .14, z];
+      m.tri([x, y, z], joint, [x + sign * .15, y + .08, z], ink);
+      m.tri(joint, tip, [x + sign * .15, y + .08, z], ink);
+    }
+  }
   return m.finish(scene, 'Sandstone pass');
 }
 

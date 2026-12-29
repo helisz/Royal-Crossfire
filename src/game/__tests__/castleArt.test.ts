@@ -1,17 +1,45 @@
+import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { addCastleSkyline, bakeCastleGround } from '../world/castleArt';
+import { addCastleSkyline } from '../world/castleArt';
 import { addMountainPass, addCourtyardGallery, addVault } from '../world/castleMasonry';
 import { castleScale } from '../frameLimit';
 
 describe('Castle rendering', () => {
-  it('shades the north wall without darkening the centre of the courtyard', () => {
-    const atlas = bakeCastleGround(340);
-    const shade = (x: number, z: number) =>
-      atlas[(Math.floor((z + 34) * 5) * 340 + Math.floor((x + 34) * 5)) * 4];
-    expect(shade(1, -22.0)).toBeLessThan(200);
-    expect(shade(1, 0)).toBe(255);
+  it('bakes the gate shadows, open courtyard and shaded chapel in game coordinates', () => {
+    // sunlight.py writes one RGB IDAT, filter zero on each row, no colour transform.
+    const png = readFileSync('public/maps/de_castle_light.png');
+    expect(png.readUInt32BE(16)).toBe(1024);
+    const rows = inflateSync(png.subarray(41, 41+png.readUInt32BE(33)));
+    const sample = (x: number,z: number,channel = 0) =>
+      rows[Math.floor((z+34)*1024/68)*3073 + Math.floor((x+34)*1024/68)*3 + 1 + channel];
+    expect(sample(1,-22,2)).toBeLessThan(160);
+    expect(sample(-17,9)).toBeLessThan(32);
+    expect(sample(1,4)).toBeGreaterThan(235);
+    expect(sample(-17,9,1)).toBeLessThan(sample(1,4,1));
   });
+  it.each([
+    ['de_castle', 190000, 65, 14],
+    ['de_castle_mobile', 120000, 60, 9],
+  ] as const)('keeps %s inside the castle geometry and download budget', (name, triangles, groups, mib) => {
+    const file = readFileSync(`public/maps/${name}.glb`);
+    const gltf = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)));
+    let total = 0;
+    let count = 0;
+    for (const mesh of gltf.meshes) {
+      for (const p of mesh.primitives) {
+        expect(p.attributes.COLOR_0).toBeDefined();
+        total += gltf.accessors[p.indices].count / 3;
+        count++;
+      }
+    }
+    expect(total).toBeLessThanOrEqual(triangles);
+    expect(count).toBeLessThanOrEqual(groups);
+    const atlas = readFileSync('public/maps/de_castle_light.png');
+    expect(file.length + atlas.length).toBeLessThanOrEqual(mib * 1024 * 1024);
+  });
+
   it('keeps the new skyline in one visual-only mesh', () => {
     const scene = new THREE.Scene();
     addCastleSkyline(scene);

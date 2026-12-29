@@ -224,7 +224,9 @@ const SKY_FRAG = /* glsl */ `
         vec2 q = p - center;
         q = vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y);
         float wobble = (skyNoise(p * 4.6 + cell * 1.7) - 0.5) * 0.08;
+        if (castleSky > .5) wobble += .105 * (skyNoise(p * 14.5) - .5);
         float d = -1.0;
+        float cloudLight = 0.;
         int lobes = lowDetail > 0.5 ? 3 : 5;
         for (int k = 0; k < 5; k++) {
           if (k >= lobes) break;
@@ -234,14 +236,18 @@ const SKY_FRAG = /* glsl */ `
           vec2 lobe = q - vec2(ox, (arch - 0.82) * 0.15) * scale;
           float rx = (0.32 + 0.06 * skyHash(cell + vec2(fk, 2.7))) * scale * (0.88 + 0.2 * arch);
           float ry = (0.24 + 0.17 * arch) * scale;
+          if (castleSky > .5) ry *= .7 + .6 * skyHash(cell + vec2(fk, 7.5));
           vec2 rel = lobe / vec2(rx, ry);
           float dd = 1.0 - length(rel) + wobble;
-          if (dd > d) d = dd;
+          if (dd > d) {
+            d = dd;
+            if (castleSky > .5) cloudLight = .56 + .4 * dot(rel, lightDir) + .26 * dd;
+          }
         }
         if (d > best) {
           best = d;
           vec2 qdir = normalize(q + vec2(0.0001, 0.0001));
-          bestLit = clamp(0.5 + 0.5 * dot(qdir, lightDir), 0.0, 1.0);
+          bestLit = castleSky > .5 ? cloudLight : clamp(0.5 + 0.5 * dot(qdir, lightDir), 0.0, 1.0);
         }
       }
     }
@@ -259,7 +265,7 @@ const SKY_FRAG = /* glsl */ `
 
     if (cloudAmount > 0.001 && h > 0.004) {
       vec2 cuv = dir.xz / (max(h, 0.0) + 0.36);
-      vec2 res = cloudCluster(cuv * mix(1.18,1.68,castleSky), mix(0.2, 0.47, cloudAmount), light2, lowSky);
+      vec2 res = cloudCluster(cuv * mix(1.18,2.22,castleSky), mix(0.2, 0.47, cloudAmount), light2, lowSky);
       float d = res.x;
       float lit = res.y;
       float mask = smoothstep(-0.011, 0.011, d);
@@ -465,7 +471,7 @@ export class World {
     } else if (mapId === 'de-castle') {
       this.spawns = CASTLE_TEAM_SPAWNS;
       this.scene.background = new THREE.Color('#93acc4');
-      this.scene.fog = new THREE.Fog(0xf8e9d3, 15, 108);
+      this.scene.fog = new THREE.Fog(0xdadfdc, 25, 138);
       this.setupCastleLights();
       this.buildSky();
       const castleNavBoxes = this.buildCastleColliders();
@@ -623,13 +629,13 @@ export class World {
   private setupCastleLights(): void {
     const lowDetail = getGeometryDetail() === 'low';
     // Illustrated Arcade palette: cool blue sky fill + warm sandstone bounce + golden key.
-    const ambient = new THREE.AmbientLight('#c5d1e5', lowDetail ? 0.75 : 0.81);
+    const ambient = new THREE.AmbientLight('#ccd9ea', lowDetail ? 0.64 : 0.61);
     this.scene.add(ambient);
-    const hemi = new THREE.HemisphereLight('#b2d9ff', '#c09070', lowDetail ? 1.15 : 1.2);
+    const hemi = new THREE.HemisphereLight('#b3d5ff', '#c99872', lowDetail ? 1.15 : 1.09);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight('#fff0d1', 3.02);
-    sun.position.set(-13, 22, 20);
+    const sun = new THREE.DirectionalLight('#fff1d7', 3.18);
+    sun.position.set(-26, 44, 40);
     sun.target.position.set(0, 0, 0);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -640,7 +646,7 @@ export class World {
     cam.top = 43;
     cam.bottom = -43;
     cam.near = 1;
-    cam.far = 110;
+    cam.far = 125;
     // Changing OrthographicCamera bounds does not refresh the projection matrix by itself;
     // without this the shadow map stays at the default 10m box around the origin.
     cam.updateProjectionMatrix();
@@ -999,15 +1005,15 @@ export class World {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color(isCastle ? '#86b8d8' : isShipment ? '#8AAEC9' : '#709AC2') },
-        horizonColor: { value: new THREE.Color(isCastle ? '#ecdcc6' : isShipment ? '#efe3ca' : '#f0e7d4') },
+        topColor: { value: new THREE.Color(isCastle ? '#67abda' : isShipment ? '#8AAEC9' : '#709AC2') },
+        horizonColor: { value: new THREE.Color(isCastle ? '#cee2e6' : isShipment ? '#efe3ca' : '#f0e7d4') },
         lowColor: { value: new THREE.Color(isCastle ? '#dcc8a4' : isShipment ? '#d8c9ad' : '#d9cbb1') },
         sunDir: { value: sunDir },
         sunColor: { value: new THREE.Color('#ffe7c0') },
         castleSky: { value: isCastle ? 1 : 0 },
-        cloudAmount: { value: isCastle ? 0.63 : isShipment ? 0.52 : 0.72 },
+        cloudAmount: { value: isCastle ? 0.80 : isShipment ? 0.52 : 0.72 },
         cloudColor: { value: new THREE.Color('#fff8e8') },
-        cloudShade: { value: new THREE.Color('#d9c2a0') },
+        cloudShade: { value: new THREE.Color(isCastle ? '#d4c9b5' : '#d9c2a0') },
         cloudInk: { value: new THREE.Color('#3B2E22') },
         lowSky: { value: this.lowSky ? 1 : 0 },
       },
@@ -1017,7 +1023,8 @@ export class World {
     const sky = new THREE.Mesh(geo, mat);
     sky.name = 'sky';
     sky.userData.isSky = true;
-    sky.renderOrder = -100;
+    // Let opaque castle geometry reject covered sky fragments before cloud noise.
+    sky.renderOrder = isCastle ? 100 : -100;
     sky.frustumCulled = false;
     this.scene.add(sky);
     this.materials.push(mat);
