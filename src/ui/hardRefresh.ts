@@ -13,7 +13,10 @@ type ServiceWorkerRegistry = {
   getRegistrations: () => Promise<Array<{ unregister: () => Promise<boolean> }>>;
 };
 
+import { clearMenuImageCache } from './menuImages';
+
 export async function clearRuntimeCaches(): Promise<void> {
+  clearMenuImageCache();
   try {
     const sw = typeof navigator !== 'undefined'
       ? (navigator as Navigator & { serviceWorker?: ServiceWorkerRegistry }).serviceWorker

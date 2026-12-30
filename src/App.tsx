@@ -13,6 +13,7 @@ import { DEFAULT_KILLSTREAK } from './game/killStreak';
 import { Game } from './game/Game';
 import { preloadCastleCharacter } from './game/exigentCharacter';
 import { preloadClassBackgrounds } from './ui/classBackgrounds';
+import { preloadAllMenuImages } from './ui/menuImages';
 import { preloadCastleWeaponModels } from './game/weaponGlbModels';
 import { preloadCastleFpArms } from './game/fpArms';
 import { audioEngine } from './game/audio';
@@ -192,6 +193,7 @@ export default function App() {
     if (!assetsPromiseRef.current) {
       const waiters: Promise<unknown>[] = [
         preloadClassBackgrounds(),
+        preloadAllMenuImages(),
         preloadCastleWeaponModels(),
         preloadCastleFpArms(),
         preloadCastleCharacter(false),

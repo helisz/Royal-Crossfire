@@ -108,13 +108,13 @@ describe('Royal Crossfire locked UI palette & geometry spec', () => {
       expect(svg).toContain('#2B241E');
       expect(svg).toContain('<path');
       expect(svg).toMatch(/viewBox="[^"]+"/);
-      expect(readPngSize(pngPath)).toEqual([1024, 512]);
-      expect(readFileSync(resolve(ROOT, pngPath)).length).toBeGreaterThan(8000);
+      expect(readPngSize(pngPath)).toEqual([320, 160]);
+      expect(readFileSync(resolve(ROOT, pngPath)).length).toBeGreaterThan(4000);
       const smallSvg = `public/guns/small/${weapon}.svg`;
       const smallPng = `public/guns/small/${weapon}.png`;
       expect(existsSync(resolve(ROOT, smallSvg))).toBe(true);
       expect(existsSync(resolve(ROOT, smallPng))).toBe(true);
-      expect(readPngSize(smallPng)).toEqual([512, 256]);
+      expect(readPngSize(smallPng)).toEqual([160, 80]);
     }
     expect(read('src/ui/icons.tsx')).toContain('small/');
   });

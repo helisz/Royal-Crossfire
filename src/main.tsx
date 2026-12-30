@@ -11,9 +11,11 @@ import './styles/fonts.css';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { preloadClassBackgrounds } from './ui/classBackgrounds';
+import { preloadAllMenuImages } from './ui/menuImages';
 import './styles.css';
 
-// Start fetching/decoding class-select art during boot, long before the picker opens.
+// Start fetching/decoding all menu image assets during boot so switching menus is instant.
 void preloadClassBackgrounds();
+void preloadAllMenuImages();
 
 createRoot(document.getElementById('root')!).render(<App />);

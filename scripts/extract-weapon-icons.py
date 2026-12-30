@@ -23,10 +23,10 @@ WEAPON_ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper', 'lmg']
 BG_R, BG_G, BG_B = 126.0, 0.0, 126.0
 INK_HEX = '#2B241E'
 
-FULL_W, FULL_H = 1024, 512
-SMALL_W, SMALL_H = 512, 256
-TARGET_MAX_W = 956  # leaves >=34px horizontal margin on 1024px canvas
-TARGET_MAX_H = 420  # leaves >=46px vertical margin on 512px canvas
+FULL_W, FULL_H = 320, 160
+SMALL_W, SMALL_H = 160, 80
+TARGET_MAX_W = 298  # leaves >=11px horizontal margin on 320px canvas
+TARGET_MAX_H = 132  # leaves >=14px vertical margin on 160px canvas
 
 
 def purple_metric(r: int, g: int, b: int) -> int:
